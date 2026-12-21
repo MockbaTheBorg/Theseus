@@ -18,6 +18,7 @@
 #include <vector>
 
 #include "project.h"
+#include "firmware.h"
 #include "kicad.h"
 #include "specctra.h"
 #include "place.h"

@@ -28,7 +28,7 @@ add_executable(test_design design.cpp)
 target_link_libraries(test_design PRIVATE theseus_design)
 add_test(NAME design COMMAND test_design ${CMAKE_BINARY_DIR}/modules ${CMAKE_SOURCE_DIR}/circuits/searle-z80)
 add_executable(test_build build.cpp)
-target_link_libraries(test_build PRIVATE theseus_design)
+target_link_libraries(test_build PRIVATE theseus_firmware)
 add_test(NAME build COMMAND test_build)
 
 add_executable(test_subcircuit subcircuit.cpp)

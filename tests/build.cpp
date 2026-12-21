@@ -4,6 +4,7 @@
 #include <fstream>
 #include <thread>
 
+#include "firmware.h"
 #include "project.h"
 #include "theseus/image.h"
 

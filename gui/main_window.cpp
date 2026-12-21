@@ -29,6 +29,7 @@
 #include <cstring>
 
 #include "board_render.h"
+#include "firmware.h"
 #include "pins_dialog.h"
 #include "programs_dialog.h"
 #include "build_sheet.h"
