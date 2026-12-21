@@ -5,7 +5,8 @@
 #include <optional>
 
 #include "edit_view.h"
-#include "route.h"
+#include "make_room.h"
+#include "smooth.h"
 #include "tidy.h"
 
 class PcbView : public EditView {
@@ -29,11 +30,18 @@ class PcbView : public EditView {
     void switch_layer(); // and a via where the track being drawn has got to
     void update_from_sheet();
     void autoroute(); // the connections that the board still misses
+    void route_and_move(); // all of them again, with parts that make room
     void unroute();   // every track and via goes
     void add_zone();  // a copper plane, asking for its net and side
     void remove_zones();
     void fit_outline(); // the edge of the board around the parts and tracks
     void select_net();  // the tracks and vias of the net of what is selected, or under the mouse
+    // Of the tracks that the selected segments and vias belong to, each from one pad or fork to the next, or of their
+    // whole nets.
+    enum Extent { Tracks, Nets };
+    void select_tracks();
+    void remove_tracks(Extent); // they become missing connections again
+    void reroute(Extent);       // removed, and laid again by the router
     void edit_classes(); // the net classes of the rules
     void edit_route_time(); // how long the router may take
     void lock_parts();      // the selected parts stay where they are when the parts are arranged, or no longer
@@ -75,11 +83,15 @@ class PcbView : public EditView {
     void move_to(QPointF);
     void finish_move();
     std::string net_of_pad(std::size_t) const;
+    Selection extended(Extent) const;
+    std::vector<std::string> selected_nets() const; // of the segments and vias
     std::string net_at(theseus::Point) const; // of the copper on the side worked on at a point
-    theseus::Routed route_with_progress(theseus::Pcb &);
+    theseus::Routed route_with_progress(theseus::Pcb &, std::vector<std::string> only = {}, theseus::RoomMade *room = nullptr);
+    bool all_locked() const; // the selection is locked parts, which it tells
 
     Tool tool_ = Select;
     theseus::Layer layer_ = theseus::Front;
+    int layers_ = 2; // of the board when it was last looked at
     QPointF press_, drag_from_;
     bool panning_ = false, dragging_ = false, banding_ = false, following_ = false;
     Qt::MouseButton pan_button_ = Qt::NoButton;
@@ -99,6 +111,7 @@ class PcbView : public EditView {
     theseus::Comparison comparison_;
     theseus::CopperNets nets_;
     std::vector<theseus::ZoneFill> fills_; // of the board as committed
+    theseus::Smooth smooth_;               // the same
     std::vector<theseus::PlacedPad> pads_;
     QString error_;
     std::string marked_; // the net under the mouse

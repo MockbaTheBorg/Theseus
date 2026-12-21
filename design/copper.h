@@ -43,6 +43,8 @@ inline Shape line_shape(Point a, Point b, int width) {
     return s;
 }
 
+inline Shape box_shape(const Box &x) { return {{x.left, x.top}, {x.right, x.bottom}, 0, true, x}; }
+
 inline double point_line(Point p, Point a, Point b) {
     const double dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy;
     double t = l ? ((p.x - a.x) * dx + (p.y - a.y) * dy) / l : 0;

@@ -137,7 +137,20 @@ void Properties::show_part(const Part &part, QFormLayout *f) {
             Pcb b = doc_.pcb();
             for (PcbPart &x : b.parts)
                 if (x.ref == ref)
-                    set_footprint(x, doc_.store, package->currentData().toString().toStdString());
+                    set_footprint(x, doc_.store, package->currentData().toString().toStdString()), suit_side(b, x, doc_.store);
+            doc_.commit(std::move(b), doc_.selection());
+        });
+    }
+    if (doc_.view() == View::Pcb) {
+        auto *lock = new QCheckBox("Locked in its place");
+        lock->setChecked(part.locked);
+        lock->setToolTip("It cannot be moved or turned, by hand or when the parts are arranged");
+        f->addRow(lock);
+        connect(lock, &QCheckBox::toggled, this, [this, ref](bool on) {
+            Pcb b = doc_.pcb();
+            for (PcbPart &x : b.parts)
+                if (x.ref == ref)
+                    x.locked = on;
             doc_.commit(std::move(b), doc_.selection());
         });
     }
@@ -345,7 +358,7 @@ void Properties::show_text(bool label, int index, QFormLayout *f) {
 void Properties::show_tracks(QFormLayout *f) {
     const Selection sel = doc_.selection();
     const Track &first = doc_.pcb().tracks.at(static_cast<std::size_t>(sel.begin()->index));
-    f->addRow(new QLabel(sel.size() == 1 ? "<b>Track</b>" : "<b>" + QString::number(sel.size()) + " tracks</b>"));
+    f->addRow(new QLabel(sel.size() == 1 ? "<b>Segment</b>" : "<b>" + QString::number(sel.size()) + " segments</b>"));
     auto *width = new QDoubleSpinBox;
     width->setRange(0.1, 5);
     width->setSingleStep(0.05);
@@ -481,12 +494,56 @@ void Properties::show_project(QFormLayout *f) {
         doc_.set_options(corner->currentData().toString().toStdString(), strict->isChecked());
     };
     connect(corner, &QComboBox::activated, this, store);
-    connect(strict, &QCheckBox::toggled, this, store);    if (doc_.view() == View::Pcb) {
+    connect(strict, &QCheckBox::toggled, this, store);
+    if (doc_.view() == View::Pcb) {
         auto *packages = new QComboBox;
         packages->addItems({"Through-hole", "Surface mount"});
         packages->setCurrentIndex(doc_.pcb().smd ? 1 : 0);
         packages->setToolTip("Gives every part that comes in such a package its first one, and new parts too");
         f->addRow("Packages", packages);
+        auto *layers = new QComboBox;
+        layers->addItems({"Two", "One, with wire jumpers", "One, without jumpers"});
+        layers->setCurrentIndex(!doc_.pcb().single() ? 0 : doc_.pcb().jumpers ? 1 : 2);
+        layers->setToolTip("One layer has all its copper on the back, and the tracks go when the number of layers changes");
+        f->addRow("Copper layers", layers);
+        first_ = layers;
+        connect(layers, &QComboBox::activated, this, [this](int i) {
+            Pcb b = doc_.pcb();
+            set_layers(b, doc_.store, i == 0 ? 2 : 1, i != 2);
+            doc_.commit(std::move(b), {});
+        });
+        auto *made = new QComboBox;
+        auto same = [&](auto set) {
+            Rules r = doc_.pcb().rules;
+            set(r);
+            return r.track == doc_.pcb().rules.track && r.clearance == doc_.pcb().rules.clearance;
+        };
+        made->addItems({"In a factory", "Etched at home"});
+        made->setCurrentIndex(same(set_home_rules) ? 1 : same(set_factory_rules) ? 0 : -1);
+        made->setToolTip("Tracks of 0.25 mm with gaps of 0.2 mm, or of 0.5 mm with gaps of 0.4 mm. Tracks on the board keep their width");
+        f->addRow("Made", made);
+        connect(made, &QComboBox::activated, this, [this](int i) {
+            Pcb b = doc_.pcb();
+            i == 1 ? set_home_rules(b.rules) : set_factory_rules(b.rules);
+            b.teardrops = i == 1; // they hold pads that are drilled a little off
+            if (b.single() && i == 0)
+                b.rules.via = 180, b.rules.via_drill = 80;
+            doc_.commit(std::move(b), doc_.selection());
+        });
+        auto setting = [&](const char *title, const char *tip, bool Pcb::*member) {
+            auto *box = new QCheckBox(title);
+            box->setChecked(doc_.pcb().*member);
+            box->setToolTip(tip);
+            f->addRow(box);
+            connect(box, &QCheckBox::toggled, this, [this, member](bool on) {
+                Pcb b = doc_.pcb();
+                b.*member = on;
+                doc_.commit(std::move(b), doc_.selection());
+            });
+        };
+        setting("Round corners", "The copper is made with round corners, where there is room", &Pcb::rounded);
+        setting("Teardrops", "Tracks widen where they meet pads, vias and each other, where there is room", &Pcb::teardrops);
+        setting("Names of the parts on the silkscreen", "What each part is, such as Z80 or 4.7K, besides its reference", &Pcb::names);
         connect(packages, &QComboBox::activated, this, [this](int i) {
             Pcb b = doc_.pcb();
             prefer_packages(b, doc_.store, i == 1);

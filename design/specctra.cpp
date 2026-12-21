@@ -42,7 +42,7 @@ std::string padstack_name(const PlacedPad &p) {
     const char *shape = p.pad->shape == Pad::Round ? "Round" : p.pad->shape == Pad::Rect ? "Rect" : "Oval";
     std::string name = std::string(shape) + "_" + um(p.width) + "x" + um(p.height);
     if (p.pad->drill)
-        name += "_drill" + um(p.pad->drill);
+        name += "_drill" + um(p.pad->drill) + (p.front ? "" : "_back");
     else
         name += p.front ? "_front" : "_back";
     return name;
@@ -142,7 +142,7 @@ std::string dsn_text(const Pcb &b, const SymbolStore &store, const Netlist &shee
     o << "(pcb " << quote("theseus") << "\n"
       << "  (parser (string_quote \") (space_in_quoted_tokens on) (host_cad \"Theseus\") (host_version \"1\"))\n"
       << "  (resolution um 1)\n  (unit um)\n  (structure\n"
-      << "    (layer F.Cu (type signal) (property (index 0)))\n"
+      << "    (layer F.Cu (type " << (!b.single() ? "signal" : b.jumpers ? "jumper" : "power") << ") (property (index 0)))\n"
       << "    (layer B.Cu (type signal) (property (index 1)))\n";
     const Box &e = b.outline;
     o << "    (boundary (path pcb 0 " << xy({e.left, e.top}) << " " << xy({e.right, e.top}) << " "

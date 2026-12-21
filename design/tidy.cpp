@@ -3,9 +3,11 @@
 
 #include <cmath>
 #include <map>
+#include <optional>
 #include <set>
 
 #include "copper.h"
+#include "tracks.h"
 
 namespace theseus {
 
@@ -72,12 +74,13 @@ struct Clearance::Data {
     }
 };
 
-Clearance::Clearance(const Pcb &b, const SymbolStore &store, const CopperNets &nets) : d_(std::make_unique<Data>()) {
+Clearance::Clearance(const Pcb &b, const SymbolStore &store, const CopperNets &nets) : Clearance(b, placed_pads(b, store), nets) {}
+
+Clearance::Clearance(const Pcb &b, const std::vector<PlacedPad> &pads, const CopperNets &nets) : d_(std::make_unique<Data>()) {
     d_->b = &b;
     const Rules &r = b.rules;
     d_->inside = {b.outline.left + r.edge, b.outline.top + r.edge, b.outline.right - r.edge, b.outline.bottom - r.edge};
     d_->widest = r.widest_clearance() + 1;
-    const std::vector<PlacedPad> pads = placed_pads(b, store);
     for (std::size_t i = 0; i < pads.size(); i++)
         d_->put({pad_shape(pads[i]), (pads[i].front ? 1 : 0) | (pads[i].back ? 2 : 0), i < nets.pads.size() ? nets.pads[i] : ""});
     for (std::size_t i = 0; i < b.tracks.size(); i++) {
@@ -124,9 +127,69 @@ std::vector<std::vector<Point>> octilinear(Point a, Point c) {
     return {{a, {a.x + sx * m, a.y + sy * m}, c}, {a, {c.x - sx * m, c.y - sy * m}, c}};
 }
 
+// The ways to cut off a corner that turns by 90 degrees or more, the largest first: from a point on one leg to one as
+// far along the other, so that both new corners are blunter. None for other corners, or legs too short to cut.
+std::vector<std::pair<Point, Point>> cuts(Point p, Point a, Point c) {
+    auto octant = [&](Point q) -> std::optional<Point> {
+        const int dx = q.x - p.x, dy = q.y - p.y;
+        if (dx && dy && std::abs(std::abs(dx) - std::abs(dy)) > 1)
+            return std::nullopt;
+        return Point{(dx > 0) - (dx < 0), (dy > 0) - (dy < 0)};
+    };
+    const auto u = octant(a), v = octant(c);
+    if (!u || !v || *u == *v || u->x * v->x + u->y * v->y < 0)
+        return {};
+    auto reach = [&](Point q) { return std::max(std::abs(q.x - p.x), std::abs(q.y - p.y)); };
+    std::vector<std::pair<Point, Point>> out;
+    for (int d = std::min({127, reach(a) / 2, reach(c) / 2}); d >= 20; d /= 2)
+        out.push_back({{p.x + u->x * d, p.y + u->y * d}, {p.x + v->x * d, p.y + v->y * d}});
+    return out;
+}
+
+// Cuts off the sharp corners of the tracks from `first` on, away from pads, vias and forks.
+void blunt_corners(Pcb &b, const SymbolStore &store, const Netlist &sheet, std::size_t first) {
+    const std::vector<PlacedPad> pads = placed_pads(b, store);
+    for (int round = 0; round < 3; round++) { // cutting a very sharp corner leaves a square one
+        const CopperNets nets = intended_nets(b, store, sheet);
+        Clearance room(b, store, nets);
+        std::map<std::pair<Point, int>, std::vector<std::size_t>> at;
+        for (std::size_t i = 0; i < b.tracks.size(); i++)
+            for (Point p : {b.tracks[i].a, b.tracks[i].b})
+                at[{p, b.tracks[i].layer}].push_back(i);
+        std::vector<Track> added;
+        for (const auto &[where, list] : at) {
+            const auto &[p, side] = where;
+            if (list.size() != 2 || (side == Front && b.single()) || list[0] < first || list[1] < first || nets.tracks[list[0]].empty() ||
+                b.tracks[list[0]].width != b.tracks[list[1]].width)
+                continue;
+            Track &x = b.tracks[list[0]], &y = b.tracks[list[1]];
+            Point &xp = x.a == p ? x.a : x.b, &yp = y.a == p ? y.a : y.b;
+            const auto ways = cuts(p, x.a == p ? x.b : x.a, y.a == p ? y.b : y.a);
+            const int bit = side == Front ? 1 : 2;
+            const Point corner = p;
+            if (ways.empty() || std::any_of(b.vias.begin(), b.vias.end(), [&](const Via &v) { return v.at == corner; }) ||
+                std::any_of(pads.begin(), pads.end(), [&](const PlacedPad &q) {
+                    return (((q.front ? 1 : 0) | (q.back ? 2 : 0)) & bit) && point_gap(corner, pad_shape(q)) <= 0;
+                }))
+                continue;
+            const auto ends = std::find_if(ways.begin(), ways.end(), [&](const auto &w) {
+                return room.fits_track(w.first, w.second, x.width, x.layer, nets.tracks[list[0]]);
+            });
+            if (ends == ways.end())
+                continue;
+            xp = ends->first, yp = ends->second;
+            added.push_back({ends->first, ends->second, x.width, x.layer});
+        }
+        if (added.empty())
+            break;
+        b.tracks.insert(b.tracks.end(), added.begin(), added.end());
+    }
+}
+
 } // namespace
 
 int pull_tight(Pcb &b, const SymbolStore &store, const Netlist &sheet, std::size_t first) {
+    first = split_at_forks(b, first);
     const CopperNets nets = intended_nets(b, store, sheet);
     Clearance room(b, store, nets);
     const std::vector<PlacedPad> pads = placed_pads(b, store);
@@ -135,7 +198,8 @@ int pull_tight(Pcb &b, const SymbolStore &store, const Netlist &sheet, std::size
     for (const Layer side : {Front, Back}) {
         const int bit = side == Front ? 1 : 2;
         auto mine = [&](std::size_t i) {
-            return i >= first && b.tracks[i].layer == side && i < nets.tracks.size() && !nets.tracks[i].empty();
+            return i >= first && b.tracks[i].layer == side && !(side == Front && b.single()) && // wire jumpers are straight
+                   i < nets.tracks.size() && !nets.tracks[i].empty();
         };
         std::map<Point, std::vector<std::size_t>> at; // the tracks of this side that end at a point
         for (std::size_t i = 0; i < b.tracks.size(); i++)
@@ -235,6 +299,7 @@ int pull_tight(Pcb &b, const SymbolStore &store, const Netlist &sheet, std::size
             removed++;
     kept.insert(kept.end(), added.begin(), added.end());
     b.tracks = std::move(kept);
+    blunt_corners(b, store, sheet, first);
     return removed - static_cast<int>(added.size());
 }
 

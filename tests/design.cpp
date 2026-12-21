@@ -574,6 +574,51 @@ void routing(const Library &lib, const fs::path &folder) {
     const Netlist sheet = extract_netlist(p.schematic, store);
     CHECK(compare(p.schematic, whole, store).missing.empty() && check_rules(whole, store, &sheet).empty());
 
+    // No track runs on top of another of its net, and hardly any turns by 90 degrees away from pads and vias.
+    int over = 0, square = 0;
+    const std::vector<PlacedPad> pads = placed_pads(whole, store);
+    std::map<std::pair<Point, int>, std::vector<Point>> meet;
+    for (std::size_t i = 0; i < whole.tracks.size(); i++) {
+        const Track &t = whole.tracks[i];
+        meet[{t.a, t.layer}].push_back(t.b), meet[{t.b, t.layer}].push_back(t.a);
+        const double dx = t.b.x - t.a.x, dy = t.b.y - t.a.y, l = std::hypot(dx, dy);
+        for (std::size_t j = 0; j < i; j++) {
+            const Track &x = whole.tracks[j];
+            auto along = [&](Point p) { return ((p.x - t.a.x) * dx + (p.y - t.a.y) * dy) / l; };
+            auto away = [&](Point p) { return std::abs((p.x - t.a.x) * dy - (p.y - t.a.y) * dx) / l; };
+            if (x.layer == t.layer && away(x.a) < 5 && away(x.b) < 5 &&
+                std::min(l, std::max(along(x.a), along(x.b))) - std::max(0.0, std::min(along(x.a), along(x.b))) > 20)
+                over++;
+        }
+    }
+    for (const auto &[where, ends] : meet) {
+        const Point p = where.first;
+        if (ends.size() == 2 && (ends[0].x - p.x) * double(ends[1].x - p.x) + (ends[0].y - p.y) * double(ends[1].y - p.y) >= 0 &&
+            std::none_of(whole.vias.begin(), whole.vias.end(), [&](const Via &v) { return v.at == p; }) &&
+            std::none_of(pads.begin(), pads.end(), [&](const PlacedPad &x) {
+                return std::abs(x.at.x - p.x) * 2 <= x.width && std::abs(x.at.y - p.y) * 2 <= x.height;
+            }))
+            square++;
+    }
+    CHECK(over == 0 && square <= 8);
+
+    // One track, from a pad or fork to the next, is taken up and only its net laid again.
+    const Runs::Run run = Runs(whole, pads).of(false, 0);
+    CHECK(!run.tracks.empty() && run.ends.size() == 2);
+    Pcb cut = whole;
+    for (std::size_t k = run.tracks.size(); k-- > 0;)
+        cut.tracks.erase(cut.tracks.begin() + static_cast<std::ptrdiff_t>(run.tracks[k]));
+    for (std::size_t k = run.vias.size(); k-- > 0;)
+        cut.vias.erase(cut.vias.begin() + static_cast<std::ptrdiff_t>(run.vias[k]));
+    const std::vector<Missing> open = compare(p.schematic, cut, store).missing;
+    CHECK(open.size() == 1);
+    RouteControl one;
+    one.seconds = 5;
+    one.only = {"no such net"};
+    CHECK(autoroute(p.schematic, cut, store, one).made == 0);
+    one.only = {open.front().net};
+    CHECK(autoroute(p.schematic, cut, store, one).made == 1 && compare(p.schematic, cut, store).missing.empty());
+
     std::atomic<bool> stop = true; // before it starts: nothing
     RouteControl at_once;
     at_once.stop = &stop;
@@ -683,7 +728,8 @@ void silkscreen(const Library &lib, const fs::path &folder) {
     p.load(folder / "../../tests/pcb/divider.theseus");
     p.pcb.texts = {{"DIVIDER 1.0", {1000, 300}, 150, 0, Front}, {"UNDER", {1000, 1500}, 100, 1, Back}};
     p.pcb.parts[1].place.mirror = true; // R2 on the back
-    const std::vector<PcbText> all = silk_texts(p.pcb, store);
+    p.pcb.names = false; // references only
+    const std::vector<SilkText> all = silk_texts(p.pcb, store);
     CHECK(all.size() == 6 && all[0].text == "R1" && all[0].layer == Front && all[1].layer == Back && all[2].text == "VCC");
     CHECK(!strokes_of(all[4]).empty() && box_of(all[4]).right - box_of(all[4]).left > 1000);
     const fs::path out = fs::current_path() / "silkscreen";

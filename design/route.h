@@ -17,8 +17,10 @@ struct Routed {
 };
 
 // Lays tracks and vias for the connections of the sheet that the board still misses, shortest first, on a grid
-// of 1.27 mm and at 45 degrees; connections that find no way there are tried on grids of 0.635 and 0.3175 mm. The front prefers to run across and the back along, as boards with two sides
-// are usually routed. What is on the board stays, and the new copper keeps to its rules.
+// of 1.27 mm and at 45 degrees. A track joins its net at the nearest copper, a pad or the middle of a track.
+// Connections that find no way there are tried on grids of 0.635 and 0.3175 mm. The front prefers to run across and the
+// back along, as boards with two sides are usually routed; with one side there are wire jumpers instead of vias. What is
+// on the board stays, and the new copper keeps to its rules.
 struct RouteProgress {
     int laid = 0, total = 0; // connections of this round
     int taken_up = 0;        // connections taken up to make room, so far
@@ -35,12 +37,19 @@ struct RouteControl {
     std::function<void(const RouteProgress &)> progress;
     const std::atomic<bool> *stop = nullptr;
     double seconds = 60;
+    std::vector<std::string> only{}; // nets to lay, when not all
     std::chrono::steady_clock::time_point deadline = std::chrono::steady_clock::time_point::max(); // set by autoroute
     bool stopped() const {
         return (stop && stop->load(std::memory_order_relaxed)) || std::chrono::steady_clock::now() > deadline;
     }
 };
 Routed autoroute(const Schematic &, Pcb &, const SymbolStore &, const RouteControl & = {});
+// The same without looking for shorter ways, and with one round only, to compare boards; `control.deadline` is the end.
+// Each `order` other than 0 lays the connections in another order.
+Routed route_quickly(const Schematic &, Pcb &, const SymbolStore &, const RouteControl &, unsigned order = 0);
+// What the router makes small: the length of all tracks, with each via as so much of it.
+double via_length(const Pcb &);
+double copper_length(const Pcb &);
 
 // Ways for tracks drawn by hand, around the copper of other nets, on a grid of 0.635 mm and at 45 degrees. It is
 // made once for a board, which takes a moment, and then asked as often as the mouse moves.

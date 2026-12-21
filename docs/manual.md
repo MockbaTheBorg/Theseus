@@ -189,11 +189,61 @@ The resistance and capacitance of the contacts are not simulated.
 
 ## Printed circuit boards
 
-View > Make a printed circuit board (Ctrl+3) makes a board of two copper layers from the schematic. Every part
-is placed below the others, and thin lines show the connections still to make.
+View > Make a printed circuit board (Ctrl+3) makes a board from the schematic, with two copper layers.
+Every part is placed below the others, and thin lines show the connections still to make.
 
 The board runs with F5, from its copper. A missing track, or one that touches the wrong pad, shows in the
 simulation, and F8 lists it.
+
+### Words used here
+
+- A **pad** is the copper that a pin is soldered to. All copper that belongs together is a **net**.
+- A **connection** is a pair of pads still to be joined, shown as a thin line.
+- A **segment** is one straight piece. A **track** runs from one pad or fork to the next, through its corners and
+  vias.
+- A **fork** is a place where three or more segments meet. A **via** takes a track to the other side.
+- A **jumper** is a piece of wire on the parts side of a board with one layer.
+
+### Settings of the board
+
+PCB > Board settings opens the properties with what holds for the whole board. They show it whenever nothing is
+selected.
+
+- **Packages**: through-hole or surface mount.
+- **Copper layers**: two, one with wire jumpers, or one without.
+- **Made**: in a factory (tracks of 0.25 mm, gaps of 0.2 mm) or etched at home (0.5 and 0.4 mm, with teardrops).
+  Tracks already on the board keep their width.
+- **Round corners** and **teardrops**, see below.
+- **Names of the parts on the silkscreen**.
+
+The last three are in the PCB menu too.
+
+### One copper layer
+
+All copper is on the back. Parts with leads sit on the front, surface mount parts on the back. Changing the number of
+layers takes up all tracks.
+
+- A wire jumper is drawn in grey on the front. It is straight and at least 5 mm long, has a hole at each end, and
+  stays clear of parts and other jumpers.
+- The router uses a jumper only where a way around would be much longer, or where there is none.
+- To lay one by hand, press V while you draw a track, then click where its other hole goes.
+- Jumpers carry current in the simulation, and count in the checks, the drill file and the silkscreen.
+
+Without jumpers, the router may leave connections open. A window then lists their nets and offers jumpers. It means
+that no way was found in the time given, not that there is none.
+
+One layer needs more room than two. Arranging the parts leaves three times the space between them if the board has it.
+Small circuits fit well; a processor with its memory seldom fits completely.
+
+### Round corners and teardrops
+
+Both change only how the copper is made. The tracks you edit keep their corners.
+
+- Round corners turn each corner between two segments into an arc.
+- Teardrops widen a track where it meets a pad, a via or a fork. They hold the track when a hole is drilled a little off.
+
+Each one gets smaller where another net is near, and is left out where there is no room. They show on the screen and are
+in the fabrication files, the page to print and the board for KiCad.
 
 ### Footprints
 
@@ -225,8 +275,10 @@ PCB > Arrange the parts moves and turns every part that is not locked, so that t
 To keep some parts in place:
 
 1. Put connectors and switches where they belong.
-2. Select them and press L. Locked parts show a padlock. L again unlocks them.
+2. Select them and press L, or tick Locked in their properties. Locked parts show a padlock. L again unlocks them.
 3. Arrange the parts. The rest gather round the locked ones.
+
+A locked part cannot be dragged, turned or mirrored either.
 
 ### Drawing tracks
 
@@ -257,6 +309,14 @@ turn. Pads, vias and the board edge do not move:
 
 Hold Ctrl to turn shoving off.
 
+### The menu of a track
+
+Right click a segment or a via to:
+
+- select its track or its net;
+- route its track or its net again, which tells how much shorter or longer it got;
+- remove its track or the tracks of its net, which become thin lines again.
+
 ### Nets
 
 - The mouse on a pad, track or via marks its whole net and shows its name.
@@ -276,7 +336,8 @@ PCB > Route the missing connections lays tracks and vias for every connection st
 - When a connection finds no way, the router takes up the tracks in its way and lays them again after.
 - With all connections laid, the remaining time goes to shorter tracks and fewer vias. A via counts as 7.6 mm
   of track.
-- At the end, runs of track are pulled tight.
+- A track joins its net at the nearest copper, also in the middle of another track.
+- At the end, runs of track are pulled tight, and sharp corners are cut at 45 degrees where there is room.
 
 PCB > Router time sets how long all of this may take: 60 s by default.
 
@@ -285,6 +346,12 @@ connections so far.
 
 A connection with no way is left as a thin line, and the status bar names its net. Move parts apart and route
 again. Undo takes the whole routing away.
+
+PCB > Route all again and move parts takes up every track and also moves and turns parts, where tracks are crowded.
+
+- Locked parts and the edge of the board stay.
+- A new placement is kept only when it leaves fewer connections open, or needs less copper.
+- It takes the whole router time. Dense boards need several minutes to gain much.
 
 Other commands:
 
@@ -319,6 +386,8 @@ PCB > Remove the copper planes removes them.
 - T puts a text on the silkscreen of the side you work on.
 - R turns it, X takes it to the other side, E changes its words and height.
 - The references of the parts stand above them.
+- What each part is stands inside its outline, such as Z80 or 4.7K, or below it when it does not fit. The properties of
+  the board turn this off.
 - Texts on the back are mirrored, so that they read right from below.
 
 ### Checks
@@ -330,9 +399,10 @@ F8 checks the board against the schematic (missing and wrong connections) and ag
 - rings of 0.13 mm around via holes;
 - 0.3 mm from copper to the edge;
 - the widths and clearances of the net classes;
-- parts on the same side that lie over each other.
+- parts on the same side that lie over each other;
+- wire jumpers without a hole at each end, or under a part.
 
-The rules can be changed in the project file.
+Single rules can be changed in the project file.
 
 ### Output files
 
@@ -342,6 +412,16 @@ File > Fabrication files writes, in millimetres:
 - an Excellon drill file;
 - a file of positions for assembly machines: the middle of the pads of each part, its rotation counterclockwise
   and its side, in the columns of KiCad.
+
+A board with one layer has no files for copper, solder mask and paste of the front.
+
+File > Copper to print and etch writes a PDF with the copper in black, one page for each side.
+
+1. Leave "The ink lies against the copper" on for toner transfer, and for film with its printed side on the board.
+2. Print it at 100%, without fitting it to the page.
+3. Measure the line below the board: it is 50 mm long.
+
+The middle of each pad stays open to guide the drill.
 
 File > Board for KiCad writes a .kicad_pcb file for KiCad 7 and later, with the parts, pads, tracks, vias,
 texts, edge, copper planes and nets.
@@ -356,7 +436,7 @@ texts, edge, copper planes and nets.
 - Arranging knows nothing of mounting holes, keep-out areas or parts that must sit at the edge. Lock those parts.
 - A copper plane covers a whole side.
 - The silkscreen font has capitals only.
-- `theseus pcb` puts every part on the front.
+- `theseus pcb` puts every part on the front, except surface mount parts of a board with one layer.
 - Tracks have no resistance.
 
 ## Running a circuit
@@ -1091,10 +1171,12 @@ Building:
 
 - `theseus build PROJECT` builds the programs of a project. `theseus run` does it too, before it starts.
 - `theseus board PROJECT NEW_PROJECT` places and wires a schematic on protoboards.
-- `theseus pcb PROJECT NEW_PROJECT` places the parts on a printed circuit board.
+- `theseus pcb PROJECT NEW_PROJECT` places the parts on a printed circuit board. `--layers 1`, `--no-jumpers`
+  and `--home` set one copper layer, no wire jumpers and tracks to etch at home.
 - `theseus arrange PROJECT NEW_PROJECT` arranges them. When the project has no board yet, or with `--grow`, the
   board gets as big as they need.
-- `theseus route PROJECT NEW_PROJECT` routes them. `--seconds N` sets the router time.
+- `theseus route PROJECT NEW_PROJECT` routes them. `--seconds N` sets the router time, `--move-parts` lets parts
+  move to make room.
 - `theseus gerber PROJECT FOLDER` writes the fabrication files.
 - `theseus kicad PROJECT FILE.kicad_pcb` writes the board for KiCad.
 - `theseus dsn PROJECT FILE.dsn` and `theseus ses PROJECT FILE.ses NEW_PROJECT` go to an outside router and back.

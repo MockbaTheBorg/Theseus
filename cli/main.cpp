@@ -24,6 +24,7 @@
 #include "place.h"
 #include "route.h"
 #include "theseus/image.h"
+#include "make_room.h"
 
 using namespace theseus;
 namespace fs = std::filesystem;
@@ -32,10 +33,13 @@ namespace {
 
 const char *const kUsage = R"(usage: theseus run CIRCUIT [options] [steps]     a project (.theseus) or a netlist (.json)
        theseus board PROJECT NEW_PROJECT            put a schematic on protoboards and wire them
-       theseus pcb PROJECT NEW_PROJECT              put the parts of a schematic on a printed circuit board
+       theseus pcb PROJECT NEW_PROJECT [--layers 1|2] [--no-jumpers] [--home]
+                                                    put the parts of a schematic on a printed circuit board: with one
+                                                    layer of copper, without wire jumpers, or with tracks to etch at home
        theseus arrange PROJECT NEW_PROJECT [--seconds N] [--grow]  move the parts that are not locked where their connections are short
-       theseus route PROJECT NEW_PROJECT [--seconds N]  lay the tracks that the printed circuit board still misses,
-                                                    then make them shorter until N seconds are up (default 60)
+       theseus route PROJECT NEW_PROJECT [--seconds N] [--move-parts]  lay the tracks that the printed circuit board still misses,
+                                                    then make them shorter until N seconds are up (default 60);
+                                                    --move-parts lays all again and moves parts that are in the way
        theseus gerber PROJECT FOLDER                write the files that a factory makes the board from
        theseus kicad PROJECT FILE.kicad_pcb         write the board for KiCad
        theseus dsn PROJECT FILE.dsn                 write the board for an outside autorouter
@@ -542,7 +546,22 @@ Library library() {
 }
 
 // Puts the parts of the schematic that are missing on the printed circuit board, beside it.
-int pcb(const std::vector<std::string> &files) {
+int pcb(std::vector<std::string> files) {
+    auto option = [&](const char *name) {
+        const auto at = std::find(files.begin(), files.end(), name);
+        const bool there = at != files.end();
+        if (there)
+            files.erase(at);
+        return there;
+    };
+    const bool home = option("--home"), bare = option("--no-jumpers");
+    int layers = 0;
+    if (const auto at = std::find(files.begin(), files.end(), "--layers"); at != files.end()) {
+        if (at + 1 == files.end() || (at[1] != "1" && at[1] != "2"))
+            throw UsageError("--layers needs 1 or 2");
+        layers = at[1][0] - '0';
+        files.erase(at, at + 2);
+    }
     if (files.size() != 2)
         throw UsageError("pcb needs a project to read and one to write");
     const Library lib = library();
@@ -554,6 +573,10 @@ int pcb(const std::vector<std::string> &files) {
         throw std::runtime_error("this project has no schematic");
     p.pcb = p.has_pcb ? with_sheet(p.schematic, p.pcb, store) : pcb_from_sheet(p.schematic, store);
     p.has_pcb = true;
+    if (home)
+        set_home_rules(p.pcb.rules), p.pcb.teardrops = true;
+    if (layers || bare)
+        set_layers(p.pcb, store, layers ? layers : p.pcb.layers, !bare);
     save_as(p, files[1], lib);
     std::fprintf(stderr, "%zu parts on a board of %.1f x %.1f mm\n", p.pcb.parts.size(),
                  (p.pcb.outline.right - p.pcb.outline.left) / 100.0, (p.pcb.outline.bottom - p.pcb.outline.top) / 100.0);
@@ -562,6 +585,10 @@ int pcb(const std::vector<std::string> &files) {
 
 // Lays the tracks that the board misses, and tells what is left and what the rules say.
 int route(std::vector<std::string> files) {
+    const auto at = std::find(files.begin(), files.end(), "--move-parts");
+    const bool move = at != files.end();
+    if (move)
+        files.erase(at);
     double seconds = -1;
     for (std::size_t i = 0; i < files.size(); i++)
         if (files[i] == "--seconds" && i + 1 < files.size()) {
@@ -582,7 +609,15 @@ int route(std::vector<std::string> files) {
     p.has_pcb = true;
     RouteControl control;
     control.seconds = seconds > 0 ? seconds : p.pcb.route_seconds;
-    const Routed r = autoroute(p.schematic, p.pcb, store, control);
+    Routed r;
+    if (move) {
+        const RoomMade m = make_room(p.schematic, p.pcb, store, control);
+        r = m.routed;
+        std::fprintf(stderr, "moved %d parts: %zu connections were left before, tracks and vias count %.0f mm, were %.0f mm\n",
+                     m.moved, m.left_before, m.after / 100, m.before / 100);
+    } else {
+        r = autoroute(p.schematic, p.pcb, store, control);
+    }
     save_as(p, files[1], lib);
     std::fprintf(stderr, "routed %d connections, %zu left\n", r.made, r.failed.size());
     for (const Missing &m : r.failed)

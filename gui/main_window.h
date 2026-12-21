@@ -79,6 +79,7 @@ class MainWindow : public QMainWindow {
     void export_image();
     void export_build_sheet();
     void export_fabrication(); // Gerber and drill files of the printed circuit board
+    void export_copper();
     void export_kicad();
     void export_dsn();
     void import_ses();

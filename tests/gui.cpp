@@ -6,6 +6,8 @@
 #include <QApplication>
 #include <QDialog>
 #include <QDir>
+#include <QFileInfo>
+#include <QPainter>
 #include <QInputMethodEvent>
 #include <QMenu>
 #include <QSettings>
@@ -21,6 +23,7 @@
 #include <random>
 #include <QTimer>
 
+#include "copper_pdf.h"
 #include "main_window.h"
 #include "supply_window.h"
 #include "wire_list.h"
@@ -1336,7 +1339,113 @@ void pcb(MainWindow &w, const QString &folder) {
     CHECK(d.pcb().parts[1].locked);
     h.key(Qt::Key_L);
     CHECK(!d.pcb().parts[1].locked);
+    h.key(Qt::Key_L); // locked, it does not turn or go to the back
+    const Placement kept = d.pcb().parts[1].place;
+    h.key(Qt::Key_R);
+    h.key(Qt::Key_X);
+    CHECK(d.pcb().parts[1].place.rotation == kept.rotation && d.pcb().parts[1].place.mirror == kept.mirror);
+    h.key(Qt::Key_L);
     h.key(Qt::Key_Escape);
+
+    // A track, from pad to pad, is selected, routed again and removed; its connection is missing then.
+    {
+        d.select({{ItemId::Wire, 0}});
+        w.pcb().select_tracks();
+        CHECK(!d.selection().empty() && d.selection().contains({ItemId::Wire, 0}));
+        const std::unique_ptr<QMenu> menu(w.sheet_menu());
+        QStringList offered;
+        for (const QAction *a : menu->actions())
+            offered << a->text().remove('&');
+        CHECK(offered.contains("Route the track again") && offered.contains("Select the net") && !offered.contains("Rotate"));
+        d.select({{ItemId::Wire, 0}});
+        w.pcb().reroute(PcbView::Tracks);
+        CHECK(compare(d.project().schematic, d.pcb(), d.store).missing.empty() && check_rules(d.pcb(), d.store).empty());
+        d.select({{ItemId::Wire, 0}});
+        w.pcb().reroute(PcbView::Nets);
+        CHECK(compare(d.project().schematic, d.pcb(), d.store).missing.empty());
+        d.select({{ItemId::Wire, 0}});
+        w.pcb().remove_tracks(PcbView::Nets);
+        CHECK(!compare(d.project().schematic, d.pcb(), d.store).missing.empty());
+        for (int i = 0; i < 3; i++)
+            h.key(Qt::Key_Z, Qt::ControlModifier);
+        CHECK(d.pcb().tracks.size() == 8);
+    }
+
+    // One layer: work starts on the back. V puts a hole, and a click lays a wire jumper to another one.
+    {
+        Pcb x = d.pcb();
+        set_layers(x, d.store, 1, false);
+        x.rounded = x.teardrops = true;
+        d.commit(std::move(x));
+        CHECK(w.pcb().layer() == Back && d.pcb().tracks.empty());
+        w.pcb().autoroute();
+        CHECK(compare(d.project().schematic, d.pcb(), d.store).missing.empty() && d.pcb().vias.empty());
+        shoot(w, "one-layer");
+        for (const char *title : {"Round corners", "Teardrops"}) { // off in the menu, and on again
+            QAction *box = nullptr;
+            for (QAction *a : w.findChildren<QAction *>())
+                if (a->text().remove('&') == title)
+                    box = a;
+            CHECK(box && box->isEnabled());
+            if (!box)
+                continue;
+            const bool before = QString(title) == "Teardrops" ? d.pcb().teardrops : d.pcb().rounded;
+            box->trigger();
+            CHECK((QString(title) == "Teardrops" ? d.pcb().teardrops : d.pcb().rounded) != before);
+            box->trigger();
+        }
+        for (QAction *a : w.findChildren<QAction *>())
+            if (a->text().remove('&') == "Board settings...")
+                a->trigger();
+        QTest::qWait(400);
+        shoot(w, "board-settings");
+        Pcb quick = d.pcb();
+        quick.route_seconds = 2;
+        d.commit(std::move(quick));
+        w.pcb().route_and_move();
+        w.activateWindow(); // after the window that told how far it got
+        CHECK(QTest::qWaitForWindowActive(&w));
+        CHECK(compare(d.project().schematic, d.pcb(), d.store).missing.empty());
+        const Netlist sheet = extract_netlist(d.project().schematic, d.store);
+        const QString pdf = QDir::current().filePath("copper.pdf");
+        write_copper_pdf(pdf, d.pcb(), d.store, sheet, true);
+        CHECK(QFileInfo(pdf).size() > 1000);
+        QFile::remove(pdf);
+        // The picture and its mirror image.
+        const Box &o = d.pcb().outline;
+        QImage a(QSize(o.right - o.left, o.bottom - o.top) / 10, QImage::Format_RGB32), c = a;
+        for (auto [image, mirrored] : {std::pair{&a, false}, {&c, true}}) {
+            image->fill(Qt::white);
+            QPainter p(image);
+            p.scale(0.1, 0.1);
+            p.translate(-o.left, -o.top);
+            paint_copper(p, d.pcb(), d.store, sheet, Back, mirrored);
+        }
+        int black = 0, differ = 0;
+        for (int y = 2; y < a.height() - 2; y++)
+            for (int i = 2; i < a.width() - 2; i++) {
+                black += qGray(a.pixel(i, y)) < 128;
+                differ += std::abs(qGray(a.pixel(i, y)) - qGray(c.pixel(a.width() - 1 - i, y))) > 200;
+            }
+        CHECK(black > 500 && differ < black / 10);
+
+        Pcb bare = d.pcb();
+        bare.tracks.clear();
+        for (PcbPart &q : bare.parts) // out of the way
+            q.place.at.y += 5080;
+        bare.outline.bottom += 5080;
+        d.commit(std::move(bare));
+        h.key(Qt::Key_W);
+        h.click({508, 508});
+        h.key(Qt::Key_V);
+        h.click({508 + 6 * 127, 508});
+        CHECK(d.pcb().vias.size() == 2 && d.pcb().tracks.size() == 1 && d.pcb().tracks[0].layer == Front && w.pcb().layer() == Back);
+        h.key(Qt::Key_Escape);
+        h.key(Qt::Key_Escape);
+        for (int i = 0; i < 20 && (d.pcb().single() || d.pcb().tracks.size() != 8); i++)
+            h.key(Qt::Key_Z, Qt::ControlModifier);
+        CHECK(w.pcb().layer() == Front);
+    }
 
     // A part turns, goes to the back and comes back with undo.
     h.click({1100, 1100}); // the body of R2

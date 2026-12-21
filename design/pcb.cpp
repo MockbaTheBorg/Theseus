@@ -13,6 +13,8 @@
 #include "font.h"
 #include "place.h"
 #include "netlist.h"
+#include "smooth.h"
+#include "subcircuit.h"
 
 namespace theseus {
 
@@ -54,7 +56,7 @@ std::vector<PlacedPad> placed_pads(const Pcb &b, const SymbolStore &store) {
         const FootprintOption *option = m->footprint_option(x.footprint);
         for (const Pad &pad : footprint_of(*m, x.footprint).pads) {
             const bool across = x.place.rotation & 1;
-            const bool front = pad.drill || !x.place.mirror, back = pad.drill || x.place.mirror;
+            const bool front = pad.drill ? !b.single() : !x.place.mirror, back = pad.drill || x.place.mirror;
             out.push_back({i, &pad, x.place.apply(pad.at), across ? pad.height : pad.width,
                            across ? pad.width : pad.height, front, back, m->pin_at_pad(option, pad.number)});
         }
@@ -83,12 +85,51 @@ void set_footprint(PcbPart &x, const SymbolStore &store, const std::string &foot
     x.place.at.y += snap((was.top + was.bottom - is.top - is.bottom) / 2);
 }
 
+// With one layer, surface mount parts sit on the back, where the copper is.
+void suit_side(const Pcb &b, PcbPart &x, const SymbolStore &store) {
+    if (const ModuleInfo *m = store.module(x.module); m && b.single() && is_smd(footprint_of(*m, x.footprint)) != x.place.mirror) {
+        const Box was = body_of(x, store);
+        x.place.mirror = !x.place.mirror;
+        const Box is = body_of(x, store);
+        x.place.at.x += (was.left + was.right - is.left - is.right) / 2 / 127 * 127;
+    }
+}
+
+void set_layers(Pcb &b, const SymbolStore &store, int layers, bool jumpers) {
+    if (layers != b.layers) {
+        b.tracks.clear();
+        b.vias.clear();
+        b.zones.clear();
+        const Rules usual;
+        if (layers == 1 && b.rules.via_drill < 80)
+            b.rules.via = 180, b.rules.via_drill = 80;
+        else if (layers == 2 && b.rules.via == 180 && b.rules.via_drill == 80)
+            b.rules.via = usual.via, b.rules.via_drill = usual.via_drill;
+    }
+    b.layers = layers;
+    b.jumpers = jumpers;
+    for (PcbPart &x : b.parts)
+        suit_side(b, x, store);
+}
+
+void set_home_rules(Rules &r) {
+    r.track = 50, r.clearance = 40, r.via = 180, r.via_drill = 80, r.edge = 100, r.ring = 40;
+    for (NetClass &c : r.classes)
+        c.track = std::max(c.track, r.track), c.clearance = std::max(c.clearance, r.clearance);
+}
+
+void set_factory_rules(Rules &r) {
+    const std::vector<NetClass> classes = std::move(r.classes);
+    r = {};
+    r.classes = classes;
+}
+
 void prefer_packages(Pcb &b, const SymbolStore &store, bool smd) {
     b.smd = smd;
     for (PcbPart &x : b.parts)
         if (const ModuleInfo *m = store.module(x.module); m && m->footprints.size() > 1)
             if (const std::string f = preferred_footprint(*m, smd); f != x.footprint)
-                set_footprint(x, store, f);
+                set_footprint(x, store, f), suit_side(b, x, store);
 }
 
 std::vector<std::pair<Point, Point>> silk_of(const PcbPart &x, const SymbolStore &store) {
@@ -106,15 +147,67 @@ std::string value_of(const PcbPart &x) {
     return x.module;
 }
 
-std::vector<PcbText> silk_texts(const Pcb &b, const SymbolStore &store) {
-    std::vector<PcbText> out;
-    for (const PcbPart &x : b.parts) {
+std::string silk_name(const PcbPart &x, const SymbolStore &store) {
+    const ModuleInfo *m = store.module(x.module);
+    if (!m || x.ref.starts_with("#") || m->prefix == "SW" || m->name.starts_with("led"))
+        return {};
+    std::string out = is_subcircuit(x.module) ? m->title : m->name;
+    for (const ParamInfo &p : m->params) // what tells it from others of its kind
+        if (!p.series.empty() || p.unit == "Hz" || (m->pins.size() <= 3 && (p.unit == "F" || p.unit == "H" || p.unit == "\u03a9"))) {
+            const auto it = x.params.find(p.name);
+            out = it == x.params.end() ? p.value : it->second;
+            if (double v = 0; parse_number(out, v) && v > 0) { // 4700 as 4.7K
+                static const std::pair<double, const char *> kScales[] = {{1e9, "G"}, {1e6, "M"}, {1e3, "K"}, {1, ""},
+                                                                          {1e-3, "m"}, {1e-6, "U"}, {1e-9, "N"}, {1e-12, "P"}};
+                const auto *scale = std::find_if(std::begin(kScales), std::end(kScales) - 1, [&](const auto &k) { return v >= k.first * 0.99999; });
+                char s[32];
+                std::snprintf(s, sizeof s, "%.5g%s", v / scale->first, scale->second);
+                out = s;
+            }
+            break;
+        }
+    std::transform(out.begin(), out.end(), out.begin(), [](unsigned char c) { return std::toupper(c); });
+    return out;
+}
+
+namespace {
+
+// The name of a part inside its outline, clear of its pads and as big as fits; below the part where it does not fit.
+PcbText name_text(const std::string &name, const Box &body, const std::vector<Box> &pads, Layer layer) {
+    const int w = body.right - body.left, h = body.bottom - body.top;
+    const Point middle{(body.left + body.right) / 2, (body.top + body.bottom) / 2};
+    for (int size = 90; size >= 60; size -= 10)
+        for (const int turn : {h > w ? 1 : 0, h > w ? 0 : 1}) {
+            PcbText t{name, middle, size, turn, layer};
+            const Box b = box_of(t);
+            if (body.contains({b.left, b.top}) && body.contains({b.right, b.bottom}) &&
+                std::none_of(pads.begin(), pads.end(), [&](const Box &p) {
+                    return b.left < p.right && p.left < b.right && b.top < p.bottom && p.top < b.bottom;
+                }))
+                return t;
+        }
+    return {name, {middle.x, body.bottom + 60}, 70, 0, layer};
+}
+
+} // namespace
+
+std::vector<SilkText> silk_texts(const Pcb &b, const SymbolStore &store) {
+    std::vector<SilkText> out;
+    std::vector<std::vector<Box>> pads(b.parts.size());
+    if (b.names)
+        for (const PlacedPad &p : placed_pads(b, store))
+            pads[static_cast<std::size_t>(p.part)].push_back(pad_shape(p).area);
+    for (std::size_t i = 0; i < b.parts.size(); i++) {
+        const PcbPart &x = b.parts[i];
         const Box body = body_of(x, store);
-        PcbText t{x.ref.starts_with("#") ? x.ref.substr(1) : x.ref, {(body.left + body.right) / 2, body.top - 90}, 100};
-        t.layer = x.place.mirror ? Back : Front;
-        out.push_back(std::move(t));
+        const Layer layer = x.place.mirror ? Back : Front;
+        const std::string ref = x.ref.starts_with("#") ? x.ref.substr(1) : x.ref;
+        out.push_back({{ref, {(body.left + body.right) / 2, body.top - 90}, 100, 0, layer}, SilkText::Reference, i});
+        if (const std::string name = b.names ? silk_name(x, store) : std::string(); !name.empty())
+            out.push_back({name_text(name, body, pads[i], layer), SilkText::Name, i});
     }
-    out.insert(out.end(), b.texts.begin(), b.texts.end());
+    for (std::size_t i = 0; i < b.texts.size(); i++)
+        out.push_back({b.texts[i], SilkText::Own, i});
     return out;
 }
 
@@ -190,6 +283,7 @@ Pcb with_sheet(const Schematic &s, Pcb b, const SymbolStore &store) {
         q.unit = 1;
         q.place = {};
         q.footprint = b.smd ? preferred_footprint(*m, true) : std::string();
+        suit_side(b, q, store);
         fresh.push_back(std::move(q));
     }
     if (fresh.empty())
@@ -211,7 +305,8 @@ Pcb with_sheet(const Schematic &s, Pcb b, const SymbolStore &store) {
     int x = b.outline.left + 300, y = (empty ? b.outline.top : used.bottom + 800) + 300, shelf = 0;
     auto snap = [](int v) { return (v + 126) / 127 * 127; };
     for (PcbPart &p : fresh) {
-        const Box body = footprint_of(*store.module(p.module), p.footprint).body;
+        p.place.at = {};
+        const Box body = body_of(p, store);
         const int w = body.right - body.left, h = body.bottom - body.top;
         if (x + w > b.outline.left + 300 + width && x > b.outline.left + 300) {
             x = b.outline.left + 300;
@@ -320,7 +415,8 @@ std::string describe(const Pcb &b, const Built &x, std::size_t i) {
         const PlacedPad &p = x.pads[static_cast<std::size_t>(c.index)];
         return "pad " + b.parts[static_cast<std::size_t>(p.part)].ref + "." + p.pad->number;
     }
-    return c.kind == 1 ? (b.tracks[static_cast<std::size_t>(c.index)].layer == Front ? "a track on the front"
+    return c.kind == 1 ? (b.single() && b.tracks[static_cast<std::size_t>(c.index)].layer == Front ? "a wire jumper"
+                          : b.tracks[static_cast<std::size_t>(c.index)].layer == Front ? "a track on the front"
                                                                                        : "a track on the back")
                        : "a via";
 }
@@ -387,6 +483,23 @@ Comparison compare(const Schematic &s, const Pcb &b, const SymbolStore &store) {
     return out;
 }
 
+namespace {
+
+// What stands in the way of a wire jumper: it goes straight between two holes, over the bare board.
+void check_jumper(const Pcb &b, const SymbolStore &store, const Track &t, std::vector<Problem> &out) {
+    if (!b.jumpers)
+        out.push_back({"Jumper", "the board is to have no wire jumpers, but there is one" + where(t.a)});
+    for (Point p : {t.a, t.b})
+        if (std::none_of(b.vias.begin(), b.vias.end(), [&](const Via &v) { return v.at == p; }))
+            out.push_back({"Jumper", "a wire jumper ends without a hole" + where(p)});
+    const Shape wire = line_shape(t.a, t.b, t.width);
+    for (const PcbPart &x : b.parts)
+        if (!x.place.mirror && gap(wire, box_shape(body_of(x, store))) <= 0)
+            out.push_back({"Jumper", "a wire jumper runs under " + (x.ref.starts_with("#") ? x.ref.substr(1) : x.ref) + where(t.a)});
+}
+
+} // namespace
+
 std::vector<Problem> check_rules(const Pcb &b, const SymbolStore &store, const Netlist *sheet) {
     std::vector<Problem> out;
     const Rules &r = b.rules;
@@ -416,6 +529,10 @@ std::vector<Problem> check_rules(const Pcb &b, const SymbolStore &store, const N
     });
     for (std::size_t i = 0; i < b.tracks.size(); i++) {
         const Track &t = b.tracks[i];
+        if (b.single() && t.layer == Front) {
+            check_jumper(b, store, t, out);
+            continue;
+        }
         const std::string net = i < nets.tracks.size() ? nets.tracks[i] : std::string();
         if (t.width < r.track_of(net))
             out.push_back({"Track", "a track of " + mm_text(t.width) + " is narrower than " + mm_text(r.track_of(net)) +
@@ -436,6 +553,8 @@ std::vector<Problem> check_rules(const Pcb &b, const SymbolStore &store, const N
         if (m && footprint_of(*m, b.parts[i].footprint).guessed)
             out.push_back({b.parts[i].ref, "Theseus does not know the footprint " + footprint_of(*m, b.parts[i].footprint).name +
                                                ": it is drawn as a row of pins, check it"});
+        if (m && b.single() && !b.parts[i].place.mirror && is_smd(footprint_of(*m, b.parts[i].footprint)))
+            out.push_back({b.parts[i].ref, "is a surface mount part on the front, where the board has no copper: mirror it"});
         const Box a = body_of(b.parts[i], store);
         for (std::size_t j = i + 1; j < b.parts.size(); j++) {
             const Box c = body_of(b.parts[j], store);
@@ -465,6 +584,19 @@ class Gerber {
     void line(Point a, Point b, int width) {
         select(Pad::Round, width, width);
         body_ += xy(a) + "D02*\n" + xy(b) + "D01*\n";
+    }
+    void arc(const Bend &x, int width) {
+        select(Pad::Round, width, width);
+        auto off = [](double v) { return std::to_string(std::llround(v * 10000)); };
+        body_ += xy(x.from) + "D02*\nG75*\n" + (x.clockwise ? "G02*\n" : "G03*\n");
+        const std::string end = xy(x.to);
+        body_ += end + "I" + off(x.centre.first - x.from.x) + "J" + off(x.from.y - x.centre.second) + "D01*\nG01*\n";
+    }
+    void area(const std::vector<Point> &p) {
+        body_ += "G36*\n" + xy(p.front()) + "D02*\n";
+        for (std::size_t i = 1; i <= p.size(); i++)
+            body_ += xy(p[i % p.size()]) + "D01*\n";
+        body_ += "G37*\n";
     }
     // Strokes of a zone: dark ones add copper, clear ones take away what is drawn before them.
     void stroke(const Stroke &s) {
@@ -523,6 +655,7 @@ std::vector<std::string> write_fabrication(const Pcb &b, const SymbolStore &stor
     constexpr int kMask = 5, kSilk = 15, kEdge = 10; // the solder mask leaves 0.05 mm around pads
     fs::create_directories(folder);
     const std::vector<PlacedPad> pads = placed_pads(b, store);
+    const Smooth smooth = sheet ? smoothed(b, pads, intended_nets(b, store, *sheet)) : Smooth{b.tracks, {}, {}};
     const std::vector<ZoneFill> zones = sheet ? fill_zones(b, store, *sheet) : std::vector<ZoneFill>{};
     std::vector<std::string> files;
     auto save = [&](const Gerber &g, const std::string &suffix) {
@@ -531,7 +664,7 @@ std::vector<std::string> write_fabrication(const Pcb &b, const SymbolStore &stor
     };
     for (const Layer side : {Front, Back}) {
         const bool front = side == Front;
-        Gerber cu(front ? "Copper,L1,Top" : "Copper,L2,Bot"), mask(front ? "Soldermask,Top" : "Soldermask,Bot");
+        Gerber cu(front ? "Copper,L1,Top" : b.single() ? "Copper,L1,Bot" : "Copper,L2,Bot"), mask(front ? "Soldermask,Top" : "Soldermask,Bot");
         Gerber silk(front ? "Legend,Top" : "Legend,Bot"), paste(front ? "Paste,Top" : "Paste,Bot");
         if (sheet)
             for (const ZoneFill &z : zones)
@@ -546,22 +679,37 @@ std::vector<std::string> write_fabrication(const Pcb &b, const SymbolStore &stor
                 if (!p.pad->drill) // solder paste for the pads of surface mount parts
                     paste.flash(p.pad->shape, p.width, p.height, p.at);
             }
-        for (const Track &t : b.tracks)
+        for (const Track &t : smooth.tracks)
             if (t.layer == side)
                 cu.line(t.a, t.b, t.width);
+        for (const Bend &x : smooth.bends)
+            if (b.tracks[x.track].layer == side)
+                cu.arc(x, b.tracks[x.track].width);
+        for (const Drop &x : smooth.drops)
+            if (x.layer == side)
+                cu.area(x.outline);
         for (const Via &v : b.vias) // covered by the mask
             cu.flash(Pad::Round, v.size, v.size, v.at);
+        if (b.single()) {
+            for (const Via &v : b.vias) // the wires are soldered to them
+                mask.flash(Pad::Round, v.size + 2 * kMask, v.size + 2 * kMask, v.at);
+            for (const Track &t : b.tracks)
+                if (front && t.layer == Front)
+                    silk.line(t.a, t.b, kSilk);
+        }
         for (const PcbPart &p : b.parts)
             if (p.place.mirror != front)
                 for (const auto &[a, c] : silk_of(p, store))
                     silk.line(a, c, kSilk);
-        for (const PcbText &t : silk_texts(b, store))
+        for (const SilkText &t : silk_texts(b, store))
             if (t.layer == side)
                 for (const auto &[a, c] : strokes_of(t))
                     silk.line(a, c, pen_of(t));
+        save(silk, front ? "F_Silkscreen.gbr" : "B_Silkscreen.gbr");
+        if (front && b.single())
+            continue;
         save(cu, front ? "F_Cu.gbr" : "B_Cu.gbr");
         save(mask, front ? "F_Mask.gbr" : "B_Mask.gbr");
-        save(silk, front ? "F_Silkscreen.gbr" : "B_Silkscreen.gbr");
         save(paste, front ? "F_Paste.gbr" : "B_Paste.gbr");
     }
     Gerber edge("Profile,NP");

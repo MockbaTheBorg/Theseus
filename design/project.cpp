@@ -72,6 +72,11 @@ Pcb read_pcb(const json &j) {
         p.locked = q.value("locked", false);
     }
     b.smd = j.value("smd", false);
+    b.layers = j.value("layers", 2) == 1 ? 1 : 2;
+    b.jumpers = j.value("jumpers", true);
+    b.names = j.value("names", true);
+    b.rounded = j.value("rounded", false);
+    b.teardrops = j.value("teardrops", false);
     b.route_seconds = std::clamp(j.value("route_seconds", 60), 1, 3600);
     for (const json &q : j.value("tracks", json::array())) // x1, y1, x2, y2, width, and "back"
         b.tracks.push_back({{coordinate(q.at(0)), coordinate(q.at(1))}, {coordinate(q.at(2)), coordinate(q.at(3))},
@@ -328,6 +333,16 @@ void Project::save() const {
             out += ",\n    \"rules\": " + rules.dump();
         if (pcb.smd)
             out += ",\n    \"smd\": true";
+        if (pcb.single())
+            out += ",\n    \"layers\": 1";
+        if (!pcb.jumpers)
+            out += ",\n    \"jumpers\": false";
+        if (pcb.rounded)
+            out += ",\n    \"rounded\": true";
+        if (pcb.teardrops)
+            out += ",\n    \"teardrops\": true";
+        if (!pcb.names)
+            out += ",\n    \"names\": false";
         if (pcb.route_seconds != 60)
             out += ",\n    \"route_seconds\": " + std::to_string(pcb.route_seconds);
         indent = "    ";

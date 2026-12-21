@@ -6,6 +6,7 @@
 #include <deque>
 #include <optional>
 #include <set>
+#include <tuple>
 
 #include "copper.h"
 
@@ -311,6 +312,116 @@ void drag_via(Pcb &b, std::size_t index, Point by) {
     }
     b.vias[index].at = at + by;
     std::erase_if(b.tracks, [](const Track &t) { return t.a == t.b; });
+}
+
+Runs::Runs(const Pcb &b, const std::vector<PlacedPad> &pads, std::size_t first_track, std::size_t first_via)
+    : b_(b), pads_(pads), first_track_(first_track), first_via_(first_via) {
+    for (std::size_t i = 0; i < b.tracks.size(); i++)
+        tracks_[b.tracks[i].a].push_back(i), tracks_[b.tracks[i].b].push_back(i);
+    for (std::size_t i = 0; i < b.vias.size(); i++)
+        vias_[b.vias[i].at].push_back(i);
+}
+
+// Whether a track that comes to a point on these sides ends there.
+bool Runs::ends_at(Point p, int sides) const {
+    for (const PlacedPad &x : pads_)
+        if ((((x.front ? 1 : 0) | (x.back ? 2 : 0)) & sides) && copper::point_gap(p, copper::pad_shape(x)) <= 0)
+            return true;
+    return false;
+}
+
+Runs::Run Runs::of(bool via, std::size_t index) const {
+    Run out;
+    std::set<std::size_t> tracks, vias;
+    std::vector<std::pair<Point, int>> open;
+    auto take_track = [&](std::size_t i) {
+        if (!tracks.insert(i).second)
+            return;
+        const int side = b_.tracks[i].layer == Front ? 1 : 2;
+        open.push_back({b_.tracks[i].a, side});
+        open.push_back({b_.tracks[i].b, side});
+    };
+    if (via)
+        open.push_back({b_.vias.at(index).at, 3});
+    else
+        take_track(index);
+    std::set<Point> ends;
+    while (!open.empty()) {
+        auto [p, sides] = open.back();
+        open.pop_back();
+        const auto holes = vias_.find(p);
+        if (holes != vias_.end())
+            sides = 3;
+        std::vector<std::size_t> here;
+        bool old = false;
+        if (const auto at = tracks_.find(p); at != tracks_.end())
+            for (std::size_t i : at->second)
+                if (sides & (b_.tracks[i].layer == Front ? 1 : 2)) {
+                    here.push_back(i);
+                    old = old || i < first_track_;
+                }
+        if (holes != vias_.end())
+            for (std::size_t i : holes->second)
+                old = old || i < first_via_;
+        if (old || here.size() > 2 || ends_at(p, sides)) {
+            ends.insert(p);
+            continue;
+        }
+        if (holes != vias_.end())
+            vias.insert(holes->second.begin(), holes->second.end());
+        for (std::size_t i : here)
+            take_track(i);
+    }
+    out.tracks.assign(tracks.begin(), tracks.end());
+    out.vias.assign(vias.begin(), vias.end());
+    out.ends.assign(ends.begin(), ends.end());
+    return out;
+}
+
+std::size_t split_at_forks(Pcb &b, std::size_t first) {
+    std::vector<Track> out;
+    std::size_t now = b.tracks.size();
+    for (std::size_t i = 0; i < b.tracks.size(); i++) {
+        if (i == first)
+            now = out.size();
+        const Track &t = b.tracks[i];
+        const double dx = t.b.x - t.a.x, dy = t.b.y - t.a.y, l = dx * dx + dy * dy;
+        std::map<double, Point> cuts; // by how far along the segment
+        auto offer = [&](Point p) {
+            if (p == t.a || p == t.b || l == 0 || copper::point_line(p, t.a, t.b) > 2)
+                return;
+            if (const double at = ((p.x - t.a.x) * dx + (p.y - t.a.y) * dy) / l; at > 0 && at < 1)
+                cuts.emplace(at, p);
+        };
+        for (const Track &x : b.tracks)
+            if (x.layer == t.layer)
+                offer(x.a), offer(x.b);
+        for (const Via &v : b.vias)
+            offer(v.at);
+        Point from = t.a;
+        for (const auto &[at, p] : cuts) {
+            out.push_back({from, p, t.width, t.layer});
+            from = p;
+        }
+        out.push_back({from, t.b, t.width, t.layer});
+    }
+    if (first >= b.tracks.size())
+        now = out.size();
+    // The same segment twice, as where two tracks ran on top of each other, stays once.
+    std::set<std::tuple<Point, Point, Layer, int>> seen;
+    std::vector<Track> kept;
+    std::size_t begin = 0;
+    for (std::size_t i = 0; i < out.size(); i++) {
+        if (i == now)
+            begin = kept.size();
+        const Track &t = out[i];
+        if (seen.insert({std::min(t.a, t.b), std::max(t.a, t.b), t.layer, t.width}).second)
+            kept.push_back(t);
+    }
+    if (now >= out.size())
+        begin = kept.size();
+    b.tracks = std::move(kept);
+    return begin;
 }
 
 Linked linked_copper(const Pcb &b, bool via, std::size_t index) {

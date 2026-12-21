@@ -80,7 +80,14 @@ struct PcbText {
     Layer layer = Front;
 };
 
+// On a board with one layer all copper is on the back, the parts with leads on the front and surface mount parts on the
+// back. A track on the front is then a wire jumper: a straight piece of wire between two vias, which are its holes.
+constexpr int kJumper = 60;          // the thickness of the wire
+constexpr int kShortestJumper = 508; // between its holes
+
 struct Pcb {
+    int layers = 2;      // of copper, 2 or 1
+    bool jumpers = true; // with one layer: the router may lay wire jumpers
     Box outline{0, 0, 10000, 8000}; // the edge of the board
     std::vector<PcbPart> parts;
     std::vector<Track> tracks;
@@ -89,11 +96,23 @@ struct Pcb {
     std::vector<PcbText> texts; // on the silkscreen
     Rules rules;
     bool smd = false; // new parts take their first package with surface mount pads, if they have one
+    bool names = true; // the silkscreen shows what the parts are, not only their references
+    bool rounded = false;   // the copper is made with round corners; the tracks here keep theirs
+    bool teardrops = false; // and widens where tracks meet pads, vias and each other
     int route_seconds = 60; // how long the router may take, most of it spent on shorter tracks once all is laid
 
     bool empty() const { return parts.empty() && tracks.empty() && vias.empty(); }
+    bool single() const { return layers == 1; }
     Box bounds(const SymbolStore &) const;
 };
+
+// Changes the number of layers. Tracks, vias and planes go when it changes, the parts move to the side that suits them,
+// and vias get the size that a wire needs or, for two layers, the usual one.
+void suit_side(const Pcb &, PcbPart &, const SymbolStore &);
+void set_layers(Pcb &, const SymbolStore &, int layers, bool jumpers);
+// Tracks and gaps wide enough to etch at home, or those that a small factory makes. The net classes grow with them.
+void set_home_rules(Rules &);
+void set_factory_rules(Rules &);
 
 // Where the pads of the parts are, turned and moved as the parts are placed.
 struct PlacedPad {
@@ -115,8 +134,16 @@ void set_footprint(PcbPart &, const SymbolStore &, const std::string &footprint)
 std::vector<std::pair<Point, Point>> silk_of(const PcbPart &, const SymbolStore &);
 // What a parts list calls a part: its first setting that is a number, such as 10k, or else its module.
 std::string value_of(const PcbPart &);
-// All the text of the silkscreen: the reference of every part above it, then the texts of the board.
-std::vector<PcbText> silk_texts(const Pcb &, const SymbolStore &);
+// What the silkscreen calls a part, in short: "Z80" or "74LS32", and "4.7K" for a resistor. Empty for parts that need no
+// name, such as supplies, switches and LEDs.
+std::string silk_name(const PcbPart &, const SymbolStore &);
+// All the text of the silkscreen: the reference of every part above it, the names of the parts in or below their
+// outlines, and the texts of the board.
+struct SilkText : PcbText {
+    enum Kind { Reference, Name, Own } kind = Own;
+    std::size_t index = 0; // of the part, or among the texts of the board
+};
+std::vector<SilkText> silk_texts(const Pcb &, const SymbolStore &);
 std::vector<std::pair<Point, Point>> strokes_of(const PcbText &);
 int pen_of(const PcbText &); // the width of its strokes
 Box box_of(const PcbText &);

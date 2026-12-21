@@ -2,6 +2,7 @@
 // joined, and finding the copper that belongs together. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include <map>
 #include <optional>
 
 #include "pcb.h"
@@ -36,5 +37,28 @@ struct Linked {
     std::vector<std::size_t> tracks, vias;
 };
 Linked linked_copper(const Pcb &, bool via, std::size_t index);
+
+// One track, from a pad or fork to the next: its segments, with the vias it goes through. Copper before `first_track`
+// and `first_via` in the lists of the board ends it too. Made once for a board, and good until that changes.
+class Runs {
+  public:
+    struct Run {
+        std::vector<std::size_t> tracks, vias;
+        std::vector<Point> ends; // on pads, at forks, or on older copper; fewer than two when it ends nowhere or is a loop
+    };
+    Runs(const Pcb &, const std::vector<PlacedPad> &, std::size_t first_track = 0, std::size_t first_via = 0);
+    Run of(bool via, std::size_t index) const;
+
+  private:
+    bool ends_at(Point, int sides) const;
+    const Pcb &b_;
+    const std::vector<PlacedPad> &pads_;
+    std::size_t first_track_, first_via_;
+    std::map<Point, std::vector<std::size_t>> tracks_, vias_; // by the points where they end
+};
+
+// Cuts every segment in two where another track or a via of its side ends on the middle of it, so that forks are
+// ends of all that meets there; a segment that is there twice stays once. Returns the index that the segment `first` has afterwards.
+std::size_t split_at_forks(Pcb &, std::size_t first = 0);
 
 } // namespace theseus

@@ -455,7 +455,14 @@ Arranged arrange_parts(const Schematic &s, Pcb &b, const SymbolStore &store, dou
     // Several starts, each with its own luck and on its own thread; the shortest wins. How short the nets are
     // foretells well how the router will do.
     constexpr int kStarts = 8;
-    const Placer start(s, b, store, gap, keep_size);
+    const Placer start = [&] {
+        if (b.single()) // all tracks share one side: three times the room, if the board has it
+            try {
+                return Placer(s, b, store, 3 * gap, keep_size);
+            } catch (const std::runtime_error &) {
+            }
+        return Placer(s, b, store, gap, keep_size);
+    }();
     out.before = start.wiring() / 100;
     std::vector<Placer> tries(kStarts, start);
     std::vector<std::thread> threads;

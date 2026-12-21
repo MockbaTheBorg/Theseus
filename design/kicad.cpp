@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "kicad.h"
+#include "smooth.h"
 
 #include <cstdio>
 #include <fstream>
@@ -83,7 +84,10 @@ void write_kicad_pcb(const Pcb &b, const SymbolStore &store, const Netlist *shee
     for (std::size_t n = 0; n < names.size(); n++)
         o += "  (net " + std::to_string(n) + " " + text(names[n]) + ")\n";
 
-    const std::vector<PcbText> texts = silk_texts(b, store);
+    std::map<std::size_t, PcbText> refs, part_names; // by part
+    for (const SilkText &t : silk_texts(b, store))
+        if (t.kind != SilkText::Own)
+            (t.kind == SilkText::Reference ? refs : part_names)[t.index] = t;
     for (std::size_t i = 0; i < b.parts.size(); i++) {
         const PcbPart &x = b.parts[i];
         const ModuleInfo *m = store.module(x.module);
@@ -96,12 +100,18 @@ void write_kicad_pcb(const Pcb &b, const SymbolStore &store, const Netlist *shee
         const FootprintOption *option = m->footprint_option(x.footprint);
         const std::string name = option ? option->footprint : "Theseus:" + footprint_of(*m).name;
         o += "  (footprint " + text(name) + " (layer \"" + s + ".Cu\") " + w.stamp() + " (at " + xy(at) + ")\n";
-        const PcbText &ref = texts[i];
+        const PcbText &ref = refs[i];
         o += "    (fp_text reference " + text(x.ref) + " (at " + xy(ref.at - at) + ") (layer \"" + s + ".SilkS\") " +
              w.stamp() + "\n      (effects (font (size " + mm(ref.size) + " " + mm(ref.size) + ") (thickness " +
              mm(pen_of(ref)) + "))" + mirror + "))\n";
         o += "    (fp_text value " + text(value_of(x)) + " (at 0 0) (layer \"" + s + ".Fab\") " + w.stamp() +
              "\n      (effects (font (size 1 1) (thickness 0.15))" + mirror + "))\n";
+        if (const auto it = part_names.find(i); it != part_names.end()) {
+            const PcbText &name = it->second;
+            o += "    (fp_text user " + text(name.text) + " (at " + xy(name.at - at) + " " + std::to_string(90 * name.rotation) +
+                 ") (layer \"" + s + ".SilkS\") " + w.stamp() + "\n      (effects (font (size " + mm(name.size) + " " +
+                 mm(name.size) + ") (thickness " + mm(pen_of(name)) + "))" + mirror + "))\n";
+        }
         for (const auto &[a, c] : silk_of(x, store))
             o += "    (fp_line (start " + xy(a - at) + ") (end " + xy(c - at) + ") (stroke (width 0.15) (type solid)) (layer \"" +
                  s + ".SilkS\") " + w.stamp() + ")\n";
@@ -113,7 +123,7 @@ void write_kicad_pcb(const Pcb &b, const SymbolStore &store, const Netlist *shee
             o += "    (pad " + text(p.pad->number) + (p.pad->drill ? " thru_hole " : " smd ") + shape + " (at " +
                  xy(p.at - at) + ") (size " + mm(p.width) + " " + mm(p.height) + ")";
             if (p.pad->drill)
-                o += " (drill " + mm(p.pad->drill) + ") (layers \"*.Cu\" \"*.Mask\")";
+                o += " (drill " + mm(p.pad->drill) + ") (layers " + (b.single() ? "\"B.Cu\" \"B.Mask\")" : "\"*.Cu\" \"*.Mask\")");
             else
                 o += std::string(" (layers \"") + s + ".Cu\" \"" + s + ".Paste\" \"" + s + ".Mask\")";
             if (const int n = net_of(nets.pads, k))
@@ -122,8 +132,30 @@ void write_kicad_pcb(const Pcb &b, const SymbolStore &store, const Netlist *shee
         }
         o += "  )\n";
     }
-    for (std::size_t i = 0; i < b.tracks.size(); i++) {
-        const Track &t = b.tracks[i];
+    const Smooth smooth = smoothed(b, pads, nets);
+    for (const Bend &x : smooth.bends) {
+        const Track &t = b.tracks[x.track];
+        char middle[64];
+        std::snprintf(middle, sizeof middle, "%.6f %.6f", x.middle.first / 100, x.middle.second / 100);
+        o += "  (arc (start " + xy(x.from) + ") (mid " + middle + ") (end " + xy(x.to) + ") (width " + mm(t.width) + ") (layer \"" +
+             side(t.layer) + ".Cu\") (net " + std::to_string(net_of(nets.tracks, x.track)) + ") " + w.stamp() + ")\n";
+    }
+    int priority = 30000; // of its own for each, as they may overlap
+    for (const Drop &x : smooth.drops) { // as KiCad keeps its own teardrops: small planes of the net
+        std::string points;
+        for (const Point p : x.outline)
+            points += " (xy " + xy(p) + ")";
+        const auto n = number.try_emplace(x.net, 0).first->second;
+        o += "  (zone (net " + std::to_string(n) + ") (net_name " + text(x.net) + ") (layer \"" + side(x.layer) + ".Cu\") " +
+             w.stamp() + " (hatch edge 0.5) (priority " + std::to_string(priority++) + ")\n    (attr (teardrop (type padvia)))\n" +
+             "    (connect_pads yes (clearance 0))\n    (min_thickness 0.0254) (filled_areas_thickness no)\n" +
+             "    (fill yes (thermal_gap 0.5) (thermal_bridge_width 0.5) (island_removal_mode 1) (island_area_min 10))\n" +
+             "    (polygon (pts" + points + "))\n    (filled_polygon (layer \"" + side(x.layer) + ".Cu\") (pts" + points + ")))\n";
+    }
+    for (std::size_t i = 0; i < smooth.tracks.size(); i++) {
+        const Track &t = smooth.tracks[i];
+        if (t.a == t.b)
+            continue;
         o += "  (segment (start " + xy(t.a) + ") (end " + xy(t.b) + ") (width " + mm(t.width) + ") (layer \"" +
              side(t.layer) + ".Cu\") (net " + std::to_string(net_of(nets.tracks, i)) + ") " + w.stamp() + ")\n";
     }

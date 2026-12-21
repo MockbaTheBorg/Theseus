@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "main_window.h"
 #include "kicad.h"
+#include "copper_pdf.h"
 #include "specctra.h"
 
 #include <QActionGroup>
@@ -241,6 +242,7 @@ void MainWindow::build_menus() {
     add(file, "&Export image...", {}, [this] { export_image(); });
     add(file, "&Build sheet...", {}, [this] { export_build_sheet(); });
     on_pcb_.push_back(add(file, "&Fabrication files...", {}, [this] { export_fabrication(); }));
+    on_pcb_.push_back(add(file, "&Copper to print and etch (.pdf)...", {}, [this] { export_copper(); }));
     on_pcb_.push_back(add(file, "Board for &KiCad...", {}, [this] { export_kicad(); }));
     on_pcb_.push_back(add(file, "Board for an outside &router (.dsn)...", {}, [this] { export_dsn(); }));
     file->addSeparator();
@@ -413,12 +415,31 @@ void MainWindow::build_menus() {
     on_pcb_.push_back(edits(add(pcb, "&Arrange the parts", {}, [this] { pcb_->arrange(); })));
     pcb->addSeparator();
     on_pcb_.push_back(edits(add(pcb, "&Route the missing connections", {}, [this] { pcb_->autoroute(); })));
+    on_pcb_.push_back(edits(add(pcb, "Route all again and &move parts", {}, [this] { pcb_->route_and_move(); })));
     on_pcb_.push_back(edits(add(pcb, "Router &time...", {}, [this] { pcb_->edit_route_time(); })));
     on_pcb_.push_back(edits(add(pcb, "Tid&y the tracks", {}, [this] { pcb_->tidy(); })));
     on_pcb_.push_back(edits(add(pcb, "Take the routes of an outside router (.ses)...", {}, [this] { import_ses(); })));
     on_pcb_.push_back(edits(add(pcb, "Remove all &tracks and vias", {}, [this] { pcb_->unroute(); })));
     on_pcb_.push_back(edits(add(pcb, "Add a copper &plane...", {}, [this] { pcb_->add_zone(); })));
     on_pcb_.push_back(edits(add(pcb, "Remove the copper planes", {}, [this] { pcb_->remove_zones(); })));
+    pcb->addSeparator();
+    for (const auto &[title, member] : {std::pair{"R&ound corners", &Pcb::rounded}, {"Tear&drops", &Pcb::teardrops},
+                                        {"Names of the parts on the silkscreen", &Pcb::names}}) {
+        QAction *a = edits(add(pcb, title, {}, [this, member] {
+            Pcb b = doc_.pcb();
+            b.*member = !(b.*member);
+            doc_.commit(std::move(b), doc_.selection());
+        }));
+        a->setCheckable(true);
+        connect(pcb, &QMenu::aboutToShow, a, [this, a, member] { a->setChecked(doc_.project().has_pcb && doc_.pcb().*member); });
+        on_pcb_.push_back(a);
+    }
+    on_pcb_.push_back(edits(add(pcb, "&Board settings...", {}, [this] {
+        doc_.select({});
+        tools_->setCurrentIndex(0);
+        space_->right->open();
+        properties_->edit();
+    })));
 
     QMenu *simulate = menuBar()->addMenu("&Simulate");
     run_ = add(simulate, "&Run", QKeySequence("F5"), [this] {
@@ -959,6 +980,28 @@ void MainWindow::export_fabrication() {
     }
 }
 
+void MainWindow::export_copper() {
+    if (!doc_.project().has_pcb)
+        return;
+    const std::optional<bool> ink_down = ask_ink_down(this);
+    if (!ink_down)
+        return;
+    const std::string name = doc_.project().file.empty() ? "board" : doc_.project().file.stem().string();
+    QString f = QFileDialog::getSaveFileName(this, "Copper to print and etch",
+                                             QString::fromStdString((doc_.project().folder() / (name + "-copper.pdf")).string()),
+                                             "PDF (*.pdf)");
+    if (f.isEmpty())
+        return;
+    if (!f.endsWith(".pdf", Qt::CaseInsensitive))
+        f += ".pdf";
+    try {
+        write_copper_pdf(f, doc_.pcb(), doc_.store, extract_netlist(doc_.project().schematic, doc_.store), *ink_down);
+        statusBar()->showMessage("Wrote " + f + ". Print it at 100%.", 8000);
+    } catch (const std::exception &e) {
+        complain(QString::fromUtf8(e.what()));
+    }
+}
+
 void MainWindow::export_kicad() {
     if (!doc_.project().has_pcb)
         return;
@@ -1385,8 +1428,23 @@ QMenu *MainWindow::sheet_menu() {
             add({"Update from the schematic", "Fit the board to the parts", "Route the missing connections",
                  "Add a copper plane..."});
             add({"Zoom to fit", "Check design", "Fabrication files..."});
+        } else if (std::all_of(sel.begin(), sel.end(), [](const ItemId &i) { return i.kind == ItemId::Wire || i.kind == ItemId::Via; })) {
+            menu->addAction("Select the track", this, [this] { pcb_->select_tracks(); });
+            menu->addAction(actions_.at("Select the net"));
+            menu->addSeparator();
+            if (!runner_.active()) {
+                menu->addAction("Route the track again", this, [this] { pcb_->reroute(PcbView::Tracks); });
+                menu->addAction("Route the net again", this, [this] { pcb_->reroute(PcbView::Nets); });
+                menu->addSeparator();
+                menu->addAction("Remove the track", this, [this] { pcb_->remove_tracks(PcbView::Tracks); });
+                menu->addAction("Remove the tracks of the net", this, [this] { pcb_->remove_tracks(PcbView::Nets); });
+                menu->addSeparator();
+            }
+            add({"Properties"});
         } else {
             add({"Properties"});
+            if (std::any_of(sel.begin(), sel.end(), [](const ItemId &i) { return i.kind == ItemId::Part; }))
+                add({"Lock or unlock the parts"});
             add({"Move", "Rotate", "Mirror"});
             add({"Delete"});
         }

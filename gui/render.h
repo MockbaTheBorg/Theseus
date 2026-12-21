@@ -2,6 +2,7 @@
 #pragma once
 
 #include <QPainter>
+#include <QPainterPath>
 
 #include "schematic.h"
 
@@ -9,6 +10,12 @@
 namespace render {
 
 inline QPointF to_qt(theseus::Point p) { return {double(p.x), double(p.y)}; }
+inline QPainterPath path_of(const std::vector<theseus::Point> &points) {
+    QPainterPath out(to_qt(points.front()));
+    for (theseus::Point p : points)
+        out.lineTo(to_qt(p));
+    return out;
+}
 
 QFont font(double size);
 

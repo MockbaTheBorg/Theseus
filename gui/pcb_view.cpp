@@ -2,6 +2,7 @@
 #include "pcb_view.h"
 
 #include <QMessageBox>
+#include <QPushButton>
 #include <QCoreApplication>
 #include <QElapsedTimer>
 #include <QGuiApplication>
@@ -64,6 +65,7 @@ void PcbView::rebuild() {
     nets_ = {};
     intended_ = {};
     fills_.clear();
+    smooth_ = {};
     pads_.clear();
     finder_.reset();
     clearance_.reset();
@@ -71,6 +73,8 @@ void PcbView::rebuild() {
     if (!doc_.project().has_pcb)
         return;
     const Pcb &b = doc_.pcb();
+    if (b.layers != layers_) // work starts on the side with the copper
+        layer_ = (layers_ = b.layers) == 1 ? Back : Front;
     pads_ = placed_pads(b, doc_.store);
     try {
         const Netlist sheet = extract_netlist(doc_.project().schematic, doc_.store);
@@ -78,6 +82,7 @@ void PcbView::rebuild() {
         nets_ = copper_nets(b, doc_.store, &sheet);
         intended_ = intended_nets(b, doc_.store, sheet);
         fills_ = fill_zones(b, doc_.store, sheet);
+        smooth_ = smoothed(b, pads_, intended_);
     } catch (const std::exception &e) {
         error_ = QString::fromStdString(e.what());
     }
@@ -132,7 +137,7 @@ void PcbView::draw(QPainter &p, QSize size, double scale, QPointF offset, bool g
     };
     // The side that is not worked on first, paler.
     for (const Layer side : {layer_ == Front ? Back : Front, layer_}) {
-        QColor colour = t[side == Front ? "pcb_front" : "pcb_back"];
+        QColor colour = t[side == Back ? "pcb_back" : b.single() ? "pcb_edge" : "pcb_front"]; // grey: wire jumpers
         for (const ZoneFill &z : fills_) { // drawn apart, where clear strokes can take copper away again
             if (z.layer != side || size.isEmpty())
                 continue;
@@ -163,9 +168,21 @@ void PcbView::draw(QPainter &p, QSize size, double scale, QPointF offset, bool g
             p.drawImage(0, 0, layer);
             p.restore();
         }
-        p.setOpacity(side == layer_ ? 1.0 : 0.45);
+        p.setOpacity(side == layer_ ? 1.0 : b.single() ? 0.75 : 0.45);
+        const bool round = fresh && smooth_.tracks.size() == b.tracks.size();
+        if (round) {
+            for (const Drop &x : smooth_.drops)
+                if (x.layer == side)
+                    p.fillPath(render::path_of(x.outline), !marked_.empty() && x.net == marked_ ? t["selection"] : colour);
+            for (const Bend &x : smooth_.bends)
+                if (b.tracks[x.track].layer == side) {
+                    const bool lit = sel.contains({ItemId::Wire, static_cast<int>(x.track)}) || marked(nets_.tracks, x.track);
+                    p.strokePath(render::path_of(points_of(x)), QPen(lit ? t["selection"] : colour, b.tracks[x.track].width,
+                                                                     Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+                }
+        }
         for (std::size_t i = 0; i < b.tracks.size(); i++) {
-            const Track &x = b.tracks[i];
+            const Track &x = round ? smooth_.tracks[i] : b.tracks[i];
             if (x.layer != side)
                 continue;
             const bool lit = sel.contains({ItemId::Wire, static_cast<int>(i)}) || marked(nets_.tracks, i);
@@ -192,7 +209,7 @@ void PcbView::draw(QPainter &p, QSize size, double scale, QPointF offset, bool g
         const Via &v = b.vias[i];
         const bool lit = sel.contains({ItemId::Via, static_cast<int>(i)}) || marked(nets_.vias, i);
         p.setPen(Qt::NoPen);
-        p.setBrush(lit ? t["selection"] : t["pcb_edge"]);
+        p.setBrush(lit ? t["selection"] : t[b.single() ? "pcb_back" : "pcb_edge"]);
         p.drawEllipse(render::to_qt(v.at), v.size / 2.0, v.size / 2.0);
     }
     p.setBrush(t["pcb_hole"]); // the holes go through everything
@@ -212,13 +229,9 @@ void PcbView::draw(QPainter &p, QSize size, double scale, QPointF offset, bool g
         for (const auto &[a, c] : silk_of(x, doc_.store))
             p.drawLine(render::to_qt(a), render::to_qt(c));
     }
-    const std::vector<PcbText> texts = silk_texts(b, doc_.store);
-    for (std::size_t i = 0; i < texts.size(); i++) {
-        const PcbText &x = texts[i];
-        const bool own = i >= b.parts.size(); // not a reference
-        const bool chosen = own ? sel.contains({ItemId::Note, static_cast<int>(i - b.parts.size())})
-                                : sel.contains({ItemId::Part, static_cast<int>(i)});
-        p.setOpacity(x.layer != layer_ && !chosen ? 0.45 : 1.0);
+    for (const SilkText &x : silk_texts(b, doc_.store)) {
+        const bool chosen = sel.contains({x.kind == SilkText::Own ? ItemId::Note : ItemId::Part, static_cast<int>(x.index)});
+        p.setOpacity(x.layer != layer_ && !(b.single() && x.layer == Front) && !chosen ? 0.45 : 1.0);
         p.setPen(QPen(chosen ? t["selection"] : t["pcb_silk"], pen_of(x), Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
         for (const auto &[a, c] : strokes_of(x))
             if (a == c)
@@ -349,6 +362,10 @@ void PcbView::flip_corner() {
 void PcbView::start_move() {
     if (doc_.selection().empty() || running_)
         return;
+    if (all_locked()) {
+        Q_EMIT refused("Locked: press L to unlock it first");
+        return;
+    }
     drag_from_ = to_sheet(mouse_);
     following_ = true;
 }
@@ -356,10 +373,16 @@ void PcbView::start_move() {
 void PcbView::transform(bool mirror) {
     if (running_)
         return;
+    if (all_locked()) {
+        Q_EMIT refused("Locked: press L to unlock it first");
+        return;
+    }
     Pcb b = doc_.pcb();
     bool any = false;
     for (const ItemId &id : doc_.selection())
-        if (id.kind == ItemId::Part) {
+        if (id.kind == ItemId::Part && b.parts[static_cast<std::size_t>(id.index)].locked) {
+            continue;
+        } else if (id.kind == ItemId::Part) {
             Placement &at = b.parts[static_cast<std::size_t>(id.index)].place;
             const Box before = body_of(b.parts[static_cast<std::size_t>(id.index)], doc_.store);
             if (mirror) // to the other side
@@ -411,7 +434,31 @@ void PcbView::autoroute() {
     if (running_)
         return;
     Pcb b = doc_.pcb();
-    const Routed r = route_with_progress(b);
+    Routed r = route_with_progress(b);
+    if (b.single() && !b.jumpers && !r.failed.empty()) {
+        QStringList left;
+        for (const Missing &m : r.failed)
+            if (const QString n = QString::fromStdString(m.net); !left.contains(n))
+                left << n;
+        const int nets = static_cast<int>(left.size());
+        if (nets > 12)
+            left = left.mid(0, 12) << QString("and %1 more").arg(nets - 12);
+        QMessageBox ask(QMessageBox::Question, "Route on one layer",
+                        QString("In this time the router found no way for %1 of the connections on one layer, of the nets %2.\n\n"
+                                "Wire jumpers can take them over the other tracks. Moving parts apart may help too.")
+                            .arg(r.failed.size())
+                            .arg(left.join(", ")),
+                        QMessageBox::NoButton, this);
+        const QPushButton *yes = ask.addButton("Use wire jumpers", QMessageBox::AcceptRole);
+        ask.addButton("Leave them", QMessageBox::RejectRole);
+        ask.exec();
+        if (ask.clickedButton() == yes) {
+            b.jumpers = true;
+            const int made = r.made;
+            r = route_with_progress(b);
+            r.made += made;
+        }
+    }
     if (r.made == 0 && r.failed.empty()) {
         Q_EMIT refused("Nothing to route: the board has every connection of the schematic");
         return;
@@ -466,7 +513,8 @@ void PcbView::add_zone() {
     const QString net = QInputDialog::getItem(this, "Copper plane", "Net of the plane:", nets, 0, true, &ok);
     if (!ok || net.isEmpty())
         return;
-    const QString side = QInputDialog::getItem(this, "Copper plane", "Side of the board:", {"Back", "Front"}, 0, false, &ok);
+    const QString side = doc_.pcb().single() ? QString("Back")
+                                             : QInputDialog::getItem(this, "Copper plane", "Side of the board:", {"Back", "Front"}, 0, false, &ok);
     if (!ok)
         return;
     Pcb b = doc_.pcb();
@@ -478,23 +526,34 @@ void PcbView::add_zone() {
 
 // The router runs on its own thread. A board that takes longer than half a second shows a window with how far it
 // got, and Stop, which keeps the board that had the most connections so far. Until then the window takes no input.
-Routed PcbView::route_with_progress(Pcb &b) {
+// With `room` it may move the parts, and tells there what it did.
+Routed PcbView::route_with_progress(Pcb &b, std::vector<std::string> only, RoomMade *room) {
     const Schematic sheet = doc_.project().schematic;
     std::atomic<bool> stop = false, done = false;
     std::mutex lock;
     RouteProgress now;
+    RoomProgress placing;
     Routed result;
     std::exception_ptr error;
     RouteControl control;
     control.stop = &stop;
-    control.seconds = b.route_seconds;
+    control.seconds = only.empty() ? b.route_seconds : std::min(b.route_seconds, 20);
+    control.only = std::move(only);
     control.progress = [&](const RouteProgress &p) {
         const std::lock_guard hold(lock);
         now = p;
     };
     std::thread worker([&] {
         try {
-            result = theseus::autoroute(sheet, b, doc_.store, control);
+            if (room) {
+                *room = make_room(sheet, b, doc_.store, control, [&](const RoomProgress &p) {
+                    const std::lock_guard hold(lock);
+                    placing = p;
+                });
+                result = room->routed;
+            } else {
+                result = theseus::autoroute(sheet, b, doc_.store, control);
+            }
         } catch (...) {
             error = std::current_exception();
         }
@@ -521,9 +580,20 @@ Routed PcbView::route_with_progress(Pcb &b) {
                 return;
             }
             RouteProgress p;
+            RoomProgress q;
             {
                 const std::lock_guard hold(lock);
                 p = now;
+                q = placing;
+            }
+            if (room) {
+                dialog.setMaximum(static_cast<int>(control.seconds * 10));
+                dialog.setValue(std::min(static_cast<int>(waited.elapsed() / 100), dialog.maximum() - 1));
+                dialog.setLabelText(stop          ? QString("Stopping: keeping the best board so far...")
+                                    : q.finishing ? QString("Routing the best placement: %1 connections left so far").arg(q.left)
+                                                  : QString("%1 placements tried, %2 better; the best leaves %3 connections")
+                                                        .arg(q.tries).arg(q.better).arg(q.left));
+                return;
             }
             dialog.setMaximum(std::max(p.total, 1));
             dialog.setValue(std::min(p.laid, std::max(p.total, 1)));
@@ -550,6 +620,21 @@ Routed PcbView::route_with_progress(Pcb &b) {
     return result;
 }
 
+void PcbView::route_and_move() {
+    if (running_ || doc_.pcb().parts.empty())
+        return;
+    Pcb b = doc_.pcb();
+    RoomMade room;
+    const Routed r = route_with_progress(b, {}, &room);
+    if (r.made == 0) {
+        Q_EMIT refused("Nothing was routed; the board stays as it was");
+        return;
+    }
+    doc_.commit(std::move(b));
+    Q_EMIT refused(QString("Routed %1 connections, %2 left (%3 where the parts were), and moved %4 parts")
+                       .arg(r.made).arg(r.failed.size()).arg(room.left_before).arg(room.moved));
+}
+
 void PcbView::unroute() {
     if (running_ || (doc_.pcb().tracks.empty() && doc_.pcb().vias.empty()))
         return;
@@ -569,39 +654,147 @@ void PcbView::remove_zones() {
     doc_.commit(std::move(b));
 }
 
+std::vector<std::string> PcbView::selected_nets() const {
+    std::set<std::string> out;
+    for (const ItemId &id : doc_.selection())
+        if (id.kind == ItemId::Wire || id.kind == ItemId::Via) {
+            const auto &list = id.kind == ItemId::Wire ? nets_.tracks : nets_.vias;
+            if (const auto i = static_cast<std::size_t>(id.index); i < list.size() && !list[i].empty())
+                out.insert(list[i]);
+        }
+    return {out.begin(), out.end()};
+}
+
+Selection PcbView::extended(Extent extent) const {
+    const Pcb &b = doc_.pcb();
+    Selection out;
+    auto take = [&](const std::vector<std::size_t> &list, ItemId::Kind kind) {
+        for (std::size_t i : list)
+            out.insert({kind, static_cast<int>(i)});
+    };
+    const std::vector<std::string> nets = selected_nets();
+    auto wanted = [&](const std::string &net) { return std::find(nets.begin(), nets.end(), net) != nets.end(); };
+    if (extent == Nets)
+        for (const auto &[list, kind] : {std::pair{&nets_.tracks, ItemId::Wire}, {&nets_.vias, ItemId::Via}})
+            for (std::size_t i = 0; i < list->size(); i++)
+                if (wanted((*list)[i]))
+                    out.insert({kind, static_cast<int>(i)});
+    const Runs runs(b, pads_);
+    for (const ItemId &id : doc_.selection()) {
+        if (id.kind != ItemId::Wire && id.kind != ItemId::Via)
+            continue;
+        const bool via = id.kind == ItemId::Via;
+        out.insert(id);
+        if (extent == Tracks) {
+            const Runs::Run r = runs.of(via, static_cast<std::size_t>(id.index));
+            take(r.tracks, ItemId::Wire), take(r.vias, ItemId::Via);
+        } else if (!out.contains(id) || nets.empty()) { // copper of no net of the schematic: what touches it
+            const Linked l = linked_copper(b, via, static_cast<std::size_t>(id.index));
+            take(l.tracks, ItemId::Wire), take(l.vias, ItemId::Via);
+        }
+    }
+    return out;
+}
+
 void PcbView::select_net() {
     const Pcb &b = doc_.pcb();
-    const Selection &now = doc_.selection();
-    std::string net = marked_;
-    std::optional<ItemId> from;
-    for (const ItemId &id : now)
-        if (id.kind == ItemId::Wire || id.kind == ItemId::Via) {
-            from = id;
-            const auto &list = id.kind == ItemId::Wire ? nets_.tracks : nets_.vias;
-            net = static_cast<std::size_t>(id.index) < list.size() ? list[static_cast<std::size_t>(id.index)] : std::string();
-            break;
-        }
-    Selection sel;
-    if (!net.empty()) {
+    Selection sel = extended(Nets);
+    std::string net;
+    if (const std::vector<std::string> nets = selected_nets(); nets.size() == 1)
+        net = nets.front();
+    if (sel.empty() && !marked_.empty()) { // under the mouse
+        net = marked_;
         for (std::size_t i = 0; i < b.tracks.size() && i < nets_.tracks.size(); i++)
             if (nets_.tracks[i] == net)
                 sel.insert({ItemId::Wire, static_cast<int>(i)});
         for (std::size_t i = 0; i < b.vias.size() && i < nets_.vias.size(); i++)
             if (nets_.vias[i] == net)
                 sel.insert({ItemId::Via, static_cast<int>(i)});
-    } else if (from) { // copper of no net of the schematic: what touches it
-        const Linked l = linked_copper(b, from->kind == ItemId::Via, static_cast<std::size_t>(from->index));
-        for (std::size_t i : l.tracks)
-            sel.insert({ItemId::Wire, static_cast<int>(i)});
-        for (std::size_t i : l.vias)
-            sel.insert({ItemId::Via, static_cast<int>(i)});
     }
     if (sel.empty()) {
         Q_EMIT refused("Select a track or via, or point at copper, to select its net");
         return;
     }
     doc_.select(sel);
-    Q_EMIT refused(QString("%1 tracks and vias of net %2").arg(sel.size()).arg(net.empty() ? QString("(none)") : QString::fromStdString(net)));
+    Q_EMIT refused(QString("%1 segments and vias of net %2").arg(sel.size()).arg(net.empty() ? QString("(none)") : QString::fromStdString(net)));
+}
+
+void PcbView::select_tracks() {
+    const Selection sel = extended(Tracks);
+    if (sel.empty()) {
+        Q_EMIT refused("Select a segment or a via first");
+        return;
+    }
+    double length = 0;
+    for (const ItemId &id : sel)
+        if (id.kind == ItemId::Wire) {
+            const Track &t = doc_.pcb().tracks[static_cast<std::size_t>(id.index)];
+            length += std::hypot(t.b.x - t.a.x, t.b.y - t.a.y);
+        }
+    doc_.select(sel);
+    Q_EMIT refused(QString("%1 segments and vias, %2 long").arg(sel.size()).arg(mm(static_cast<int>(length))));
+}
+
+namespace {
+
+void take_away(Pcb &b, const Selection &sel) {
+    std::vector<Track> tracks;
+    std::vector<Via> vias;
+    for (std::size_t i = 0; i < b.tracks.size(); i++)
+        if (!sel.contains({ItemId::Wire, static_cast<int>(i)}))
+            tracks.push_back(b.tracks[i]);
+    for (std::size_t i = 0; i < b.vias.size(); i++)
+        if (!sel.contains({ItemId::Via, static_cast<int>(i)}))
+            vias.push_back(b.vias[i]);
+    b.tracks = std::move(tracks);
+    b.vias = std::move(vias);
+}
+
+} // namespace
+
+void PcbView::remove_tracks(Extent extent) {
+    const Selection sel = extended(extent);
+    if (running_ || sel.empty())
+        return;
+    Pcb b = doc_.pcb();
+    take_away(b, sel);
+    doc_.commit(std::move(b));
+    Q_EMIT refused(QString("Removed %1 segments and vias").arg(sel.size()));
+}
+
+void PcbView::reroute(Extent extent) {
+    const Selection sel = extended(extent);
+    const std::vector<std::string> nets = selected_nets();
+    if (running_ || sel.empty())
+        return;
+    if (nets.empty()) {
+        Q_EMIT refused("This copper has no net of the schematic to route it for");
+        return;
+    }
+    Pcb b = doc_.pcb();
+    const double before = copper_length(b);
+    take_away(b, sel);
+    const Routed r = route_with_progress(b, nets);
+    if (!r.failed.empty()) {
+        Q_EMIT refused(QString("No other way found for %1; the track stays as it was").arg(QString::fromStdString(r.failed.front().net)));
+        return;
+    }
+    const double gain = (before - copper_length(b)) / 100;
+    const QString vias = QString("(a via counts as %1 mm)").arg(via_length(b) / 100, 0, 'f', 1);
+    doc_.commit(std::move(b));
+    Q_EMIT refused(gain > 0.5    ? QString("Routed again, %1 mm shorter %2").arg(gain, 0, 'f', 1).arg(vias)
+                   : gain < -0.5 ? QString("Routed again, %1 mm longer %2").arg(-gain, 0, 'f', 1).arg(vias)
+                                 : QString("Routed again: this is the shortest way the router finds here"));
+}
+
+bool PcbView::all_locked() const {
+    bool any = false;
+    for (const ItemId &id : doc_.selection()) {
+        if (id.kind != ItemId::Part || !doc_.pcb().parts[static_cast<std::size_t>(id.index)].locked)
+            return false;
+        any = true;
+    }
+    return any;
 }
 
 void PcbView::lock_parts() {
@@ -768,6 +961,8 @@ std::vector<Track> PcbView::leg(Point to) const {
     const Point a = *route_;
     const int dx = to.x - a.x, dy = to.y - a.y, m = std::min(std::abs(dx), std::abs(dy));
     const int sx = (dx > 0) - (dx < 0), sy = (dy > 0) - (dy < 0);
+    if (doc_.pcb().single() && layer_ == Front && to != a) // a wire jumper
+        return {{a, to, kJumper, Front}};
     const Point corner = diagonal_first_ ? Point{a.x + sx * m, a.y + sy * m} : Point{to.x - sx * m, to.y - sy * m};
     const int width = doc_.pcb().rules.track_of(route_net_);
     std::vector<Track> out;
@@ -795,7 +990,7 @@ std::vector<Track> PcbView::legs_to(Point to) const {
     if (walked_ && walked_->first == to && !ctrl)
         return walked_->second;
     std::vector<Track> out = leg(to);
-    if (ctrl || out.empty() || !error_.isEmpty())
+    if (ctrl || out.empty() || !error_.isEmpty() || (doc_.pcb().single() && layer_ == Front))
         return out;
     if (!clearance_)
         clearance_ = std::make_unique<Clearance>(doc_.pcb(), doc_.store, intended_);
@@ -885,7 +1080,8 @@ void PcbView::click_route(Point at) {
         return x.a == y.a && x.b == y.b && x.layer == y.layer;
     }); // clear already
     // The other nets make way, unless Ctrl is held or they cannot.
-    if (around || (QGuiApplication::keyboardModifiers() & Qt::ControlModifier) ||
+    const bool jumper = b.single() && layer_ == Front;
+    if (jumper || around || (QGuiApplication::keyboardModifiers() & Qt::ControlModifier) ||
         !shove_route(b, doc_.store, nets_, legs, route_net_, kGridStep))
         b.tracks.insert(b.tracks.end(), legs.begin(), legs.end());
     // Ends on a pad, or on copper that was there already.
@@ -893,6 +1089,11 @@ void PcbView::click_route(Point at) {
                       std::any_of(doc_.pcb().tracks.begin(), doc_.pcb().tracks.end(),
                                   [&](const Track &x) { return x.layer == layer_ && (x.a == at || x.b == at); }) ||
                       std::any_of(doc_.pcb().vias.begin(), doc_.pcb().vias.end(), [&](const Via &v) { return v.at == at; });
+    if (jumper) { // its other hole; from there the track goes on
+        if (std::none_of(b.vias.begin(), b.vias.end(), [&](const Via &v) { return v.at == at; }))
+            b.vias.push_back({at, b.rules.via, b.rules.via_drill});
+        layer_ = Back;
+    }
     doc_.commit(std::move(b));
     route_ = ends ? std::nullopt : std::optional<Point>(at);
     show_hover();
@@ -1001,10 +1202,13 @@ void PcbView::move_to(QPointF at) {
         } else {
             drag_via(b, static_cast<std::size_t>(stretched_->index), by);
         }
+    } else if (all_locked()) {
+        Q_EMIT refused("Locked: press L to unlock it first");
+        return;
     } else {
         for (const ItemId &id : doc_.selection()) {
             const auto i = static_cast<std::size_t>(id.index);
-            if (id.kind == ItemId::Part)
+            if (id.kind == ItemId::Part && !b.parts[i].locked)
                 b.parts[i].place.at = b.parts[i].place.at + by;
             if (id.kind == ItemId::Wire)
                 b.tracks[i].a = b.tracks[i].a + by, b.tracks[i].b = b.tracks[i].b + by;
@@ -1225,7 +1429,7 @@ void PcbView::show_hover() {
     }
     if (hit && hit->kind == ItemId::Wire) {
         const Track &x = b.tracks[static_cast<std::size_t>(hit->index)];
-        words << "track " + mm(x.width) + (x.layer == Front ? " on the front" : " on the back") + ", " +
+        words << (b.single() && x.layer == Front ? QString("wire jumper") : "segment " + mm(x.width) + (x.layer == Front ? " on the front" : " on the back")) + ", " +
                      mm(static_cast<int>(std::hypot(x.b.x - x.a.x, x.b.y - x.a.y))) + " long";
         if (static_cast<std::size_t>(hit->index) < nets_.tracks.size())
             marked_ = nets_.tracks[static_cast<std::size_t>(hit->index)];

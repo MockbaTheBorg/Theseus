@@ -6,6 +6,7 @@
 #include <set>
 
 #include "copper.h"
+#include "smooth.h"
 
 namespace theseus {
 
@@ -190,6 +191,7 @@ std::vector<ZoneFill> fills(const Pcb &b, const std::vector<PlacedPad> &pads, co
     std::vector<ZoneFill> out;
     const Rules &r = b.rules;
     const Box &o = b.outline;
+    const Smooth smooth = smoothed(b, pads, nets);
     for (const Zone &z : b.zones) {
         ZoneFill f{z.layer, z.net, {}};
         const int side = z.layer == Front ? 1 : 2;
@@ -207,6 +209,16 @@ std::vector<ZoneFill> fills(const Pcb &b, const std::vector<PlacedPad> &pads, co
             else if (own.push_back(i); c[i].kind == 0)
                 mine.push_back(i);
         }
+        auto round = [&](const std::vector<Point> &chain, int width, const std::string &net) {
+            for (std::size_t i = 1; i < chain.size(); i++)
+                others.push_back(widened(line_shape(chain[i - 1], chain[i], width), r.clearance_between(net, z.net), false));
+        };
+        for (const Bend &x : smooth.bends)
+            if (b.tracks[x.track].layer == z.layer && nets.tracks[x.track] != z.net)
+                round(points_of(x), b.tracks[x.track].width, nets.tracks[x.track]);
+        for (const Drop &x : smooth.drops)
+            if (x.layer == z.layer && x.net != z.net)
+                round(x.outline, 0, x.net);
         f.strokes.insert(f.strokes.end(), others.begin(), others.end());
         for (std::size_t i : mine) // a gap around the pads of the net, crossed by four spokes
             f.strokes.push_back(widened(c[i].shape, r.clearance, false));
