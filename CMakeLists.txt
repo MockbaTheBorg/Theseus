@@ -27,8 +27,13 @@ add_library(theseus_design STATIC design/symbol.cpp design/netlist.cpp design/sc
 target_include_directories(theseus_design PUBLIC design)
 target_link_libraries(theseus_design PUBLIC theseus_core)
 
+# Making the programs of a project with assemblers and compilers, apart from the simulator and the design library.
+add_library(theseus_firmware STATIC firmware/firmware.cpp)
+target_include_directories(theseus_firmware PUBLIC firmware)
+target_link_libraries(theseus_firmware PUBLIC theseus_design)
+
 add_executable(theseus cli/main.cpp)
-target_link_libraries(theseus PRIVATE theseus_design)
+target_link_libraries(theseus PRIVATE theseus_firmware)
 
 # The graphical program. Without Qt only the command line is built.
 find_package(Qt6 6.5 COMPONENTS Widgets Test)
@@ -39,7 +44,7 @@ if(Qt6_FOUND)
   set_target_properties(theseus_gui_parts PROPERTIES AUTOMOC ON)
   target_include_directories(theseus_gui_parts PUBLIC gui)
   target_compile_definitions(theseus_gui_parts PUBLIC QT_NO_KEYWORDS)
-  target_link_libraries(theseus_gui_parts PUBLIC theseus_design Qt6::Widgets)
+  target_link_libraries(theseus_gui_parts PUBLIC theseus_firmware Qt6::Widgets)
   find_path(PULSE_INCLUDE pulse/simple.h)
   find_library(PULSE_SIMPLE pulse-simple)
   if(PULSE_INCLUDE AND PULSE_SIMPLE)

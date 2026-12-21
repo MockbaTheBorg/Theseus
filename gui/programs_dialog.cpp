@@ -13,6 +13,8 @@
 #include <algorithm>
 #include <fstream>
 
+#include "firmware.h"
+
 using namespace theseus;
 namespace fs = std::filesystem;
 
