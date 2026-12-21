@@ -13,6 +13,7 @@
 #include <set>
 
 #include "circuit.h"
+#include "project.h"
 #include "theseus/recorder.h"
 
 using namespace theseus;
@@ -390,8 +391,13 @@ void slices(const Library &lib, const fs::path &circuits) {
 void garbage(const Library &lib, const fs::path &circuits) {
     const fs::path folder = fs::temp_directory_path() / ("theseus-garbage" + std::to_string(getpid()));
     fs::create_directories(folder);
-    for (const char *name : {"searle-z80", "searle-cpm", "searle-cpm-sio0"}) {
-        const json c = read_json(circuits / name / "circuit.json");
+    // The Z80 computers of the examples, as they are drawn. Their programs need not be made: the ROM gets garbage.
+    for (const char *name : {"z80-pio-leds/z80-pio-leds", "examples/z80-ctc-lamps/z80-ctc-lamps"}) {
+        Project project;
+        project.load(circuits / (std::string(name) + ".theseus"));
+        SymbolStore store(lib);
+        define(store, project.insides);
+        const json c = project.netlist(View::Sheet, store).circuit;
         std::string rom;
         for (const auto &[ref, p] : c["components"].items())
             if (const std::string m = p["module"]; m == "2764" || m == "27128" || m == "28c256")
@@ -415,10 +421,10 @@ void garbage(const Library &lib, const fs::path &circuits) {
                     o[ref] = {{"image", ""}, {"size_mb", "16"}};
             try {
                 Simulator sim{{.seed = seed}};
-                load_circuit(x, circuits / name, lib, o, sim);
+                load_circuit(x, project.folder(), lib, o, sim);
                 sim.start();
                 for (int m = 0; m < sim.module_count(); m++)
-                    if (sim.module_name(m) == "RESET" || sim.module_name(m) == "COLD") {
+                    if (sim.module_name(m) == "SW1") { // the reset button
                         send(sim, m, "press", "\1");
                         sim.run_until(kMs);
                         send(sim, m, "press", std::string(1, '\0'));

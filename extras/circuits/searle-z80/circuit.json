@@ -8,7 +8,7 @@
   //  - power pins are connected, and the inputs of the unused inverters are grounded
   //
   // The ROM is not part of Theseus. Download sbc_NascomBasic.zip from the page above and put
-  // ROM.HEX in local/searle/.
+  // ROM.HEX in extras/local/searle/.
   "name": "Grant Searle Z80 SBC",
   "components": {
     "VCC1": { "module": "vcc" },

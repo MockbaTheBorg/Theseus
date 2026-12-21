@@ -24,6 +24,10 @@ cmake --build build
 ctest --test-dir build
 ```
 
+`extras/` has demonstration computers that need ROMs from elsewhere: Grant Searle's Z80 boards with BASIC and
+CP/M, and BASIC-52. They are optional: `-DTHESEUS_EXTRAS=ON` adds their tests. See
+[extras/README.md](extras/README.md).
+
 ## Run
 
 ```

@@ -88,6 +88,11 @@ foreach(manifest ${manifests})
   endif()
 endforeach()
 
+# The demonstration computers of extras/ and their tests. Nothing else needs them.
+option(THESEUS_EXTRAS "Also test what is in extras/: the Searle computers, CP/M and BASIC-52" OFF)
 
 enable_testing()
 add_subdirectory(tests)
+if(THESEUS_EXTRAS)
+  add_subdirectory(extras)
+endif()

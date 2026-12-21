@@ -1,9 +1,6 @@
 {
-  // Netlist of Grant Searle's Z80 CP/M computer (CPMSchematic1.2) with a Z80 SIO/0 in place of the
-  // SIO/2, http://searle.x10host.com/cpm/index.html
-  //
-  // Only three pins of U2 differ: 27 is the clock of both directions of port B, 28 is RxDB, which has
-  // pin 29 on the SIO/2, and 29 is SYNCB, which stays open. The software is the same.
+  // Netlist of Grant Searle's Z80 CP/M computer (CPMSchematic1.2),
+  // http://searle.x10host.com/cpm/index.html
   //
   // Differences from the schematic:
   //  - an ideal clock feeds U7:B in place of the crystal, R5, R6, C5 and C6
@@ -14,14 +11,14 @@
   //  - power pins are connected, and the inputs of the unused gate U6:B are grounded
   //
   // The ROM is not part of Theseus. Download z80sbcFiles.zip from the page above and unpack it in
-  // local/cpm/z80sbcFiles/.
-  "name": "Grant Searle Z80 CP/M computer with SIO/0",
+  // extras/local/cpm/z80sbcFiles/.
+  "name": "Grant Searle Z80 CP/M computer",
   "components": {
     "VCC1": { "module": "vcc" },
     "GND1": { "module": "gnd" },
     "X1": { "module": "clock", "params": { "frequency": 7372800 } },
     "U1": { "module": "z80", "params": { "grade": "8" } },
-    "U2": { "module": "z80-sio0", "params": { "grade": "8" } },
+    "U2": { "module": "z80-sio2", "params": { "grade": "8" } },
     "U4": { "module": "27128", "params": { "image": "../../local/cpm/z80sbcFiles/hexFiles/ROM.HEX" } },
     "U5": { "module": "74ls138" },
     "U6": { "module": "74ls32" },
@@ -54,7 +51,7 @@
 
     "OSC": ["X1.OUT", "U7.2A", "U7.2B"],
     "OSC_N": ["U7.2Y", "U7.1A", "U7.1B"],
-    "CLK": ["U7.1Y", "U1.CLK", "U2.CLK", "U2.RXCA", "U2.TXCA", "U2.RXTXCB"],
+    "CLK": ["U7.1Y", "U1.CLK", "U2.CLK", "U2.RXCA", "U2.TXCA", "U2.RXCB", "U2.TXCB"],
     "COLD_RESET_N": ["R1.2", "COLD.1", "D1.K", "U2.RESET", "U7.4B", "CF1.RESET"],
     "RESET_N": ["R2.2", "WARM.1", "D1.A", "U1.RESET"],
 

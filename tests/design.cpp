@@ -156,57 +156,14 @@ void files(const Library &lib) {
     (void)lib;
 }
 
-// The drawn board must be the same circuit as the netlist.
-// The drawing in a folder must have the same connections as the netlist next to it.
-Project same_circuit(const Library &lib, const fs::path &folder) {
+// The design check of a whole computer.
+void checking(const Library &lib, const fs::path &folder) {
     const SymbolStore store(lib);
     Project p;
-    p.load(folder / (folder.filename().string() + ".theseus"));
-    const Netlist drawn = extract_netlist(p.schematic, store);
-    const theseus::Json listed = read_json(folder / "circuit.json");
-    const std::map<std::string, std::string> renamed{{"RESET", "SW1"}, {"TERM", "TERM1"}, {"COLD", "SW1"}, {"WARM", "SW2"}};
-
-    std::map<std::string, std::set<std::string>> nets;
-    for (const auto &[range, members] : listed.at("nets").items()) {
-        const auto names = expand_range(range);
-        for (const std::string member : members) {
-            const auto dot = member.find('.');
-            std::string ref = member.substr(0, dot);
-            if (ref == "VCC1" || ref == "GND1")
-                continue;
-            if (auto it = renamed.find(ref); it != renamed.end())
-                ref = it->second;
-            const auto pins = expand_range(member.substr(dot + 1));
-            for (std::size_t i = 0; i < pins.size(); i++)
-                nets[names[i]].insert(ref + "." + pins[i]);
-        }
-    }
-    std::set<std::set<std::string>> a, b;
-    for (const auto &[name, pins] : nets)
-        a.insert(pins);
-    std::map<std::string, std::set<std::string>> other;
-    for (const auto &[pin, net] : drawn.pin_nets)
-        if (pin.first[0] != 'C' || pin.first.starts_with("CF")) // the netlist has no capacitors
-            other[net].insert(pin.first + "." + pin.second);
-    for (const auto &[name, pins] : other)
-        b.insert(pins);
-    CHECK(a == b);
-
-    for (const Problem &x : check_design(p, View::Sheet, store))
-        if (x.where != "Circuit") // the ROM may be missing
-            std::printf("%s: %s: %s\n", folder.filename().c_str(), x.where.c_str(), x.text.c_str()), failures++;
-    return p;
-}
-
-void searle(const Library &lib, const fs::path &folder) {
-    const SymbolStore store(lib);
-    same_circuit(lib, folder.parent_path() / "searle-cpm");
-    same_circuit(lib, folder.parent_path() / "searle-cpm-sio0");
-    same_circuit(lib, folder.parent_path() / "searle-cpm-sd");
-    Project p = same_circuit(lib, folder);
+    p.load(folder / "z80-pio-leds.theseus");
 
     // One capacitor less, and a wire to nowhere.
-    std::erase_if(p.schematic.parts, [](const Part &x) { return x.ref == "C3" || x.ref == "R1" || x.ref == "U6"; });
+    std::erase_if(p.schematic.parts, [](const Part &x) { return x.ref == "C2" || x.ref == "R1" || x.ref == "U2"; });
     const auto found = check_design(p, View::Sheet, store);
     auto mentions = [&](const char *text) {
         for (const Problem &x : found)
@@ -214,9 +171,9 @@ void searle(const Library &lib, const fs::path &folder) {
                 return true;
         return false;
     };
-    CHECK(!mentions("capacitors of about")); // five chips, five capacitors
+    CHECK(!mentions("capacitors of about")); // six chips, six capacitors
     CHECK(mentions("wire ends"));
-    std::erase_if(p.schematic.parts, [](const Part &x) { return x.ref == "C4"; });
+    std::erase_if(p.schematic.parts, [](const Part &x) { return x.ref == "C3"; });
     bool missing = false;
     for (const Problem &x : check_design(p, View::Sheet, store))
         missing |= x.where == "Supply";
@@ -541,12 +498,12 @@ void hand_routing(const Library &lib, const fs::path &folder) {
     }
 }
 
-// Arranging the parts of a whole computer: the connections get shorter, no two bodies on one side meet, every part
+// Arranging the parts of a circuit: the connections get shorter, no two bodies on one side meet, every part
 // stays on the board, a locked part stays where it was, and the router still lays everything.
 void arranging(const Library &lib, const fs::path &folder) {
     SymbolStore store(lib);
     Project p;
-    p.load(folder / "searle-z80.theseus");
+    p.load(folder / "../examples/led-chaser/led-chaser.theseus"); // small enough to be arranged in a second
     Pcb b = pcb_from_sheet(p.schematic, store);
     b.parts[0].locked = true;
     const Placement kept = b.parts[0].place;
@@ -605,7 +562,7 @@ void arranging(const Library &lib, const fs::path &folder) {
 void routing(const Library &lib, const fs::path &folder) {
     SymbolStore store(lib);
     Project p;
-    p.load(folder / "searle-z80.theseus");
+    p.load(folder / "z80-pio-leds.theseus");
     const Pcb placed = pcb_from_sheet(p.schematic, store);
     Pcb whole = placed;
     int calls = 0;
@@ -923,7 +880,7 @@ int main(int argc, char **argv) {
     symbols(lib);
     wires(lib);
     files(lib);
-    searle(lib, argv[2]);
+    checking(lib, argv[2]);
     boards(lib);
     planes(lib, argv[2]);
     track_editing(lib, argv[2]);
