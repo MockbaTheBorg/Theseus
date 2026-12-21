@@ -22,3 +22,6 @@ circuits/examples/dac1600-pwm/pwm.asm
 circuits/**/*.hex
 extras/circuits/searle-cpm-sd/bios.bin
 extras/circuits/searle-cpm-sd/rom.bin
+
+# Fabrication files that KiCad exports next to a board
+Fab/
