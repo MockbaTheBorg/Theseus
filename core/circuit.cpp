@@ -1005,7 +1005,7 @@ std::vector<Warning> load_circuit(const json &j, const fs::path &folder, const L
             if (drives || type == "in") {
                 json entry = p.info->logic;
                 if (entry.is_object() && entry.contains("by")) // depends on a parameter
-                    entry = entry.at(p.params.str(entry["by"]));
+                    entry = json(entry.at(p.params.str(entry["by"]))); // copied first: it is a part of entry
                 if (pin.logic.is_object()) {
                     entry = entry.is_object() ? entry : json{{"family", entry}};
                     entry.update(pin.logic);
