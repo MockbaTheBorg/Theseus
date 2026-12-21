@@ -19,7 +19,7 @@
    "source": "mkimage.py",
    "output": "memory/card.img",
    "tool": "command",
-   "command": "test -e {output} || { mkdir -p memory && python3 {source} ../../local/cpm/z80sbcFiles/hexFiles/CPM22.HEX {output} --package ../../local/cpm/z80sbcFiles/transientAppsPackage/CPM211FilesPkg.txt --com DOWNLOAD.COM=../../local/cpm/z80sbcFiles/hexFiles/DOWNLOAD2.HEX; }"
+   "command": "test -e {output} && touch {output} || { mkdir -p memory && python3 {source} ../../local/cpm/z80sbcFiles/hexFiles/CPM22.HEX {output} --package ../../local/cpm/z80sbcFiles/transientAppsPackage/CPM211FilesPkg.txt --com DOWNLOAD.COM=../../local/cpm/z80sbcFiles/hexFiles/DOWNLOAD2.HEX; }"
   }
  ],
  "parts": [
