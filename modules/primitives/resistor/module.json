@@ -1,0 +1,34 @@
+{
+  "api": 1,
+  "name": "resistor",
+  "title": "Resistor",
+  "drawer": "Resistors",
+  "prefix": "R",
+  "behavior": {
+    "primitive": "resistor",
+    "analog": [{"type": "resistor", "pins": ["1", "2"], "ohms": "$ohms", "watts": "$watts"}],
+    "either": true
+  },
+  "kicad": {
+    "symbol": "Device:R",
+    "footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal"
+  },
+  "packages": [{"footprint": "Resistor_SMD:R_0805_2012Metric"}],
+  "params": {
+    "ohms": {
+      "default": 10000, "min": "0", "max": "1G",
+      "unit": "\u03a9",
+      "series": "E24",
+      "help": "Resistance"
+    },
+    "watts": {
+      "default": 0.25,
+      "values": [0.125, 0.25, 0.5, 1, 2, 5],
+      "help": "Power it stands"
+    }
+  },
+  "pins": [
+    {"name": "1", "number": 1, "type": "passive"},
+    {"name": "2", "number": 2, "type": "passive"}
+  ]
+}

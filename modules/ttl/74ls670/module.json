@@ -1,0 +1,29 @@
+{
+  "api": 1,
+  "name": "74ls670",
+  "title": "4-by-4 register file with three-state outputs",
+  "drawer": "TTL 74xx",
+  "prefix": "U",
+  "kicad": {"symbol": "74xx:74LS670", "footprint": "Package_DIP:DIP-16_W7.62mm", "names": "ours"},
+  "packages": [{"footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"}],
+  "logic": {"family": "ls", "max_low": 0.008, "max_high": 0.0026, "low_ohms": 15, "high_ohms": 50},
+  "behavior": {"native": "module.so"},
+  "pins": [
+    {"name": "D1", "number": 15, "type": "in"},
+    {"name": "D2", "number": 1, "type": "in"},
+    {"name": "D3", "number": 2, "type": "in"},
+    {"name": "D4", "number": 3, "type": "in"},
+    {"name": "WA", "number": 14, "type": "in"},
+    {"name": "WB", "number": 13, "type": "in"},
+    {"name": "GW", "number": 12, "type": "in"},
+    {"name": "RA", "number": 5, "type": "in"},
+    {"name": "RB", "number": 4, "type": "in"},
+    {"name": "GR", "number": 11, "type": "in"},
+    {"name": "Q1", "number": 10, "type": "tristate"},
+    {"name": "Q2", "number": 9, "type": "tristate"},
+    {"name": "Q3", "number": 7, "type": "tristate"},
+    {"name": "Q4", "number": 6, "type": "tristate"},
+    {"name": "VCC", "number": 16, "type": "power", "volts": [4.75, 5.25], "amperes": 0.05},
+    {"name": "GND", "number": 8, "type": "ground"}
+  ]
+}

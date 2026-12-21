@@ -1,0 +1,24 @@
+{
+  "api": 1,
+  "name": "clock",
+  "title": "Ideal clock source",
+  "drawer": "Sources",
+  "prefix": "X",
+  "behavior": {
+    "primitive": "clock"
+  },
+  "params": {
+    "frequency": {
+      "default": 1000000, "min": "0.001", "max": "200M",
+      "unit": "Hz",
+      "help": "Clock frequency"
+    },
+    "duty": {
+      "default": 0.5, "min": "0.01", "max": "0.99",
+      "help": "Part of the period spent high"
+    }
+  },
+  "pins": [
+    {"name": "OUT", "number": 1, "type": "out"}
+  ]
+}

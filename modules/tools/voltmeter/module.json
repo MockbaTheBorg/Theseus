@@ -1,0 +1,18 @@
+{
+  "api": 1,
+  "name": "voltmeter",
+  "title": "Voltmeter, 10 MΩ",
+  "drawer": "Instruments",
+  "prefix": "VM",
+  "kicad": {"symbol": "Device:Voltmeter_DC"},
+  "behavior": {
+    "instrument": "meter",
+    "analog": [
+      {"type": "meter", "pins": ["+", "-"], "ohms": 10000000.0, "unit": "V"}
+    ]
+  },
+  "pins": [
+    {"name": "+", "number": 2, "type": "passive"},
+    {"name": "-", "number": 1, "type": "passive"}
+  ]
+}

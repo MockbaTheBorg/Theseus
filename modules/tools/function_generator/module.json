@@ -1,0 +1,49 @@
+{
+  "api": 1,
+  "name": "function-generator",
+  "title": "Function generator with two channels, modulation, sweeps and bursts",
+  "drawer": "Instruments",
+  "prefix": "FG",
+  "behavior": {
+    "internal": ["FIRED"],
+    "analog": [
+      {"type": "function", "pins": ["CH1", "GND"], "channel": "ch1", "trigger": "FIRED"},
+      {"type": "function", "pins": ["CH2", "GND"], "channel": "ch2", "trigger": "FIRED"},
+      {"type": "function", "pins": ["SYNC", "GND"], "sync": "$sync", "trigger": "FIRED"},
+      {"type": "resistor", "pins": ["TRIG", "GND"], "ohms": 10000},
+      {"type": "compare", "pins": ["TRIG", "GND"], "out": "FIRED", "volts": 1.5, "hysteresis": 0.2}
+    ]
+  },
+  "params": {
+    "output_1": {"default": "true", "values": ["true", "false"], "help": "Whether the output of channel 1 is on"},
+    "shape_1": {"default": "sine", "values": ["sine", "square", "ramp", "pulse", "noise", "prbs", "dc", "arb"], "help": "Wave of channel 1. prbs is a pseudo-random sequence of bits, arb the wave that wave_1 describes"},
+    "hertz_1": {"default": "1k", "min": "1u", "max": "25M", "unit": "Hz", "help": "Frequency; the rate of the values of noise, or of the bits of prbs"},
+    "amplitude_1": {"default": 2, "min": "0", "max": "20", "unit": "V", "help": "From peak to peak, at the load"},
+    "offset_1": {"default": 0, "min": "-10", "max": "10", "unit": "V", "help": "Voltage of the middle, at the load"},
+    "duty_1": {"default": 50, "min": "0", "max": "100", "unit": "%", "help": "High part of a square wave or pulse; rising part of a ramp"},
+    "phase_1": {"default": 0, "min": "-360", "max": "360", "unit": "°", "help": "Where in its cycle the wave starts"},
+    "edge_1": {"default": "10n", "min": "1n", "max": "1", "unit": "s", "help": "Rise and fall time of a pulse"},
+    "load_1": {"default": "high-z", "values": ["high-z", "50"], "help": "What the output drives, so that the voltages are right: an open input, or 50 ohms"},
+    "wave_1": {"default": "sinc", "help": "The wave arb: sinc, gauss, exp-rise, exp-fall, heart, stairs, or points from -100 to 100 with spaces between them"},
+    "modulation_1": {"default": "none", "help": "none, or am, fm, pm, pwm, fsk, sweep or burst with their numbers, such as fm shape=sine rate=100 deviation=500. The window of the instrument sets it"},
+    "output_2": {"default": "true", "values": ["true", "false"], "help": "Whether the output of channel 2 is on"},
+    "shape_2": {"default": "sine", "values": ["sine", "square", "ramp", "pulse", "noise", "prbs", "dc", "arb"], "help": "Wave of channel 2. prbs is a pseudo-random sequence of bits, arb the wave that wave_2 describes"},
+    "hertz_2": {"default": "1k", "min": "1u", "max": "25M", "unit": "Hz", "help": "Frequency; the rate of the values of noise, or of the bits of prbs"},
+    "amplitude_2": {"default": 2, "min": "0", "max": "20", "unit": "V", "help": "From peak to peak, at the load"},
+    "offset_2": {"default": 0, "min": "-10", "max": "10", "unit": "V", "help": "Voltage of the middle, at the load"},
+    "duty_2": {"default": 50, "min": "0", "max": "100", "unit": "%", "help": "High part of a square wave or pulse; rising part of a ramp"},
+    "phase_2": {"default": 0, "min": "-360", "max": "360", "unit": "°", "help": "Where in its cycle the wave starts"},
+    "edge_2": {"default": "10n", "min": "1n", "max": "1", "unit": "s", "help": "Rise and fall time of a pulse"},
+    "load_2": {"default": "high-z", "values": ["high-z", "50"], "help": "What the output drives, so that the voltages are right: an open input, or 50 ohms"},
+    "wave_2": {"default": "sinc", "help": "The wave arb: sinc, gauss, exp-rise, exp-fall, heart, stairs, or points from -100 to 100 with spaces between them"},
+    "modulation_2": {"default": "none", "help": "none, or am, fm, pm, pwm, fsk, sweep or burst with their numbers, such as fm shape=sine rate=100 deviation=500. The window of the instrument sets it"},
+    "sync": {"default": "ch1", "values": ["ch1", "ch2", "off"], "help": "The channel that the sync output follows"}
+  },
+  "pins": [
+    {"name": "CH1", "number": 1, "type": "passive"},
+    {"name": "CH2", "number": 2, "type": "passive"},
+    {"name": "SYNC", "number": 3, "type": "passive"},
+    {"name": "TRIG", "number": 4, "type": "passive"},
+    {"name": "GND", "number": 5, "type": "passive"}
+  ]
+}

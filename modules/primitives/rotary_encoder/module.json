@@ -1,0 +1,26 @@
+{
+  "api": 1,
+  "name": "rotary-encoder",
+  "title": "Rotary encoder. Turn it with the mouse wheel while the circuit runs",
+  "drawer": "Switches",
+  "prefix": "SW",
+  "kicad": {"symbol": "Device:RotaryEncoder", "footprint": "Rotary_Encoder:RotaryEncoder_Alps_EC11E_Vertical_H20mm"},
+  "behavior": {
+    "native": "module.so",
+    "turns": true,
+    "internal": ["CLOSE_A", "CLOSE_B"],
+    "analog": [
+      {"type": "switch", "pins": ["A", "C"], "ohms": 0.05, "control": "CLOSE_A"},
+      {"type": "switch", "pins": ["B", "C"], "ohms": 0.05, "control": "CLOSE_B"}
+    ],
+    "protoboard": {"pins": ["A", "B", "C"], "board": {"size": [18, 26], "pin1": [6.46, 24.5], "window": [2, 3, 16, 17]}}
+  },
+  "params": {
+    "speed": {"default": 2, "min": "0.01", "max": "100", "unit": "ms", "help": "How long each of the four steps of a click takes. Clockwise, A closes first"}
+  },
+  "pins": [
+    {"name": "A", "number": "A", "type": "passive"},
+    {"name": "B", "number": "B", "type": "passive"},
+    {"name": "C", "number": "C", "type": "passive"}
+  ]
+}

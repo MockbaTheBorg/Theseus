@@ -1,0 +1,22 @@
+{
+  "api": 1,
+  "name": "7805",
+  "title": "Voltage regulator, +5 V, 1.5 A",
+  "drawer": "Regulators",
+  "prefix": "U",
+  "symbol": {"use": "regulator", "units": [["1", "3", "2"]], "power": []},
+  "kicad": {"symbol": "Regulator_Linear:L7805", "footprint": "Package_TO_SOT_THT:TO-220-3_Vertical"},
+  "behavior": {
+    "analog": [
+      {"type": "regulator", "pins": ["IN", "OUT", "GND"], "volts": 5, "dropout": 1.8, "ohms": 0.02, "max_amperes": 1.5, "common_amperes": 0.005, "max_input": 35, "watts": "$watts"}
+    ]
+  },
+  "params": {
+    "watts": {"default": 2, "values": [2, 5, 10, 15], "help": "Power that it can get rid of: 2 without a heat sink"}
+  },
+  "pins": [
+    {"name": "IN", "number": 1, "type": "passive"},
+    {"name": "OUT", "number": 3, "type": "passive"},
+    {"name": "GND", "number": 2, "type": "passive"}
+  ]
+}

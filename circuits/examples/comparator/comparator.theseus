@@ -1,0 +1,73 @@
+{
+  "theseus": 1,
+  "design": "schematic",
+  "name": "Comparator with hysteresis",
+  "corner": "typ",
+  "strict": false,
+  "parts": [
+    {"at":[-762,3048],"module":"signal-generator","params":{"amplitude":"2","hertz":"2","offset":"2.5","shape":"triangle"},"ref":"SG1"},
+    {"at":[-762,3556],"module":"gnd","ref":"#PWR"},
+    {"at":[1016,3556],"module":"potentiometer","params":{"ohms":"10k"},"ref":"RV1"},
+    {"at":[1016,3175],"module":"vcc","ref":"#PWR"},
+    {"at":[1016,3937],"module":"gnd","ref":"#PWR"},
+    {"at":[2540,3556],"module":"resistor","params":{"ohms":"10k"},"ref":"R1","rotation":1},
+    {"at":[4318,2032],"module":"lm393","ref":"U1"},
+    {"at":[6096,508],"module":"vcc","ref":"#PWR"},
+    {"at":[6096,1016],"module":"resistor","params":{"ohms":"10k"},"ref":"R2"},
+    {"at":[7620,-127],"module":"vcc","ref":"#PWR"},
+    {"at":[7620,254],"module":"resistor","params":{"ohms":"330"},"ref":"R4"},
+    {"at":[7620,1143],"module":"led","params":{"colour":"red"},"ref":"D1","rotation":1},
+    {"at":[4318,5588],"module":"lm393","ref":"U1","unit":2},
+    {"at":[7112,5588],"module":"lm393","ref":"U1","unit":3},
+    {"at":[6858,4826],"module":"vcc","ref":"#PWR"},
+    {"at":[6858,6350],"module":"gnd","ref":"#PWR"},
+    {"at":[4318,3556],"module":"resistor","params":{"ohms":"470k"},"ref":"R3","rotation":1},
+    {"at":[10414,2540],"module":"oscilloscope","params":{"time_div":"200m"},"ref":"SCOPE1"},
+    {"at":[9398,3556],"module":"gnd","ref":"#PWR"}
+  ],
+  "wires": [
+    [-762,2540,-762,2286],
+    [-762,2286,3556,2286],
+    [1397,3556,2159,3556],
+    [2921,3556,3302,3556],
+    [3302,3556,3302,1778],
+    [3302,1778,3556,1778],
+    [6096,635,6096,508],
+    [6096,1397,6096,2032],
+    [5080,2032,7620,2032],
+    [7620,635,7620,762],
+    [7620,1524,7620,2032],
+    [3556,5334,3302,5334],
+    [3556,5842,3302,5842],
+    [3937,3556,3302,3556],
+    [4699,3556,5588,3556],
+    [5588,3556,5588,2032],
+    [2540,2286,2540,-508],
+    [2540,-508,8890,-508],
+    [8890,-508,8890,2032],
+    [8890,2032,9652,2032],
+    [7620,2032,8382,2032],
+    [8382,2032,8382,2286],
+    [8382,2286,9652,2286],
+    [3302,3556,3302,4318],
+    [3302,4318,8636,4318],
+    [8636,4318,8636,2540],
+    [8636,2540,9652,2540],
+    [9652,3048,9398,3048],
+    [9398,3048,9398,3556]
+  ],
+  "labels": [
+    {"at":[-508,2286],"text":"IN"},
+    {"at":[6350,2032],"text":"OUT"},
+    {"at":[3302,5334],"rotation":2,"text":"GND"},
+    {"at":[3302,5842],"rotation":2,"text":"GND"}
+  ],
+  "notes": [
+    {"at":[0,-1524],"size":254,"text":"Comparator with hysteresis"},
+    {"at":[0,-1016],"size":127,"text":"An LM393 compares a slow triangle with the voltage of RV1. R3 keeps it from hesitating near the threshold."}
+  ],
+  "no_connects": [
+    [5080,5588],
+    [9652,2794]
+  ]
+}

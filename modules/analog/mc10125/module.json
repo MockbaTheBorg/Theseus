@@ -1,0 +1,268 @@
+{
+  "api": 1,
+  "name": "mc10125",
+  "title": "Four translators from ECL (MECL 10K) to TTL, with differential inputs and the VBB reference",
+  "drawer": "Interface",
+  "prefix": "U",
+  "kicad": {
+    "footprint": "Package_DIP:DIP-16_W7.62mm"
+  },
+  "logic": {
+    "family": "ttl",
+    "low_ohms": 10,
+    "max_low": 0.02,
+    "max_high": 0.002
+  },
+  "behavior": {
+    "native": "module.so",
+    "internal": [
+      "HIGHA",
+      "HIGHB",
+      "HIGHC",
+      "HIGHD"
+    ],
+    "models": {
+      "t": {
+        "is": 1e-16,
+        "bf": 100,
+        "vaf": 50,
+        "max_amperes": 0.05
+      }
+    },
+    "analog": [
+      {
+        "type": "resistor",
+        "pins": [
+          "GND",
+          "nb"
+        ],
+        "ohms": 500
+      },
+      {
+        "type": "resistor",
+        "pins": [
+          "nb",
+          "VEE"
+        ],
+        "ohms": 4700
+      },
+      {
+        "type": "npn",
+        "pins": [
+          "GND",
+          "nb",
+          "VBB"
+        ],
+        "model": "t"
+      },
+      {
+        "type": "resistor",
+        "pins": [
+          "VBB",
+          "VEE"
+        ],
+        "ohms": 2000
+      },
+      {
+        "type": "resistor",
+        "pins": [
+          "AIN",
+          "VEE"
+        ],
+        "ohms": 50000
+      },
+      {
+        "type": "resistor",
+        "pins": [
+          "AINN",
+          "VEE"
+        ],
+        "ohms": 50000
+      },
+      {
+        "type": "compare",
+        "pins": [
+          "AIN",
+          "AINN"
+        ],
+        "out": "HIGHA",
+        "volts": 0.02,
+        "hysteresis": 0.005
+      },
+      {
+        "type": "resistor",
+        "pins": [
+          "BIN",
+          "VEE"
+        ],
+        "ohms": 50000
+      },
+      {
+        "type": "resistor",
+        "pins": [
+          "BINN",
+          "VEE"
+        ],
+        "ohms": 50000
+      },
+      {
+        "type": "compare",
+        "pins": [
+          "BIN",
+          "BINN"
+        ],
+        "out": "HIGHB",
+        "volts": 0.02,
+        "hysteresis": 0.005
+      },
+      {
+        "type": "resistor",
+        "pins": [
+          "CIN",
+          "VEE"
+        ],
+        "ohms": 50000
+      },
+      {
+        "type": "resistor",
+        "pins": [
+          "CINN",
+          "VEE"
+        ],
+        "ohms": 50000
+      },
+      {
+        "type": "compare",
+        "pins": [
+          "CIN",
+          "CINN"
+        ],
+        "out": "HIGHC",
+        "volts": 0.02,
+        "hysteresis": 0.005
+      },
+      {
+        "type": "resistor",
+        "pins": [
+          "DIN",
+          "VEE"
+        ],
+        "ohms": 50000
+      },
+      {
+        "type": "resistor",
+        "pins": [
+          "DINN",
+          "VEE"
+        ],
+        "ohms": 50000
+      },
+      {
+        "type": "compare",
+        "pins": [
+          "DIN",
+          "DINN"
+        ],
+        "out": "HIGHD",
+        "volts": 0.02,
+        "hysteresis": 0.005
+      },
+      {
+        "type": "current",
+        "pins": [
+          "GND",
+          "VEE"
+        ],
+        "amperes": 0.03,
+        "needs": 0.5
+      }
+    ]
+  },
+  "pins": [
+    {
+      "name": "VBB",
+      "number": 1,
+      "type": "passive"
+    },
+    {
+      "name": "AINN",
+      "number": 2,
+      "type": "passive"
+    },
+    {
+      "name": "AIN",
+      "number": 3,
+      "type": "passive"
+    },
+    {
+      "name": "AOUT",
+      "number": 4,
+      "type": "out"
+    },
+    {
+      "name": "BOUT",
+      "number": 5,
+      "type": "out"
+    },
+    {
+      "name": "BINN",
+      "number": 6,
+      "type": "passive"
+    },
+    {
+      "name": "BIN",
+      "number": 7,
+      "type": "passive"
+    },
+    {
+      "name": "VEE",
+      "number": 8,
+      "type": "passive"
+    },
+    {
+      "name": "VCC",
+      "number": 9,
+      "type": "power",
+      "volts": [
+        4.75,
+        5.25
+      ],
+      "amperes": 0.045
+    },
+    {
+      "name": "CINN",
+      "number": 10,
+      "type": "passive"
+    },
+    {
+      "name": "CIN",
+      "number": 11,
+      "type": "passive"
+    },
+    {
+      "name": "COUT",
+      "number": 12,
+      "type": "out"
+    },
+    {
+      "name": "DOUT",
+      "number": 13,
+      "type": "out"
+    },
+    {
+      "name": "DINN",
+      "number": 14,
+      "type": "passive"
+    },
+    {
+      "name": "DIN",
+      "number": 15,
+      "type": "passive"
+    },
+    {
+      "name": "GND",
+      "number": 16,
+      "type": "ground"
+    }
+  ]
+}

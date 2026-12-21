@@ -1,0 +1,20 @@
+{
+  "api": 1,
+  "name": "bc547",
+  "title": "NPN transistor, 45 V, 100 mA, gain group B",
+  "drawer": "Transistors",
+  "prefix": "Q",
+  "symbol": {"use": "npn", "units": [["2", "1", "3"]], "power": []},
+  "kicad": {"symbol": "Transistor_BJT:BC547", "footprint": "Package_TO_SOT_THT:TO-92_Inline"},
+  "packages": [{"footprint": "Package_TO_SOT_SMD:SOT-23", "numbers": {"B": 1, "E": 2, "C": 3}}],
+  "behavior": {
+    "analog": [
+      {"type": "npn", "pins": ["C", "B", "E"], "is": 1.8e-14, "bf": 400, "br": 5, "vaf": 80, "ikf": 0.14, "ise": 5e-14, "ne": 1.46, "cje": 1.3e-11, "cjc": 4e-12, "tf": 6.4e-10, "tr": 5e-08, "breakdown": 6, "max_amperes": 0.1, "watts": 0.5}
+    ]
+  },
+  "pins": [
+    {"name": "B", "number": 2, "type": "passive"},
+    {"name": "C", "number": 1, "type": "passive"},
+    {"name": "E", "number": 3, "type": "passive"}
+  ]
+}

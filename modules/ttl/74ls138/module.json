@@ -1,0 +1,44 @@
+{
+  "api": 1,
+  "name": "74ls138",
+  "title": "3 to 8 line decoder",
+  "drawer": "TTL 74xx",
+  "prefix": "U",
+  "symbol": "74ls138",
+  "kicad": {"symbol": "74xx:74LS138", "footprint": "Package_DIP:DIP-16_W7.62mm", "names": "ours"},
+  "packages": [{"footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"}],
+  "logic": "ls",
+  "behavior": {
+    "tplh": [4, 18, 27],
+    "tphl": [6, 26, 41],
+    "floating": "high",
+    "gates": [
+      {"op": "nand", "in": ["G1", "!G2A", "!G2B", "!A", "!B", "!C"], "out": "Y0"},
+      {"op": "nand", "in": ["G1", "!G2A", "!G2B", "A", "!B", "!C"], "out": "Y1"},
+      {"op": "nand", "in": ["G1", "!G2A", "!G2B", "!A", "B", "!C"], "out": "Y2"},
+      {"op": "nand", "in": ["G1", "!G2A", "!G2B", "A", "B", "!C"], "out": "Y3"},
+      {"op": "nand", "in": ["G1", "!G2A", "!G2B", "!A", "!B", "C"], "out": "Y4"},
+      {"op": "nand", "in": ["G1", "!G2A", "!G2B", "A", "!B", "C"], "out": "Y5"},
+      {"op": "nand", "in": ["G1", "!G2A", "!G2B", "!A", "B", "C"], "out": "Y6"},
+      {"op": "nand", "in": ["G1", "!G2A", "!G2B", "A", "B", "C"], "out": "Y7"}
+    ]
+  },
+  "pins": [
+    {"name": "A", "number": 1, "type": "in"},
+    {"name": "B", "number": 2, "type": "in"},
+    {"name": "C", "number": 3, "type": "in"},
+    {"name": "G1", "number": 6, "type": "in"},
+    {"name": "G2A", "number": 4, "type": "in"},
+    {"name": "G2B", "number": 5, "type": "in"},
+    {"name": "Y0", "number": 15, "type": "out"},
+    {"name": "Y1", "number": 14, "type": "out"},
+    {"name": "Y2", "number": 13, "type": "out"},
+    {"name": "Y3", "number": 12, "type": "out"},
+    {"name": "Y4", "number": 11, "type": "out"},
+    {"name": "Y5", "number": 10, "type": "out"},
+    {"name": "Y6", "number": 9, "type": "out"},
+    {"name": "Y7", "number": 7, "type": "out"},
+    {"name": "VCC", "number": 16, "type": "power", "volts": [4.75, 5.25]},
+    {"name": "GND", "number": 8, "type": "ground"}
+  ]
+}

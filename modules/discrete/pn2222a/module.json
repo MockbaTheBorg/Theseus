@@ -1,0 +1,20 @@
+{
+  "api": 1,
+  "name": "pn2222a",
+  "title": "NPN transistor, 40 V, 600 mA; the 2N2222A in a TO-92 case",
+  "drawer": "Transistors",
+  "prefix": "Q",
+  "symbol": {"use": "npn", "units": [["2", "3", "1"]], "power": []},
+  "kicad": {"symbol": "Transistor_BJT:PN2222A", "footprint": "Package_TO_SOT_THT:TO-92_Inline"},
+  "packages": [{"footprint": "Package_TO_SOT_SMD:SOT-23", "numbers": {"B": 1, "E": 2, "C": 3}}],
+  "behavior": {
+    "analog": [
+      {"type": "npn", "pins": ["C", "B", "E"], "is": 1.43e-14, "bf": 256, "br": 6.1, "vaf": 74, "ikf": 0.285, "ise": 1.43e-14, "ne": 1.307, "cje": 2.2e-11, "cjc": 7.3e-12, "tf": 4.1e-10, "tr": 4.7e-08, "breakdown": 6, "max_amperes": 0.6, "watts": 0.625}
+    ]
+  },
+  "pins": [
+    {"name": "B", "number": 2, "type": "passive"},
+    {"name": "C", "number": 3, "type": "passive"},
+    {"name": "E", "number": 1, "type": "passive"}
+  ]
+}

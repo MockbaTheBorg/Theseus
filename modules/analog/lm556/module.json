@@ -1,0 +1,44 @@
+{
+  "api": 1,
+  "name": "lm556",
+  "title": "Two timers, the same as two 555s",
+  "drawer": "Timers",
+  "prefix": "U",
+  "kicad": {"symbol": "Timer:LM556", "names": "ours", "footprint": "Package_DIP:DIP-14_W7.62mm"},
+  "packages": [{"footprint": "Package_SO:SOIC-14_3.9x8.7mm_P1.27mm"}],
+  "logic": {"family": "cmos", "low_volts": 0.05, "low_ohms": 10, "high_drop": 1.3, "high_ohms": 10, "max_low": 0.2, "max_high": 0.2},
+  "behavior": {
+    "native": "module.so",
+    "internal": ["1HIGH", "1LOW", "2HIGH", "2LOW"],
+    "analog": [
+      {"type": "resistor", "pins": ["VCC", "1CV"], "ohms": 5000},
+      {"type": "resistor", "pins": ["1CV", "1HALF"], "ohms": 5000},
+      {"type": "resistor", "pins": ["1HALF", "GND"], "ohms": 5000},
+      {"type": "resistor", "pins": ["1THR", "GND"], "ohms": 50000000.0},
+      {"type": "compare", "pins": ["1THR", "1CV"], "out": "1HIGH"},
+      {"type": "compare", "pins": ["1HALF", "1TR"], "out": "1LOW"},
+      {"type": "resistor", "pins": ["VCC", "2CV"], "ohms": 5000},
+      {"type": "resistor", "pins": ["2CV", "2HALF"], "ohms": 5000},
+      {"type": "resistor", "pins": ["2HALF", "GND"], "ohms": 5000},
+      {"type": "resistor", "pins": ["2THR", "GND"], "ohms": 50000000.0},
+      {"type": "compare", "pins": ["2THR", "2CV"], "out": "2HIGH"},
+      {"type": "compare", "pins": ["2HALF", "2TR"], "out": "2LOW"}
+    ]
+  },
+  "pins": [
+    {"name": "1TR", "number": 6, "type": "passive"},
+    {"name": "1Q", "number": 5, "type": "out"},
+    {"name": "1R", "number": 4, "type": "in", "logic": {"threshold": 0.7, "low_max": 0.4, "high_min": 1.0}},
+    {"name": "1CV", "number": 3, "type": "passive"},
+    {"name": "1THR", "number": 2, "type": "passive"},
+    {"name": "1DIS", "number": 1, "type": "open_collector", "logic": {"low_volts": 0.02, "low_ohms": 12, "max_low": 0.2}},
+    {"name": "2TR", "number": 8, "type": "passive"},
+    {"name": "2Q", "number": 9, "type": "out"},
+    {"name": "2R", "number": 10, "type": "in", "logic": {"threshold": 0.7, "low_max": 0.4, "high_min": 1.0}},
+    {"name": "2CV", "number": 11, "type": "passive"},
+    {"name": "2THR", "number": 12, "type": "passive"},
+    {"name": "2DIS", "number": 13, "type": "open_collector", "logic": {"low_volts": 0.02, "low_ohms": 12, "max_low": 0.2}},
+    {"name": "GND", "number": 7, "type": "ground"},
+    {"name": "VCC", "number": 14, "type": "power", "volts": [4.5, 16], "amperes": 0.006}
+  ]
+}

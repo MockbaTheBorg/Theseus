@@ -1,0 +1,66 @@
+{
+  // Netlist of Grant Searle's 7-chip Z80 computer (Z80SbcSchematic1.3, 56K RAM version),
+  // http://searle.x10host.com/z80/SimpleZ80.html
+  //
+  // Differences from the schematic:
+  //  - an ideal clock feeds U5:A in place of the crystal, R2, R3, C5 and C6
+  //  - the terminal connects at TTL level, so U1 (MAX232) and J1 are missing
+  //  - power pins are connected, and the inputs of the unused inverters are grounded
+  //
+  // The ROM is not part of Theseus. Download sbc_NascomBasic.zip from the page above and put
+  // ROM.HEX in local/searle/.
+  "name": "Grant Searle Z80 SBC",
+  "components": {
+    "VCC1": { "module": "vcc" },
+    "GND1": { "module": "gnd" },
+    "X1": { "module": "clock", "params": { "frequency": 7372800 } },
+    "U2": { "module": "z80", "params": { "grade": "8" } },
+    "U3": { "module": "68b50" },
+    "U4": { "module": "628128" },
+    "U5": { "module": "74hct04" },
+    "U6": { "module": "2764", "params": { "image": "../../local/searle/ROM.HEX" } },
+    "U7": { "module": "74ls32" },
+    "R1": { "module": "resistor", "params": { "ohms": 2200 } },
+    "R4": { "module": "resistor", "params": { "ohms": 3300 } },
+    "RESET": { "module": "button" },
+    "TERM": { "module": "serial-terminal", "params": { "baud": 115200 } }
+  },
+  "nets": {
+    "VCC": ["VCC1.1", "R1.1", "R4.1", "U2.VCC", "U2.WAIT", "U2.NMI", "U2.BUSRQ", "U3.VCC", "U4.VCC",
+            "U5.VCC", "U6.VCC", "U6.VPP", "U6.PGM", "U7.VCC"],
+    "GND": ["GND1.1", "RESET.2", "U2.GND", "U3.GND", "U3.CTS", "U3.DCD", "U4.GND", "U4.CS1", "U4.A16",
+            "U5.GND", "U5.4A", "U5.5A", "U5.6A", "U6.GND", "U7.GND"],
+
+    "OSC": ["X1.OUT", "U5.1A"],
+    "OSC_N": ["U5.1Y", "U5.2A"],
+    "CLK": ["U5.2Y", "U2.CLK", "U3.RXCLK", "U3.TXCLK"],
+    "RESET_N": ["R1.2", "RESET.1", "U2.RESET"],
+
+    "A[0..15]": ["U2.A[0..15]", "U4.A[0..15]"],
+    "A[0..12]": ["U6.A[0..12]"],
+    "D[0..7]": ["U2.D[0..7]", "U3.D[0..7]", "U4.D[0..7]", "U6.D[0..7]"],
+
+    "M1_N": ["U2.M1", "U3.CS0"],
+    "MREQ_N": ["U2.MREQ", "U7.1B", "U7.2A"],
+    "WR_N": ["U2.WR", "U7.1A", "U3.RW"],
+    "RD_N": ["U2.RD", "U7.2B"],
+    "MEMWR_N": ["U7.1Y", "U4.WE"],
+    "MEMRD_N": ["U7.2Y", "U4.OE", "U6.OE"],
+    "A13": ["U7.3A"],
+    "A14": ["U7.3B"],
+    "A13_OR_A14": ["U7.3Y", "U7.4A"],
+    "A15": ["U7.4B"],
+    "BOTTOM8K_N": ["U7.4Y", "U6.CE", "U4.CS2"],
+
+    "IORQ_N": ["U2.IORQ", "U5.3A"],
+    "ACIA_E": ["U5.3Y", "U3.E"],
+    "A0": ["U3.RS"],
+    "A6": ["U3.CS2"],
+    "A7": ["U3.CS1"],
+    "INT_N": ["U3.IRQ", "U2.INT", "R4.2"],
+
+    "TX_TTL": ["U3.TXDATA", "TERM.RX"],
+    "RX_TTL": ["TERM.TX", "U3.RXDATA"],
+    "RTS_N": ["U3.RTS", "TERM.CTS"]
+  }
+}

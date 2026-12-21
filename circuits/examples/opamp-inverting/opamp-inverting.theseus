@@ -1,0 +1,69 @@
+{
+  "theseus": 1,
+  "design": "schematic",
+  "name": "Inverting amplifier",
+  "corner": "typ",
+  "strict": false,
+  "parts": [
+    {"at":[508,2540],"module":"signal-generator","params":{"amplitude":"500m"},"ref":"SG1"},
+    {"at":[508,3048],"module":"gnd","ref":"#PWR"},
+    {"at":[2032,1778],"module":"resistor","params":{"ohms":"10k"},"ref":"R1","rotation":1},
+    {"at":[4064,1524],"module":"lm741","ref":"U1"},
+    {"at":[3048,2540],"module":"gnd","ref":"#PWR"},
+    {"at":[4064,0],"module":"resistor","params":{"ohms":"100k"},"ref":"R2","rotation":1},
+    {"at":[5334,2286],"module":"resistor","params":{"ohms":"10k"},"ref":"R3"},
+    {"at":[5334,2667],"module":"gnd","ref":"#PWR"},
+    {"at":[8636,2032],"module":"oscilloscope","params":{"time_div":"500u"},"ref":"SCOPE1"},
+    {"at":[7620,3048],"module":"gnd","ref":"#PWR"},
+    {"at":[1016,5842],"module":"bench-supply","params":{"volts_1":"12","volts_2":"12"},"ref":"PSU1"},
+    {"at":[3556,6350],"module":"gnd","ref":"#PWR"}
+  ],
+  "wires": [
+    [508,2032,508,1778],
+    [508,1778,1651,1778],
+    [2413,1778,3302,1778],
+    [3302,1270,3048,1270],
+    [3048,1270,3048,2540],
+    [2794,1778,2794,0],
+    [2794,0,3683,0],
+    [4445,0,5334,0],
+    [5334,0,5334,1524],
+    [4826,1524,7874,1524],
+    [3810,762,3810,508],
+    [3810,2286,3810,2794],
+    [5334,1524,5334,1905],
+    [1016,1778,1016,4318],
+    [1016,4318,6858,4318],
+    [6858,4318,6858,1778],
+    [6858,1778,7874,1778],
+    [7874,2540,7620,2540],
+    [7620,2540,7620,3048],
+    [1778,5334,2540,5334],
+    [1778,5588,3556,5588],
+    [1778,5842,3556,5842],
+    [3556,5588,3556,5842],
+    [3556,5842,3556,6350],
+    [1778,6096,2540,6096]
+  ],
+  "labels": [
+    {"at":[762,1778],"text":"IN"},
+    {"at":[5842,1524],"text":"OUT"},
+    {"at":[3810,508],"rotation":1,"text":"V+"},
+    {"at":[3810,2794],"rotation":3,"text":"V-"},
+    {"at":[2540,5334],"text":"V+"},
+    {"at":[2540,6096],"text":"V-"}
+  ],
+  "notes": [
+    {"at":[0,-1524],"size":254,"text":"Inverting amplifier with an LM741"},
+    {"at":[0,-1016],"size":127,"text":"R2 / R1 = 10 times. The bench supply makes +12 V and -12 V: two outputs in series with GND in the middle."},
+    {"at":[0,-635],"size":127,"text":"The mouse wheel over SG1 changes the frequency; above about 10 kHz the LM741 gets too slow."}
+  ],
+  "no_connects": [
+    [4064,2286],
+    [4318,2286],
+    [7874,2032],
+    [7874,2286],
+    [1778,6350],
+    [1778,6604]
+  ]
+}

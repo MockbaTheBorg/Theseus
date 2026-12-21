@@ -1,0 +1,15 @@
+{
+  "api": 1,
+  "name": "binding-post",
+  "title": "Binding post, beside a protoboard",
+  "drawer": "Instruments",
+  "prefix": "J",
+  // Only a place to connect wires. It is no part of the circuit.
+  "behavior": {"hardware": true},
+  "params": {
+    "colour": {"default": "red", "values": ["red", "black", "blue", "green", "yellow", "white"]}
+  },
+  "pins": [
+    {"name": "1", "number": 1, "type": "passive"}
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "api": 1,
+  "name": "74ls368",
+  "title": "Six inverting bus drivers with three-state outputs, in groups of four and two",
+  "drawer": "TTL 74xx",
+  "prefix": "U",
+  "kicad": {"symbol": "74xx:74LS368", "footprint": "Package_DIP:DIP-16_W7.62mm", "names": "ours"},
+  "packages": [{"footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"}],
+  "logic": {"family": "ls", "max_low": 0.024, "max_high": 0.0026, "low_ohms": 8, "high_ohms": 50},
+  "behavior": {"native": "module.so"},
+  "pins": [
+    {"name": "1A1", "number": 2, "type": "in"},
+    {"name": "1A2", "number": 4, "type": "in"},
+    {"name": "1A3", "number": 6, "type": "in"},
+    {"name": "1A4", "number": 10, "type": "in"},
+    {"name": "2A1", "number": 12, "type": "in"},
+    {"name": "2A2", "number": 14, "type": "in"},
+    {"name": "1Y1", "number": 3, "type": "tristate"},
+    {"name": "1Y2", "number": 5, "type": "tristate"},
+    {"name": "1Y3", "number": 7, "type": "tristate"},
+    {"name": "1Y4", "number": 9, "type": "tristate"},
+    {"name": "2Y1", "number": 11, "type": "tristate"},
+    {"name": "2Y2", "number": 13, "type": "tristate"},
+    {"name": "1OE", "number": 1, "type": "in"},
+    {"name": "2OE", "number": 15, "type": "in"},
+    {"name": "VCC", "number": 16, "type": "power", "volts": [4.75, 5.25], "amperes": 0.024},
+    {"name": "GND", "number": 8, "type": "ground"}
+  ]
+}

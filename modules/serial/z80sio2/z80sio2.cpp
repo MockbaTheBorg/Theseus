@@ -1,0 +1,18 @@
+// Z80 SIO/2: the one without SYNCB. SPDX-License-Identifier: AGPL-3.0-or-later
+#include "../z80sio.h"
+
+namespace {
+
+const char *const kPins[] = {
+    "D0", "D1", "D2", "D3", "D4", "D5", "D6", "D7", "CE", "C/D", "B/A", "M1", "IORQ", "RD", "RESET",
+    "CLK", "IEI", "IEO", "INT", "RXDA", "RXCA", "TXDA", "TXCA", "RTSA", "CTSA", "DTRA", "DCDA", "SYNCA",
+    "W/RDYA", "RXDB", "RXCB", "TXDB", "TXCB", "RTSB", "CTSB", "DTRB", "DCDB", "W/RDYB", "VCC", "GND"};
+
+class Sio2 : public theseus::Z80Sio {
+  public:
+    explicit Sio2(const theseus::Params &p) : Z80Sio(p, kPins, std::size(kPins)) {}
+};
+
+} // namespace
+
+THESEUS_MODULE("z80-sio2", Sio2, kPins)

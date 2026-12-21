@@ -1,0 +1,18 @@
+{
+  "api": 1,
+  "name": "2n2646",
+  "title": "Unijunction transistor",
+  "drawer": "Transistors",
+  "prefix": "Q",
+  "kicad": {"symbol": "Transistor_BJT:2N2646", "footprint": "Package_TO_SOT_THT:TO-18-3"},
+  "behavior": {
+    "analog": [
+      {"type": "ujt", "pins": ["E", "B1", "B2"], "rbb": 7000, "eta": 0.65, "modulation": 1.2, "transit": 1e-06}
+    ]
+  },
+  "pins": [
+    {"name": "E", "number": 2, "type": "passive"},
+    {"name": "B1", "number": 3, "type": "passive"},
+    {"name": "B2", "number": 1, "type": "passive"}
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "theseus": 1,
+  "design": "schematic",
+  "name": "Divider on a printed circuit board",
+  "corner": "typ",
+  "strict": false,
+  "parts": [
+    {"ref": "R1", "module": "resistor", "at": [1000, 1000], "params": {"ohms": "10k"}},
+    {"ref": "R2", "module": "resistor", "at": [2000, 1000], "params": {"ohms": "10k"}},
+    {"ref": "#PWR", "module": "vcc", "at": [1000, 619]},
+    {"ref": "#PWR", "module": "gnd", "at": [2000, 1381]}
+  ],
+  "wires": [],
+  "labels": [
+    {"text": "MID", "at": [1000, 1381]},
+    {"text": "MID", "at": [2000, 619]}
+  ],
+  "notes": [],
+  "no_connects": [],
+  "pcb": {
+    "outline": [0, 0, 2000, 1700],
+    "parts": [
+      {"ref": "R1", "module": "resistor", "at": [600, 600], "params": {"ohms": "10k"}},
+      {"ref": "R2", "module": "resistor", "at": [600, 1100], "params": {"ohms": "10k"}},
+      {"ref": "#VCC", "module": "vcc", "at": [300, 300]},
+      {"ref": "#GND", "module": "gnd", "at": [300, 1400]}
+    ],
+    "tracks": [
+      [300, 300, 600, 300, 25],
+      [600, 300, 600, 600, 25],
+      [1616, 600, 1616, 850, 25],
+      [1616, 850, 600, 850, 25, "back"],
+      [600, 850, 600, 1100, 25, "back"],
+      [1616, 1100, 1616, 1400, 25],
+      [1616, 1400, 300, 1400, 25]
+    ],
+    "vias": [[1616, 850, 70, 35]],
+    "notes": []
+  }
+}

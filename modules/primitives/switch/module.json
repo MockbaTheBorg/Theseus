@@ -1,0 +1,22 @@
+{
+  "api": 1,
+  "name": "switch",
+  "title": "Toggle switch. Click it while the circuit runs",
+  "drawer": "Switches",
+  "prefix": "SW",
+  "kicad": {"symbol": "Switch:SW_SPST", "footprint": "Button_Switch_THT:SW_Slide_1P_P5.08mm"},
+  "behavior": {
+    "primitive": "button",
+    "analog": [
+      {"type": "switch", "pins": ["A", "B"], "ohms": 0.05, "closed": "$closed"}
+    ],
+    "either": true
+  },
+  "params": {
+    "closed": {"default": "false", "values": ["false", "true"], "help": "Closed at the start"}
+  },
+  "pins": [
+    {"name": "A", "number": 1, "type": "passive"},
+    {"name": "B", "number": 2, "type": "passive"}
+  ]
+}

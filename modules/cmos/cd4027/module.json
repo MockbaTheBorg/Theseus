@@ -1,0 +1,29 @@
+{
+  "api": 1,
+  "name": "cd4027",
+  "title": "Two J-K flip-flops with set and reset. Delays are those at 5 V",
+  "drawer": "CMOS 4000",
+  "prefix": "U",
+  "kicad": {"symbol": "4xxx:4027", "footprint": "Package_DIP:DIP-16_W7.62mm", "names": "ours"},
+  "packages": [{"footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"}],
+  "logic": "cd4000",
+  "behavior": {"native": "module.so"},
+  "pins": [
+    {"name": "1J", "number": 6, "type": "in"},
+    {"name": "1K", "number": 5, "type": "in"},
+    {"name": "1CLK", "number": 3, "type": "in"},
+    {"name": "1S", "number": 7, "type": "in"},
+    {"name": "1R", "number": 4, "type": "in"},
+    {"name": "1Q", "number": 15, "type": "out"},
+    {"name": "1QN", "number": 14, "type": "out"},
+    {"name": "2J", "number": 10, "type": "in"},
+    {"name": "2K", "number": 11, "type": "in"},
+    {"name": "2CLK", "number": 13, "type": "in"},
+    {"name": "2S", "number": 9, "type": "in"},
+    {"name": "2R", "number": 12, "type": "in"},
+    {"name": "2Q", "number": 1, "type": "out"},
+    {"name": "2QN", "number": 2, "type": "out"},
+    {"name": "VDD", "number": 16, "type": "power", "volts": [3, 18], "amperes": 1e-05},
+    {"name": "VSS", "number": 8, "type": "ground"}
+  ]
+}

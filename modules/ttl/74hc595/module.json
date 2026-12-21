@@ -1,0 +1,29 @@
+{
+  "api": 1,
+  "name": "74hc595",
+  "title": "8-bit shift register with output register and three-state outputs",
+  "drawer": "TTL 74xx",
+  "prefix": "U",
+  "kicad": {"symbol": "74xx:74HC595", "footprint": "Package_DIP:DIP-16_W7.62mm", "names": "ours"},
+  "packages": [{"footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"}],
+  "logic": {"family": "hc", "low_ohms": 17, "high_ohms": 21, "max_low": 0.008, "max_high": 0.008},
+  "behavior": {"native": "module.so"},
+  "pins": [
+    {"name": "SER", "number": 14, "type": "in"},
+    {"name": "SRCLK", "number": 11, "type": "in"},
+    {"name": "RCLK", "number": 12, "type": "in"},
+    {"name": "SRCLR", "number": 10, "type": "in"},
+    {"name": "OE", "number": 13, "type": "in"},
+    {"name": "QA", "number": 15, "type": "tristate"},
+    {"name": "QB", "number": 1, "type": "tristate"},
+    {"name": "QC", "number": 2, "type": "tristate"},
+    {"name": "QD", "number": 3, "type": "tristate"},
+    {"name": "QE", "number": 4, "type": "tristate"},
+    {"name": "QF", "number": 5, "type": "tristate"},
+    {"name": "QG", "number": 6, "type": "tristate"},
+    {"name": "QH", "number": 7, "type": "tristate"},
+    {"name": "QH'", "number": 9, "type": "out"},
+    {"name": "VCC", "number": 16, "type": "power", "volts": [2, 6], "amperes": 8e-05},
+    {"name": "GND", "number": 8, "type": "ground"}
+  ]
+}

@@ -1,0 +1,942 @@
+// Symbols, netlists, project files and the design check. SPDX-License-Identifier: AGPL-3.0-or-later
+#include <algorithm>
+#include <cstdio>
+#include <deque>
+#include <fstream>
+#include <set>
+
+#include "copper.h"
+#include "kicad.h"
+#include "project.h"
+#include "route.h"
+#include "specctra.h"
+#include "place.h"
+#include "tidy.h"
+#include "tracks.h"
+
+using namespace theseus;
+namespace fs = std::filesystem;
+
+namespace {
+
+int failures = 0;
+#define CHECK(x) ((x) ? (void)0 : (void)(failures++, std::printf("line %d: %s\n", __LINE__, #x)))
+
+Part part(const char *ref, const char *module, Point at, int unit = 1, int rotation = 0, bool mirror = false) {
+    return {ref, module, unit, {at, rotation, mirror}, {}};
+}
+
+void placement() {
+    CHECK((Placement{{10, 10}, 1, false}.apply({5, 0}) == Point{10, 5})); // right becomes up
+    CHECK((Placement{{0, 0}, 0, true}.apply({5, 2}) == Point{-5, 2}));
+    CHECK((Placement{{0, 0}, 1, false}.apply_angle(0) == 90));
+    CHECK((Placement{{0, 0}, 1, true}.apply_angle(0) == 270));
+}
+
+// Every module must have a symbol whose pins lie on the grid, and match the module.
+void symbols(const Library &lib) {
+    const SymbolStore store(lib);
+    for (const auto &[name, m] : lib.modules()) {
+        const Symbol &s = store.symbol(name);
+        std::set<std::string> numbers;
+        for (const SymbolPin &p : s.pins) {
+            numbers.insert(p.number);
+            if (p.at.x % kGrid || p.at.y % kGrid)
+                std::printf("%s: pin %s is off the grid\n", name.c_str(), p.number.c_str()), failures++;
+        }
+        if (numbers.size() != m.pins.size())
+            std::printf("%s: %zu pins in the symbol, %zu in the module\n", name.c_str(), numbers.size(), m.pins.size()),
+                failures++;
+    }
+}
+
+void wires(const Library &lib) {
+    const SymbolStore store(lib);
+    // Two resistors, and wires that only cross: R pins are 381 above and below the centre.
+    Schematic s;
+    s.parts = {part("R1", "resistor", {0, 0}), part("R2", "resistor", {1270, 0})};
+    s.wires = {{{0, 381}, {1270, 381}}, {{635, 0}, {635, 762}}};
+    s.labels = {{"CROSS", {635, 762}, 0}};
+    Netlist n = extract_netlist(s, store);
+    CHECK((n.pin_nets[{"R1", "2"}] == n.pin_nets[{"R2", "2"}]));
+    CHECK((!n.pin_nets.contains({"R1", "1"}))); // open
+    CHECK(n.wire_nets[0] != n.wire_nets[1] && s.junctions(store).empty());
+
+    s.wires[1].a = {635, 381}; // now it ends on the other wire
+    n = extract_netlist(s, store);
+    CHECK((n.pin_nets[{"R1", "2"}] == "CROSS") && s.junctions(store).size() == 1);
+    CHECK(s.open_pins(store).size() == 2);
+
+    // Wires in line become one, but not across the junction.
+    s.wires = {{{0, 381}, {254, 381}}, {{254, 381}, {635, 381}}, {{635, 381}, {1270, 381}}, {{635, 381}, {635, 762}},
+               {{0, 381}, {127, 381}}, {{5, 5}, {5, 5}}};
+    s.tidy(store);
+    CHECK(s.wires.size() == 3);
+    CHECK((extract_netlist(s, store).pin_nets[{"R2", "2"}] == "CROSS"));
+
+    // Supply symbols and labels are the same net. Supply pins must be on the sheet.
+    Schematic g;
+    g.parts = {part("U1", "74ls00", {0, 0}, 1), part("#PWR", "vcc", {-762, -254}), part("#PWR", "gnd", {5000, 5000})};
+    g.labels = {{"GND", {-762, 254}, 0}};
+    n = extract_netlist(g, store);
+    CHECK((n.pin_nets[{"U1", "1A"}] == "VCC" && n.pin_nets[{"U1", "1B"}] == "GND"));
+    CHECK((n.without_supply == std::vector<std::string>{"U1"} && !n.pin_nets.contains({"U1", "VCC"})));
+    g.parts.push_back(part("U1", "74ls00", {0, 9000}, 5));
+    CHECK(extract_netlist(g, store).without_supply.empty());
+    g.parts.pop_back();
+
+    // Two supplies with their own grounds. Joining the grounds joins the circuits.
+    Schematic two;
+    two.parts = {part("#PWR", "vcc", {0, 0}), part("#PWR", "gnd", {1270, 0}), part("#PWR", "vcc", {2540, 0}),
+                 part("#PWR", "gnd", {3810, 0})};
+    two.parts[2].params = {{"net", "+15V"}, {"ground", "GND_ISO"}};
+    two.parts[3].params = {{"net", "GND_ISO"}};
+    auto c = extract_netlist(two, store).circuit;
+    CHECK(c["components"]["#+15V"]["params"]["ground"] == "GND_ISO" && c["nets"]["+15V"].size() == 1 && c["nets"].size() == 4);
+    two.wires = {{{1270, 0}, {1270, 508}}, {{1270, 508}, {3810, 508}}, {{3810, 508}, {3810, 0}}};
+    c = extract_netlist(two, store).circuit;
+    CHECK(c["components"]["#+15V"]["params"]["ground"] == "GND" && c["nets"]["GND"].size() == 2 && c["nets"].size() == 3);
+    two.parts.push_back(part("#PWR", "vcc", {5080, 0}));
+    two.parts.back().params = {{"net", "+15V"}};
+    bool disagree = false;
+    try {
+        extract_netlist(two, store);
+    } catch (const std::exception &) {
+        disagree = true;
+    }
+    CHECK(disagree);
+
+    auto refused = [&](const Schematic &x) {
+        try {
+            extract_netlist(x, store);
+        } catch (const std::exception &) {
+            return true;
+        }
+        return false;
+    };
+    g.parts.push_back(part("U1", "74ls00", {9000, 0}, 1));
+    CHECK(refused(g)); // the same gate twice
+    g.parts.back() = part("U1", "74ls32", {9000, 0}, 2);
+    CHECK(refused(g)); // one reference, two chips
+    g.parts.back() = part("U1", "74ls00", {9000, 0}, 2);
+    CHECK(!refused(g) && g.free_unit("U1", store) == 3 && g.free_reference("U") == "U2");
+}
+
+void files(const Library &lib) {
+    Project p;
+    p.file = fs::absolute("design test.theseus");
+    p.name = "A \"name\"";
+    p.corner = "max";
+    p.strict = true;
+    p.schematic.parts = {part("U1", "z80", {127, 254}, 1, 3, true)};
+    p.schematic.parts[0].params["grade"] = "10";
+    p.schematic.wires = {{{1, 2}, {3, 4}}};
+    p.schematic.labels = {{"~{INT}", {5, 6}, 2}};
+    p.schematic.notes = {{"two\nlines", {7, 8}, 200}};
+    p.schematic.no_connects = {{9, 10}};
+    p.save();
+    Project q;
+    q.load(p.file);
+    const Schematic &s = q.schematic;
+    CHECK(q.name == p.name && q.corner == "max" && q.strict);
+    CHECK(s.parts.size() == 1 && s.parts[0].place.rotation == 3 && s.parts[0].place.mirror &&
+          s.parts[0].params.at("grade") == "10");
+    CHECK(s.wires.size() == 1 && s.wires[0].b == (Point{3, 4}) && s.labels[0].text == "~{INT}" &&
+          s.labels[0].rotation == 2);
+    CHECK(s.notes[0].text == "two\nlines" && s.no_connects[0] == (Point{9, 10}));
+    std::ofstream(p.file) << "{\"theseus\": 1, \"parts\": [{}]}";
+    bool refused = false;
+    try {
+        q.load(p.file);
+    } catch (const std::exception &) {
+        refused = true;
+    }
+    CHECK(refused && q.name == p.name); // a broken file leaves the open project alone
+    fs::remove(p.file);
+    (void)lib;
+}
+
+// The drawn board must be the same circuit as the netlist.
+// The drawing in a folder must have the same connections as the netlist next to it.
+Project same_circuit(const Library &lib, const fs::path &folder) {
+    const SymbolStore store(lib);
+    Project p;
+    p.load(folder / (folder.filename().string() + ".theseus"));
+    const Netlist drawn = extract_netlist(p.schematic, store);
+    const theseus::Json listed = read_json(folder / "circuit.json");
+    const std::map<std::string, std::string> renamed{{"RESET", "SW1"}, {"TERM", "TERM1"}, {"COLD", "SW1"}, {"WARM", "SW2"}};
+
+    std::map<std::string, std::set<std::string>> nets;
+    for (const auto &[range, members] : listed.at("nets").items()) {
+        const auto names = expand_range(range);
+        for (const std::string member : members) {
+            const auto dot = member.find('.');
+            std::string ref = member.substr(0, dot);
+            if (ref == "VCC1" || ref == "GND1")
+                continue;
+            if (auto it = renamed.find(ref); it != renamed.end())
+                ref = it->second;
+            const auto pins = expand_range(member.substr(dot + 1));
+            for (std::size_t i = 0; i < pins.size(); i++)
+                nets[names[i]].insert(ref + "." + pins[i]);
+        }
+    }
+    std::set<std::set<std::string>> a, b;
+    for (const auto &[name, pins] : nets)
+        a.insert(pins);
+    std::map<std::string, std::set<std::string>> other;
+    for (const auto &[pin, net] : drawn.pin_nets)
+        if (pin.first[0] != 'C' || pin.first.starts_with("CF")) // the netlist has no capacitors
+            other[net].insert(pin.first + "." + pin.second);
+    for (const auto &[name, pins] : other)
+        b.insert(pins);
+    CHECK(a == b);
+
+    for (const Problem &x : check_design(p, View::Sheet, store))
+        if (x.where != "Circuit") // the ROM may be missing
+            std::printf("%s: %s: %s\n", folder.filename().c_str(), x.where.c_str(), x.text.c_str()), failures++;
+    return p;
+}
+
+void searle(const Library &lib, const fs::path &folder) {
+    const SymbolStore store(lib);
+    same_circuit(lib, folder.parent_path() / "searle-cpm");
+    same_circuit(lib, folder.parent_path() / "searle-cpm-sio0");
+    same_circuit(lib, folder.parent_path() / "searle-cpm-sd");
+    Project p = same_circuit(lib, folder);
+
+    // One capacitor less, and a wire to nowhere.
+    std::erase_if(p.schematic.parts, [](const Part &x) { return x.ref == "C3" || x.ref == "R1" || x.ref == "U6"; });
+    const auto found = check_design(p, View::Sheet, store);
+    auto mentions = [&](const char *text) {
+        for (const Problem &x : found)
+            if (x.text.find(text) != std::string::npos)
+                return true;
+        return false;
+    };
+    CHECK(!mentions("capacitors of about")); // five chips, five capacitors
+    CHECK(mentions("wire ends"));
+    std::erase_if(p.schematic.parts, [](const Part &x) { return x.ref == "C4"; });
+    bool missing = false;
+    for (const Problem &x : check_design(p, View::Sheet, store))
+        missing |= x.where == "Supply";
+    CHECK(missing);
+}
+
+Point hole(const Board &b, char row, int column) {
+    const int r = row >= 'f' ? Board::kTop + 'j' - row : Board::kBottom + 'e' - row;
+    return {b.at.x + column * kPitch, b.at.y + r * kPitch};
+}
+
+BoardPart plugged(const char *ref, const char *module, Point at, Point second = {}) {
+    BoardPart p;
+    p.ref = ref;
+    p.module = module;
+    p.place.at = at;
+    p.second = second;
+    return p;
+}
+
+void boards(const Library &lib) {
+    const SymbolStore store(lib);
+    Board b;
+    CHECK(b.holes().size() == 830);
+    CHECK(b.name(hole(b, 'c', 12)) == "c12" && b.name(hole(b, 'j', 63)) == "j63");
+    CHECK(b.strip(hole(b, 'a', 7)) == b.strip(hole(b, 'e', 7)) && b.strip(hole(b, 'e', 7)) != b.strip(hole(b, 'f', 7)));
+    const Point left{3 * kPitch, kPitch}, right{61 * kPitch, kPitch};
+    CHECK(b.has_hole(left) && b.has_hole(right) && b.strip(left) == b.strip(right));
+    b.split = true;
+    CHECK(b.strip(left) != b.strip(right) && b.holes().size() == 830);
+
+    // Every chip and small part plugs into a board by all its leads.
+    for (const auto &[name, m] : lib.modules()) {
+        const Package &k = package_of(m);
+        if (k.kind == Package::Beside)
+            continue;
+        std::set<int> pins;
+        Protoboard x;
+        x.boards = {Board{}};
+        if (k.kind == Package::Header) // a module with headers at both ends stands on boards above and below as well
+            x.boards.push_back(Board{{0, -Board::kHeight * kPitch}}), x.boards.push_back(Board{{0, Board::kHeight * kPitch}});
+        const bool dip = k.kind == Package::Dip;
+        x.parts = {plugged("U1", name.c_str(), hole(x.boards[0], dip ? 'd' : k.kind == Package::Tact ? 'e' : 'c', 10),
+                           hole(x.boards[0], 'c', 10 + k.span))};
+        if (dip && k.leads.back().at.y == -3 * kPitch)
+            x.parts[0].place.at = hole(x.boards[0], 'e', 10);
+        if (k.kind == Package::Header && k.leads.size() > 1 && k.leads[1].at.x == k.leads[0].at.x)
+            x.parts[0].place.rotation = 1; // a header that runs down goes along a row of the board
+        std::string why = cannot_place(x, {}, {0}, {}, store);
+        // A header whose rows are far apart, such as a bare LCD's, needs a row of the board that puts its other
+        // row in a row of the next board.
+        for (char row = 'a'; k.kind == Package::Header && !why.empty() && row <= 'j'; row++) {
+            x.parts[0].place.at = hole(x.boards[0], row, 10);
+            why = cannot_place(x, {}, {0}, {}, store);
+        }
+        for (const PlugPoint &p : plug_points(x.parts[0], store))
+            if (p.pin >= 0)
+                pins.insert(p.pin);
+        if (pins.size() != m.pins.size() || !why.empty())
+            std::printf("%s: %zu of %zu pins on the board %s\n", name.c_str(), pins.size(), m.pins.size(), why.c_str()),
+                failures++;
+    }
+
+    // A divider with a button, built twice: as a schematic and on a board.
+    Schematic s;
+    s.parts = {part("#PWR", "vcc", {0, 0}), part("#PWR", "gnd", {0, 0}), part("R1", "resistor", {0, 0}),
+               part("R2", "resistor", {0, 0}), part("D1", "led", {0, 0}), part("SW1", "button", {0, 0})};
+    s.parts[2].params["ohms"] = "470";
+    const std::map<std::string, std::string> nets = {{"#PWR.vcc", "VCC"}, {"#PWR.gnd", "GND"}, {"R1.1", "VCC"}, {"R1.2", "MID"},
+                                                     {"D1.2", "MID"},     {"D1.1", "LOW"},     {"R2.1", "LOW"}, {"R2.2", "SW"},
+                                                     {"SW1.1", "SW"},     {"SW1.2", "GND"}};
+    for (std::size_t i = 0; i < s.parts.size(); i++)
+        s.parts[i].place.at = {static_cast<int>(i) * 2540, 0};
+    for (const PlacedPin &p : placed_pins(s, store)) {
+        const Part &x = s.parts[p.part];
+        s.labels.push_back({nets.at(x.ref + "." + (is_supply_symbol(x.module) ? x.module : p.pin->number)), p.at, 0});
+    }
+    Protoboard made = with_missing_wires(s, with_missing_parts(s, {}, store), store);
+    Comparison c = compare(s, made, store);
+    for (const Problem &p : c.problems)
+        std::printf("%s: %s\n", p.where.c_str(), p.text.c_str()), failures++;
+    CHECK(made.parts.size() == 6 && made.boards.size() == 1 && c.missing.empty());
+    for (const auto &[at, n] : Holes(made, store).used)
+        CHECK(n == 1);
+    auto turned_round = [&](const char *ref) {
+        Protoboard x = made;
+        for (BoardPart &p : x.parts)
+            if (p.ref == ref)
+                std::swap(p.place.at, p.second);
+        return compare(s, x, store).problems;
+    };
+    CHECK(turned_round("R1").empty() && turned_round("R2").empty()); // the same circuit
+    CHECK(!turned_round("D1").empty());                              // an LED the wrong way round
+    Protoboard wrong = made;
+    wrong.wires.pop_back();
+    c = compare(s, wrong, store);
+    CHECK(c.missing.size() == 1 && !c.problems.empty());
+    wrong = made;
+    for (BoardPart &p : wrong.parts)
+        if (p.ref == "R1") { // short it with a wire
+            auto other = [&](Point q) {
+                const Holes h(wrong, store);
+                for (int i = -4; i < 5; i++)
+                    if (const Point o{q.x, q.y + i * kPitch};
+                        wrong.boards[0].has_hole(o) && h.free(o) && wrong.boards[0].strip(o) == wrong.boards[0].strip(q))
+                        return o;
+                return q;
+            };
+            wrong.wires.push_back({{other(p.place.at), other(p.second)}, false, "red"});
+        }
+    c = compare(s, wrong, store);
+    CHECK(c.problems.size() == 1 && c.problems[0].where == "Wrong connection");
+
+    // Names and values come from the schematic, and an unchanged project file says the same.
+    Project p;
+    p.schematic = s;
+    p.board = made;
+    p.has_board = true;
+    const Netlist n = p.netlist(View::Board, store);
+    CHECK((n.pin_nets.at({"D1", "A"}) == "MID" && n.circuit["components"]["R1"]["params"]["ohms"] == "470"));
+    p.file = fs::temp_directory_path() / "theseus-board-test.theseus";
+    p.save();
+    Project q;
+    q.load(p.file);
+    fs::remove(p.file);
+    CHECK(q.has_board && q.has_sheet && q.netlist(View::Board, store).circuit == n.circuit &&
+          q.board.wires.size() == made.wires.size() && q.board.wires[0].colour == made.wires[0].colour);
+
+    // Holes are used once, and nothing goes under a chip.
+    Protoboard x;
+    x.boards = {Board{}};
+    x.parts = {plugged("U1", "z80", hole(x.boards[0], 'd', 5))};
+    CHECK(cannot_place(x, {}, {0}, {}, store).empty());
+    x.wires = {{{hole(x.boards[0], 'f', 6), hole(x.boards[0], 'a', 40)}, false, "red"}};
+    CHECK(cannot_place(x, {}, {}, {0}, store).find("under") != std::string::npos);
+    x.wires[0].points[0] = hole(x.boards[0], 'd', 5);
+    CHECK(cannot_place(x, {}, {}, {0}, store).find("d5") != std::string::npos);
+    x.wires[0].points[0] = hole(x.boards[0], 'a', 5);
+    CHECK(cannot_place(x, {}, {}, {0}, store).empty());
+    const Protoboard y = moved(x, {{0}, {}, {}, {}}, {kPitch * 3, kPitch}, store); // the board takes all along
+    CHECK(y.parts[0].place.at == x.parts[0].place.at + Point({kPitch * 3, kPitch}) && cannot_place(y, {0}, {0}, {0}, store).empty());
+}
+
+} // namespace
+
+// Dragging a track keeps what joins it joined, at its angles; net classes give their nets wider tracks.
+void track_editing(const Library &lib, const fs::path &folder) {
+    SymbolStore store(lib);
+    // A U of three tracks: the middle one goes down, the sides shorten to meet it.
+    Pcb b;
+    b.tracks = {{{0, 1000}, {0, 0}}, {{0, 0}, {1000, 0}}, {{1000, 0}, {1000, 1000}}};
+    const Point step = drag_step(b.tracks[1], {300, 400}, 127);
+    CHECK((step == Point{0, 381}));
+    Pcb u = b;
+    CHECK(drag_track(u, store, 1, step) == 1 && u.tracks.size() == 3);
+    CHECK((u.tracks[0].b == Point{0, 381} && u.tracks[1].a == Point{0, 381} && u.tracks[1].b == Point{1000, 381} &&
+           u.tracks[2].a == Point{1000, 381}));
+    // A via holds its end: a new piece joins it.
+    Pcb v = b;
+    v.tracks.erase(v.tracks.begin());
+    v.vias = {{{0, 0}}};
+    CHECK(drag_track(v, store, 0, step) == 0 && v.tracks.size() == 3);
+    CHECK((v.tracks[2].a == Point{0, 0} && v.tracks[2].b == Point{0, 381}));
+    // A neighbour at 45 degrees keeps its angle.
+    Pcb d;
+    d.tracks = {{{-500, 500}, {0, 0}}, {{0, 0}, {1000, 0}}};
+    CHECK(drag_track(d, store, 1, {0, 254}) == 1 && d.tracks.size() == 2);
+    CHECK((d.tracks[0].b == Point{-254, 254} && d.tracks[1].a == Point{-254, 254}));
+    // Pulled back over itself, a neighbour does not turn round: a new piece joins instead.
+    Pcb back;
+    back.tracks = {{{0, 1000}, {0, 0}}, {{0, 0}, {1000, 0}}};
+    drag_track(back, store, 1, {0, 1270});
+    CHECK(back.tracks.size() == 3 && back.tracks[0].b == Point({0, 0}));
+    // A via takes the ends of its tracks along, and everything that touches is one.
+    Pcb w = v;
+    drag_via(w, 0, {127, 0});
+    CHECK((w.vias[0].at == Point{127, 0} && w.tracks[2].a == Point{127, 0}));
+    const Linked l = linked_copper(v, false, 1);
+    CHECK(l.tracks.size() == 3 && l.vias.size() == 1);
+
+    // Push and shove: a track of another net below is pushed down, keeping clear by the rules, and takes its
+    // neighbours along; a via in the way stops the shove, and nothing changes.
+    {
+        Pcb sh;
+        sh.outline = {-5000, -5000, 5000, 5000};
+        sh.tracks = {{{200, 0}, {800, 0}}, {{-1000, 254}, {0, 254}}, {{0, 254}, {1000, 254}}, {{1000, 254}, {2000, 254}}};
+        const CopperNets nets{{}, {"A", "B", "B", "B"}, {}};
+        Pcb pushed = sh;
+        const std::optional<int> to = shove_drag(pushed, store, nets, 0, {0, 254}, 127);
+        CHECK(to && *to == 0 && pushed.tracks[0].a == Point({200, 254}));
+        CHECK(check_rules(pushed, store).empty());
+        // B goes down a step under A and joins its old line at both ends with new pieces.
+        CHECK(pushed.tracks.size() == 6 && pushed.tracks[2].a == Point({0, 381}) && pushed.tracks[2].b == Point({1000, 381}));
+        Pcb held = sh;
+        held.vias = {{{500, 420}}};
+        const CopperNets with_via{{}, {"A", "B", "B", "B"}, {"C"}};
+        const Pcb before = held;
+        CHECK(!shove_drag(held, store, with_via, 0, {0, 254}, 127));
+        CHECK(held.tracks.size() == before.tracks.size() && held.tracks[1].a == before.tracks[1].a);
+        // B pushes C in turn.
+        Pcb chain = sh;
+        chain.tracks.push_back({{-1000, 400}, {2000, 400}});
+        const CopperNets three{{}, {"A", "B", "B", "B", "C"}, {}};
+        CHECK(shove_drag(chain, store, three, 0, {0, 254}, 127));
+        CHECK(chain.tracks[4].a == Point({-1000, 527}) && check_rules(chain, store).empty());
+        // A new track of A over B pushes B aside.
+        Pcb routed = sh;
+        CHECK(shove_route(routed, store, nets, {{{200, 240}, {800, 240}}}, "A", 127));
+        CHECK(routed.tracks.size() == 7 && routed.tracks[2].a == Point({0, 381}) && check_rules(routed, store).empty());
+    }
+
+    // A class for GND: the rules want its tracks 0.6 mm wide, the router lays them so, and the file keeps it.
+    Project p;
+    p.load(folder / "../../tests/pcb/divider.theseus");
+    const Netlist sheet = extract_netlist(p.schematic, store);
+    p.pcb.rules.classes = {{"Power", 60, 25, {"GND"}}};
+    CHECK(check_rules(p.pcb, store).empty());
+    const std::vector<Problem> narrow = check_rules(p.pcb, store, &sheet);
+    CHECK(!narrow.empty() && narrow[0].text.find("Power") != std::string::npos);
+    p.pcb.tracks.erase(p.pcb.tracks.begin() + 5, p.pcb.tracks.end()); // those of GND
+    const Routed r = autoroute(p.schematic, p.pcb, store);
+    CHECK(r.made > 0 && r.failed.empty());
+    const CopperNets nets = intended_nets(p.pcb, store, sheet);
+    bool wide = true;
+    for (std::size_t i = 5; i < p.pcb.tracks.size(); i++)
+        wide &= nets.tracks[i] == "GND" && p.pcb.tracks[i].width == 60;
+    CHECK(wide && check_rules(p.pcb, store, &sheet).empty());
+    p.file = fs::temp_directory_path() / "theseus-classes-test.theseus";
+    p.save();
+    Project q;
+    q.load(p.file);
+    fs::remove(p.file);
+    CHECK(q.pcb.rules.classes.size() == 1 && q.pcb.rules.classes[0].track == 60 && q.pcb.rules.classes[0].nets[0] == "GND");
+
+    // A wall of no net down the board on both sides, with two doors that only a track on the grid of 0.3175 mm
+    // passes: MID and GND go through them.
+    Project walled;
+    walled.load(folder / "../../tests/pcb/divider.theseus");
+    walled.pcb.tracks.clear();
+    for (const Layer side : {Front, Back})
+        for (const auto [top, bottom] : {std::pair{60, 607}, {727, 1242}, {1362, 1640}})
+            walled.pcb.tracks.push_back({{1000, top}, {1000, bottom}, 25, side});
+    const Routed doors = autoroute(walled.schematic, walled.pcb, store);
+    CHECK(doors.failed.empty() && compare(walled.schematic, walled.pcb, store).missing.empty());
+    CHECK(check_rules(walled.pcb, store, &sheet).empty());
+    bool fine = false;
+    for (const Track &t : walled.pcb.tracks)
+        fine |= t.a.y == t.b.y && std::abs(t.a.y - 667) <= 1 && std::min(t.a.x, t.b.x) < 1000 && std::max(t.a.x, t.b.x) > 1000;
+    CHECK(fine);
+}
+
+// A staircase that a grid leaves behind is pulled tight into two pieces at 0 and 45 degrees; a track of another net
+// in the way keeps it from going straight through.
+void tightening(const Library &lib, const fs::path &folder) {
+    SymbolStore store(lib);
+    Project p;
+    p.load(folder / "../../tests/pcb/divider.theseus");
+    Pcb &b = p.pcb;
+    const Netlist sheet = extract_netlist(p.schematic, store);
+    b.tracks.erase(b.tracks.begin() + 2, b.tracks.begin() + 5); // MID, from R1 at (1616, 600) to R2 at (600, 1100)
+    Point at{1616, 600};
+    while (at.y < 1100) { // steps of 1 mm to the left and down
+        const Point left{std::max(at.x - 100, 600), at.y}, down{left.x, std::min(at.y + 100, 1100)};
+        b.tracks.push_back({at, left, 25, Front});
+        b.tracks.push_back({left, down, 25, Front});
+        at = down;
+    }
+    b.tracks.push_back({at, {600, 1100}, 25, Front});
+    std::erase_if(b.tracks, [](const Track &t) { return t.a == t.b; });
+    const std::size_t stairs = b.tracks.size();
+    CHECK(compare(p.schematic, b, store).missing.empty());
+    pull_tight(b, store, sheet);
+    CHECK(b.tracks.size() <= stairs - 7 && compare(p.schematic, b, store).missing.empty() && check_rules(b, store, &sheet).empty());
+    double length = 0;
+    for (const Track &t : b.tracks)
+        if (t.a.y >= 600 && t.b.y >= 600 && t.a.y <= 1100 && t.b.y <= 1100) // those of MID
+            length += std::hypot(double(t.a.x - t.b.x), double(t.a.y - t.b.y));
+    CHECK(length < 1300); // 5.16 mm across and 5 mm at 45 degrees, instead of 15.16 mm of stairs
+
+    b.route_seconds = 90; // the time of the router stays with the board
+    p.file = fs::temp_directory_path() / "theseus-tight-test.theseus";
+    p.save();
+    Project q;
+    q.load(p.file);
+    fs::remove(p.file);
+    CHECK(q.pcb.route_seconds == 90);
+}
+
+// Tracks drawn by hand: a way around a track of another net on the same side, and finishing a track to the pad of
+// its net that it does not reach yet.
+void hand_routing(const Library &lib, const fs::path &folder) {
+    SymbolStore store(lib);
+    Project p;
+    p.load(folder / "../../tests/pcb/divider.theseus");
+    Pcb b = p.pcb;
+    const Netlist sheet = extract_netlist(p.schematic, store);
+    b.tracks.erase(b.tracks.begin() + 2, b.tracks.begin() + 5); // MID, from R1 at (1616, 600) to R2 at (600, 1100)
+    b.tracks.push_back({{900, 850}, {1300, 850}, 25, Front});   // in the way, of no net
+    const Wayfinder finder(b, store, sheet);
+    const auto way = finder.find({1100, 700}, {1100, 1000}, Front, "MID", false);
+    CHECK(way && way->vias.empty() && !way->tracks.empty());
+    if (way) {
+        const Clearance room(b, store, intended_nets(b, store, sheet));
+        double length = 0;
+        bool clear = true;
+        for (const Track &t : way->tracks) {
+            clear &= t.layer == Front && room.fits_track(t.a, t.b, t.width, t.layer, "MID");
+            length += std::hypot(double(t.b.x - t.a.x), double(t.b.y - t.a.y));
+        }
+        CHECK(clear && length > 400 && way->tracks.front().a == Point({1100, 700}) && way->tracks.back().b == Point({1100, 1000}));
+    }
+    CHECK(!finder.find({1100, 700}, {1100, 850}, Front, "MID", false)); // onto the other track: no way
+
+    const auto finished = finish_track(b, store, sheet, finder, {1616, 600}, Front, "MID");
+    CHECK(finished.has_value());
+    if (finished) {
+        b.tracks.insert(b.tracks.end(), finished->tracks.begin(), finished->tracks.end());
+        b.vias.insert(b.vias.end(), finished->vias.begin(), finished->vias.end());
+        CHECK(compare(p.schematic, b, store).missing.empty() && check_rules(b, store, &sheet).empty());
+        const Wayfinder again(b, store, sheet); // nothing left to reach
+        CHECK(!finish_track(b, store, sheet, again, {1616, 600}, Front, "MID"));
+    }
+}
+
+// Arranging the parts of a whole computer: the connections get shorter, no two bodies on one side meet, every part
+// stays on the board, a locked part stays where it was, and the router still lays everything.
+void arranging(const Library &lib, const fs::path &folder) {
+    SymbolStore store(lib);
+    Project p;
+    p.load(folder / "searle-z80.theseus");
+    Pcb b = pcb_from_sheet(p.schematic, store);
+    b.parts[0].locked = true;
+    const Placement kept = b.parts[0].place;
+    // A board smaller than room_for_parts() leaves no room for tracks: keeping its size, arranging refuses and
+    // changes nothing. Without keeping it, the board grows.
+    Pcb shelves = b;
+    const Point room = room_for_parts(b, store);
+    shelves.outline.right = shelves.outline.left + room.x * 4 / 5;
+    shelves.outline.bottom = shelves.outline.top + room.y * 4 / 5;
+    Pcb tight = shelves;
+    bool refused = false;
+    try {
+        arrange_parts(p.schematic, tight, store, 1);
+    } catch (const std::exception &e) {
+        refused = std::string(e.what()).find("make it about") != std::string::npos;
+    }
+    CHECK(refused && tight.outline == shelves.outline && tight.parts[1].place.at == shelves.parts[1].place.at);
+    CHECK(arrange_parts(p.schematic, tight, store, 1, 254, nullptr, false).grown);
+    // The board that pcb_from_sheet() makes has the room already.
+    const Box made = b.outline;
+    const Arranged a = arrange_parts(p.schematic, b, store, 3);
+    CHECK(!a.grown && b.outline == made && a.after < 0.9 * a.before && b.parts[0].place.at == kept.at &&
+          b.parts[0].place.rotation == kept.rotation);
+    // On a board big enough, the size stays.
+    Pcb again = b;
+    arrange_parts(p.schematic, again, store, 1);
+    CHECK(again.outline == b.outline);
+    bool apart = true, inside = true;
+    for (std::size_t i = 0; i < b.parts.size(); i++) {
+        const Box x = body_of(b.parts[i], store);
+        inside &= x.left >= b.outline.left && x.top >= b.outline.top && x.right <= b.outline.right && x.bottom <= b.outline.bottom;
+        for (std::size_t k = i + 1; k < b.parts.size(); k++) {
+            const Box y = body_of(b.parts[k], store);
+            apart &= std::min(x.right, y.right) <= std::max(x.left, y.left) || std::min(x.bottom, y.bottom) <= std::max(x.top, y.top);
+        }
+    }
+    CHECK(apart && inside);
+    Project q;
+    q.pcb = b;
+    q.file = fs::temp_directory_path() / "theseus-arrange-test.theseus";
+    q.has_pcb = true;
+    q.save();
+    Project r;
+    r.load(q.file);
+    fs::remove(q.file);
+    CHECK(r.pcb.parts[0].locked && !r.pcb.parts[1].locked);
+    RouteControl quick;
+    quick.seconds = 5;
+    const Routed all = autoroute(p.schematic, b, store, quick);
+    const Netlist sheet = extract_netlist(p.schematic, store);
+    CHECK(all.failed.empty() && check_rules(b, store, &sheet).empty());
+}
+
+// The router of a whole computer: every connection is laid, it tells how far it got, and a stop keeps the most
+// connections it had.
+void routing(const Library &lib, const fs::path &folder) {
+    SymbolStore store(lib);
+    Project p;
+    p.load(folder / "searle-z80.theseus");
+    const Pcb placed = pcb_from_sheet(p.schematic, store);
+    Pcb whole = placed;
+    int calls = 0;
+    RouteControl watch;
+    watch.seconds = 10; // all is laid in less; the rest of the time only shortens the tracks
+    watch.progress = [&](const RouteProgress &) { calls++; };
+    const Routed all = autoroute(p.schematic, whole, store, watch);
+    CHECK(all.failed.empty() && all.made > 100 && calls > all.made);
+    const Netlist sheet = extract_netlist(p.schematic, store);
+    CHECK(compare(p.schematic, whole, store).missing.empty() && check_rules(whole, store, &sheet).empty());
+
+    std::atomic<bool> stop = true; // before it starts: nothing
+    RouteControl at_once;
+    at_once.stop = &stop;
+    Pcb none = placed;
+    CHECK(autoroute(p.schematic, none, store, at_once).made == 0 && none.tracks.empty());
+
+    stop = false; // after 40 connections
+    RouteControl later;
+    later.stop = &stop;
+    later.progress = [&](const RouteProgress &r) {
+        if (r.laid >= 40)
+            stop = true;
+    };
+    Pcb part = placed;
+    const Routed some = autoroute(p.schematic, part, store, later);
+    CHECK(some.made >= 40 && some.made < all.made && !part.tracks.empty());
+    CHECK(compare(p.schematic, part, store).missing.size() == some.failed.size());
+}
+
+// The board goes to an outside router as a Specctra design, and its routes come back from a session.
+void specctra(const Library &lib, const fs::path &folder) {
+    SymbolStore store(lib);
+    Project p;
+    p.load(folder / "../../tests/pcb/divider.theseus");
+    const Netlist sheet = extract_netlist(p.schematic, store);
+    p.pcb.rules.classes = {{"Power", 60, 25, {"GND"}}};
+    const std::string dsn = dsn_text(p.pcb, store, sheet);
+    CHECK(dsn.find("(net \"MID\"") != std::string::npos && dsn.find("(pins R1-2 R2-1)") != std::string::npos);
+    CHECK(dsn.find("(class \"Power\" \"GND\"") != std::string::npos && dsn.find("(rule (width 600)") != std::string::npos);
+    CHECK(dsn.find("(boundary (path pcb 0") != std::string::npos);
+    // Steps of a tenth of a micrometre, y upwards: (161600, -60000) is 16.16, 6 mm on the sheet.
+    const std::string ses = R"x((session "x" (routes (resolution um 10) (parser)
+        (network_out (net "MID" (wire (path F.Cu 2500 161600 -60000 161600 -85000 180000 -85000))
+                                (via "Via[0-1]_700:350_um" 180000 -85000))))))x";
+    Pcb b = p.pcb;
+    CHECK(read_ses_text(b, ses) == 1);
+    CHECK(b.tracks.size() == 2 && b.vias.size() == 1);
+    CHECK((b.tracks[0].a == Point{1616, 600} && b.tracks[0].b == Point{1616, 850} && b.tracks[1].b == Point{1800, 850}));
+    CHECK(b.tracks[0].width == 25 && b.tracks[0].layer == Front && b.vias[0].at == Point({1800, 850}));
+    bool refused = false;
+    try {
+        read_ses_text(b, "(pcb x)");
+    } catch (const std::exception &) {
+        refused = true;
+    }
+    CHECK(refused);
+}
+
+// A ground plane joins the pads of its net, keeps away from the others, and is cut by a track across it.
+void planes(const Library &lib, const fs::path &folder) {
+    SymbolStore store(lib);
+    Project p;
+    p.load(folder / "../../tests/pcb/divider.theseus");
+    Pcb &b = p.pcb;
+    b.tracks.erase(b.tracks.begin() + 5, b.tracks.end()); // those of GND
+    CHECK(compare(p.schematic, b, store).missing.size() == 1);
+    b.zones.push_back({"GND", Back});
+    Comparison c = compare(p.schematic, b, store);
+    CHECK(c.missing.empty() && c.problems.empty());
+    CHECK(check_rules(b, store).empty());
+    const Netlist sheet = extract_netlist(p.schematic, store);
+    const std::vector<ZoneFill> fills = fill_zones(b, store, sheet);
+    CHECK(fills.size() == 1 && fills[0].strokes.size() > 4 && fills[0].strokes[0].box && fills[0].strokes[0].dark);
+    // The circuit of the board has the plane in it.
+    const Netlist board = extract_netlist(b, store, &sheet);
+    const auto r2 = board.pin_nets.find({"R2", "2"});
+    CHECK(r2 != board.pin_nets.end() && r2->second == "GND");
+    // The copper file clears the plane around other nets.
+    const fs::path out = fs::current_path() / "planes";
+    write_fabrication(b, store, out, "divider", &sheet);
+    std::ifstream f(out / "divider-B_Cu.gbr");
+    const std::string gerber((std::istreambuf_iterator<char>(f)), {});
+    CHECK(gerber.find("%LPC*%") != std::string::npos && gerber.find("G36*") != std::string::npos);
+    // Saved and read again.
+    p.file = out / "divider.theseus";
+    p.save();
+    Project q;
+    q.load(p.file);
+    CHECK(q.pcb.zones.size() == 1 && q.pcb.zones[0].net == "GND" && q.pcb.zones[0].layer == Back);
+    // A track of no net across the whole board cuts the plane in two.
+    b.tracks.push_back({{b.outline.left + 60, 1250}, {b.outline.right - 60, 1250}, 25, Back});
+    c = compare(p.schematic, b, store);
+    CHECK(c.missing.size() == 1);
+    b.tracks.pop_back();
+
+    // A ring of no net leaves a piece of plane inside that nothing of GND touches: dead copper, which goes.
+    auto copper_at = [](const ZoneFill &z, Point at) {
+        bool dark = false;
+        for (const Stroke &s : z.strokes)
+            if (s.box ? s.area.contains(at) : copper::point_line(at, s.a, s.b) <= s.width / 2.0)
+                dark = s.dark;
+        return dark;
+    };
+    CHECK(copper_at(fill_zones(b, store, sheet)[0], {1810, 300}));
+    const Point ring[] = {{1720, 150}, {1900, 150}, {1900, 450}, {1720, 450}, {1720, 150}};
+    for (int i = 0; i < 4; i++)
+        b.tracks.push_back({ring[i], ring[i + 1], 25, Back});
+    const ZoneFill ringed = fill_zones(b, store, sheet)[0];
+    CHECK(!copper_at(ringed, {1810, 300}) && !copper_at(ringed, {1760, 190}) && !copper_at(ringed, {1860, 410}));
+    CHECK(copper_at(ringed, {1810, 600}) && copper_at(ringed, {1680, 300})); // the plane outside stays
+}
+
+// Texts and references on the silkscreen of each side, in the project file and the Gerber files.
+void silkscreen(const Library &lib, const fs::path &folder) {
+    SymbolStore store(lib);
+    Project p;
+    p.load(folder / "../../tests/pcb/divider.theseus");
+    p.pcb.texts = {{"DIVIDER 1.0", {1000, 300}, 150, 0, Front}, {"UNDER", {1000, 1500}, 100, 1, Back}};
+    p.pcb.parts[1].place.mirror = true; // R2 on the back
+    const std::vector<PcbText> all = silk_texts(p.pcb, store);
+    CHECK(all.size() == 6 && all[0].text == "R1" && all[0].layer == Front && all[1].layer == Back && all[2].text == "VCC");
+    CHECK(!strokes_of(all[4]).empty() && box_of(all[4]).right - box_of(all[4]).left > 1000);
+    const fs::path out = fs::current_path() / "silkscreen";
+    write_fabrication(p.pcb, store, out, "divider");
+    auto lines = [&](const char *file) {
+        std::ifstream f(out / file);
+        const std::string g((std::istreambuf_iterator<char>(f)), {});
+        int n = 0;
+        for (std::size_t at = g.find("D01*"); at != std::string::npos; at = g.find("D01*", at + 1))
+            n++;
+        return n;
+    };
+    CHECK(lines("divider-F_Silkscreen.gbr") > 40 && lines("divider-B_Silkscreen.gbr") > 10);
+    p.file = out / "divider.theseus";
+    p.save();
+    Project q;
+    q.load(p.file);
+    CHECK(q.pcb.texts.size() == 2 && q.pcb.texts[1].text == "UNDER" && q.pcb.texts[1].rotation == 1 &&
+          q.pcb.texts[1].layer == Back && q.pcb.texts[0].size == 150);
+}
+
+// A surface mount chip on the back: its pads, paste and place for the machine are on the back.
+void underneath(const Library &lib) {
+    SymbolStore store(lib);
+    Pcb b;
+    b.outline = {0, 0, 3000, 2500};
+    b.parts.push_back(part("U1", "msp430f1122", {1300, 500}));
+    b.parts[0].place.mirror = true;
+    const std::vector<PlacedPad> pads = placed_pads(b, store);
+    CHECK(pads.size() == 20 && std::all_of(pads.begin(), pads.end(), [](const PlacedPad &p) { return p.back && !p.front; }));
+    const fs::path out = fs::current_path() / "underneath";
+    fs::remove_all(out);
+    const std::vector<std::string> files = write_fabrication(b, store, out, "u");
+    CHECK(std::find(files.begin(), files.end(), "u-B_Paste.gbr") != files.end());
+    auto text = [&](const char *file) {
+        std::ifstream f(out / file);
+        return std::string((std::istreambuf_iterator<char>(f)), {});
+    };
+    CHECK(text("u-B_Paste.gbr").find("D03*") != std::string::npos && text("u-F_Paste.gbr").find("D03*") == std::string::npos);
+    CHECK(text("u-F_Cu.gbr").find("D03*") == std::string::npos);
+    const std::string positions = text("u-positions.csv");
+    CHECK(positions.find("\"U1\",\"msp430f1122\",\"SOIC-20W") != std::string::npos && positions.find(",bottom\n") != std::string::npos);
+}
+
+// A module in two packages: pads by name, a pin that one package leaves out, two pins on one pad.
+void packages() {
+    const fs::path dir = fs::current_path() / "packages" / "twopack";
+    fs::create_directories(dir);
+    std::ofstream(dir / "module.json") << R"({"api": 1, "name": "twopack", "behavior": {},
+        "kicad": {"footprint": "Package_DIP:DIP-8_W7.62mm"},
+        "packages": [{"footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm", "numbers": {"NC": null, "E": 5, "A": "3", "C": "1"}}],
+        "pins": [{"name": "A", "number": 1, "type": "in"}, {"name": "B", "number": 2, "type": "in"},
+                 {"name": "C", "number": 3, "type": "in"}, {"name": "GND", "number": 4, "type": "ground"},
+                 {"name": "D", "number": 5, "type": "in"}, {"name": "E", "number": 6, "type": "in"},
+                 {"name": "NC", "number": 7, "type": "nc"}, {"name": "VCC", "number": 8, "type": "power"}]})";
+    fs::create_directories(dir.parent_path() / "plainpack");
+    std::ofstream(dir.parent_path() / "plainpack" / "module.json") << R"({"api": 1, "name": "plainpack", "behavior": {},
+        "kicad": {"footprint": "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal"},
+        "packages": [{"footprint": "Resistor_SMD:R_0805_2012Metric"}],
+        "pins": [{"name": "1", "number": 1, "type": "passive"}, {"name": "2", "number": 2, "type": "passive"}]})";
+    Library lib;
+    lib.scan(dir.parent_path());
+    SymbolStore store(lib);
+    const ModuleInfo &m = lib.info("twopack");
+    CHECK(m.footprints.size() == 2 && m.footprint == "Package_DIP:DIP-8_W7.62mm");
+    CHECK(!is_smd(footprint_of(m)) && is_smd(footprint_of(m, m.footprints[1].footprint)));
+    CHECK(preferred_footprint(m, true) == m.footprints[1].footprint && preferred_footprint(m, false).empty());
+    const ModuleInfo &plain = lib.info("plainpack"); // a second package without a map of pads
+    CHECK(is_smd(footprint_of(plain, plain.footprints[1].footprint)) && !is_smd(footprint_of(plain)));
+    Pcb b;
+    b.parts.push_back(part("U1", "twopack", {1000, 1000}));
+    auto pins = [&] {
+        std::map<std::string, std::string> out; // pad -> pin
+        for (const PlacedPad &p : placed_pads(b, store))
+            out[p.pad->number] = p.pin < 0 ? "-" : m.pins[static_cast<std::size_t>(p.pin)].name;
+        return out;
+    };
+    CHECK(pins() == (std::map<std::string, std::string>{{"1", "A"}, {"2", "B"}, {"3", "C"}, {"4", "GND"}, {"5", "D"},
+                                                        {"6", "E"}, {"7", "NC"}, {"8", "VCC"}}));
+    const Box dip = body_of(b.parts[0], store);
+    prefer_packages(b, store, true);
+    CHECK(b.smd && b.parts[0].footprint == m.footprints[1].footprint);
+    const Netlist joined = extract_netlist(b, store); // D and E share pad 5
+    CHECK(joined.pin_nets.at({"U1", "D"}) == joined.pin_nets.at({"U1", "E"}));
+    const Box soic = body_of(b.parts[0], store); // the middle stays
+    CHECK(std::abs((dip.left + dip.right) - (soic.left + soic.right)) <= 254 &&
+          std::abs((dip.top + dip.bottom) - (soic.top + soic.bottom)) <= 254);
+    CHECK(pins() == (std::map<std::string, std::string>{{"1", "C"}, {"2", "B"}, {"3", "A"}, {"4", "GND"}, {"5", "D"},
+                                                        {"6", "-"}, {"7", "-"}, {"8", "VCC"}}));
+    // Wired on the sheet to B, NC has no pad in SOIC-8.
+    Schematic s;
+    s.parts.push_back(part("U1", "twopack", {1000, 1000}));
+    for (const PlacedPin &p : placed_pins(s, store))
+        if (p.pin->name == "NC" || p.pin->name == "B")
+            s.labels.push_back({"X", p.at});
+    auto told = [&] {
+        for (const Problem &p : compare(s, b, store).problems)
+            if (p.text.find("pin NC is connected") != std::string::npos)
+                return true;
+        return false;
+    };
+    CHECK(told());
+    prefer_packages(b, store, false);
+    CHECK(!b.smd && b.parts[0].footprint.empty() && !told());
+}
+
+// The shapes of surface mount packages and two-row headers, as KiCad numbers their pads.
+void shapes() {
+    static std::deque<ModuleInfo> keep; // footprints are kept by the address of their module
+    auto make = [&](const std::string &footprint, int pins) -> const Footprint & {
+        ModuleInfo &m = keep.emplace_back();
+        m.name = "shape" + std::to_string(keep.size());
+        m.footprint = footprint;
+        m.footprints.push_back({footprint, {}});
+        for (int i = 1; i <= pins; i++)
+            m.pins.push_back({"P" + std::to_string(i), std::to_string(i), "passive"});
+        return footprint_of(m);
+    };
+    auto pad = [](const Footprint &f, const std::string &n) {
+        return *std::find_if(f.pads.begin(), f.pads.end(), [&](const Pad &p) { return p.number == n; });
+    };
+    std::ofstream dump(fs::current_path() / "shapes.txt");
+    for (const auto &[name, pins, count, smd] :
+         {std::tuple<std::string, int, int, bool>{"Package_SO:TSSOP-20_4.4x6.5mm_P0.65mm", 20, 20, true},
+          {"Package_SO:SSOP-28_5.3x10.2mm_P0.65mm", 28, 28, true},
+          {"Package_SO:SOIC-14_3.9x8.7mm_P1.27mm", 14, 14, true},
+          {"Package_QFP:TQFP-32_7x7mm_P0.8mm", 32, 32, true},
+          {"Package_QFP:LQFP-44_10x10mm_P0.8mm", 44, 44, true},
+          {"Connector_IDC:IDC-Header_2x20_P2.54mm_Vertical", 40, 40, false},
+          {"Connector_PinHeader_2.54mm:PinHeader_2x05_P2.54mm_Vertical", 10, 10, false},
+          {"Resistor_SMD:R_0805_2012Metric", 2, 2, true}, {"Capacitor_SMD:C_0603_1608Metric", 2, 2, true},
+          {"LED_SMD:LED_1206_3216Metric", 2, 2, true}, {"Diode_SMD:D_SOD-123", 2, 2, true},
+          {"Diode_SMD:D_SMA", 2, 2, true}, {"Package_TO_SOT_SMD:SOT-23", 3, 3, true},
+          {"Package_TO_SOT_SMD:SOT-223-3_TabPin2", 3, 4, true}}) {
+        const Footprint &f = make(name, pins);
+        CHECK(!f.guessed && static_cast<int>(f.pads.size()) == count && is_smd(f) == smd);
+        dump << name;
+        for (const Pad &p : f.pads)
+            dump << ' ' << p.number << ' ' << p.at.x << ' ' << p.at.y << ' ' << p.width << ' ' << p.height;
+        dump << '\n';
+    }
+    const Footprint &tssop = make("Package_SO:TSSOP-20_4.4x6.5mm_P0.65mm", 20);
+    CHECK(pad(tssop, "2").at.y - pad(tssop, "1").at.y == 65 && pad(tssop, "11").at.y == pad(tssop, "10").at.y);
+    const Footprint &qfp = make("Package_QFP:TQFP-32_7x7mm_P0.8mm", 32);
+    CHECK(pad(qfp, "1").at.x < 0 && pad(qfp, "1").at.y < 0 && pad(qfp, "9").at.y > 0 && pad(qfp, "17").at.x > 0 &&
+          pad(qfp, "25").at.y < 0 && pad(qfp, "2").at.y - pad(qfp, "1").at.y == 80);
+    const Footprint &idc = make("Connector_IDC:IDC-Header_2x20_P2.54mm_Vertical", 40);
+    CHECK(pad(idc, "2").at == (Point{254, 0}) && pad(idc, "3").at == (Point{0, 254}) && pad(idc, "40").at == (Point{254, 4826}));
+}
+
+// The board for KiCad: every part, track, via, text and plane, with the nets of the schematic.
+void kicad(const Library &lib, const fs::path &folder) {
+    SymbolStore store(lib);
+    Project p;
+    p.load(folder / "../../tests/pcb/divider.theseus");
+    p.pcb.texts = {{"SAY \"HI\"", {1000, 300}, 150, 1, Back}};
+    p.pcb.zones = {{"GND", Back}};
+    const Netlist sheet = extract_netlist(p.schematic, store);
+    const fs::path file = fs::current_path() / "divider.kicad_pcb";
+    write_kicad_pcb(p.pcb, store, &sheet, file);
+    std::ifstream f(file);
+    const std::string k((std::istreambuf_iterator<char>(f)), {});
+    auto count = [&](const std::string &what) {
+        int n = 0;
+        for (std::size_t at = k.find(what); at != std::string::npos; at = k.find(what, at + 1))
+            n++;
+        return n;
+    };
+    int depth = 0, lowest = 0;
+    bool quoted = false, escaped = false;
+    for (const char c : k) {
+        if (quoted) {
+            quoted = escaped || c != '"';
+            escaped = !escaped && c == '\\';
+        } else {
+            quoted = c == '"';
+            depth += c == '(' ? 1 : c == ')' ? -1 : 0;
+            lowest = std::min(lowest, depth);
+        }
+    }
+    CHECK(depth == 0 && lowest == 0 && k.starts_with("(kicad_pcb (version 20221018)"));
+    CHECK(count("(footprint ") == 4 && count("(pad ") == 6 && count("(segment ") == 7 && count("(via ") == 1);
+    CHECK(count("(net_name \"GND\")") == 1 && count("\"MID\")") >= 3 && count("(gr_rect ") == 1);
+    CHECK(count("(gr_text \"SAY \\\"HI\\\"\" (at 10 3 90) (layer \"B.SilkS\")") == 1);
+    CHECK(count("(fp_text value \"10k\"") == 2 && count("\"Resistor_THT:") == 2);
+}
+
+int main(int argc, char **argv) {
+    if (argc != 3)
+        return 2;
+    Library lib;
+    lib.scan(argv[1]);
+    placement();
+    symbols(lib);
+    wires(lib);
+    files(lib);
+    searle(lib, argv[2]);
+    boards(lib);
+    planes(lib, argv[2]);
+    track_editing(lib, argv[2]);
+    specctra(lib, argv[2]);
+    tightening(lib, argv[2]);
+    arranging(lib, argv[2]);
+    hand_routing(lib, argv[2]);
+    routing(lib, argv[2]);
+    silkscreen(lib, argv[2]);
+    underneath(lib);
+    packages();
+    shapes();
+    kicad(lib, argv[2]);
+    std::printf("%s\n", failures ? "FAILED" : "design ok");
+    return failures != 0;
+}

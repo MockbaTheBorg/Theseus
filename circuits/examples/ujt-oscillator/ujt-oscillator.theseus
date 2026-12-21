@@ -1,0 +1,55 @@
+{
+  "theseus": 1,
+  "design": "schematic",
+  "name": "Unijunction transistor oscillator",
+  "corner": "typ",
+  "strict": false,
+  "parts": [
+    {"at":[1270,0],"module":"vcc","params":{"net":"+12V"},"ref":"#PWR"},
+    {"at":[1270,762],"module":"potentiometer","params":{"ohms":"50k","position":"20"},"ref":"RV1"},
+    {"at":[1270,1905],"module":"resistor","params":{"ohms":"4k7"},"ref":"R1"},
+    {"at":[1270,3429],"module":"capacitor","params":{"farads":"100n"},"ref":"C1"},
+    {"at":[1270,3810],"module":"gnd","ref":"#PWR"},
+    {"at":[4064,2540],"module":"2n2646","ref":"Q1"},
+    {"at":[4318,1016],"module":"resistor","params":{"ohms":"330"},"ref":"R2"},
+    {"at":[4318,3810],"module":"resistor","params":{"ohms":"47"},"ref":"R3"},
+    {"at":[4318,4191],"module":"gnd","ref":"#PWR"},
+    {"at":[7874,2286],"module":"oscilloscope","params":{"time_div":"500u"},"ref":"SCOPE1"},
+    {"at":[6858,3302],"module":"gnd","ref":"#PWR"}
+  ],
+  "wires": [
+    [1270,0,1270,381],
+    [1270,254,4318,254],
+    [4318,254,4318,635],
+    [1651,762,2032,762],
+    [2032,762,2032,1270],
+    [2032,1270,1270,1270],
+    [1270,1143,1270,1524],
+    [1270,2286,1270,3048],
+    [1270,2540,3556,2540],
+    [4318,1397,4318,2032],
+    [4318,3048,4318,3429],
+    [3048,2540,3048,4826],
+    [3048,4826,5842,4826],
+    [5842,4826,5842,1778],
+    [5842,1778,7112,1778],
+    [4318,3175,6350,3175],
+    [6350,3175,6350,2032],
+    [6350,2032,7112,2032],
+    [7112,2794,6858,2794],
+    [6858,2794,6858,3302]
+  ],
+  "labels": [
+    {"at":[1778,2540],"text":"EMITTER"},
+    {"at":[5080,3175],"text":"B1"}
+  ],
+  "notes": [
+    {"at":[0,-1524],"size":254,"text":"Unijunction transistor oscillator"},
+    {"at":[0,-1016],"size":127,"text":"C1 charges through RV1 and R1 until the emitter fires, which gives a short pulse at base 1."},
+    {"at":[0,-635],"size":127,"text":"The mouse wheel over RV1 changes the frequency."}
+  ],
+  "no_connects": [
+    [7112,2286],
+    [7112,2540]
+  ]
+}

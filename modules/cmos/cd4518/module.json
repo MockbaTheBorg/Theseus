@@ -1,0 +1,29 @@
+{
+  "api": 1,
+  "name": "cd4518",
+  "title": "Two synchronous BCD up counters. Delays are those at 5 V",
+  "drawer": "CMOS 4000",
+  "prefix": "U",
+  "kicad": {"symbol": "4xxx:4518", "footprint": "Package_DIP:DIP-16_W7.62mm", "names": "ours"},
+  "packages": [{"footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"}],
+  "logic": "cd4000",
+  "behavior": {"native": "module.so"},
+  "pins": [
+    {"name": "1CLK", "number": 1, "type": "in"},
+    {"name": "1EN", "number": 2, "type": "in"},
+    {"name": "1RESET", "number": 7, "type": "in"},
+    {"name": "1Q1", "number": 3, "type": "out"},
+    {"name": "1Q2", "number": 4, "type": "out"},
+    {"name": "1Q3", "number": 5, "type": "out"},
+    {"name": "1Q4", "number": 6, "type": "out"},
+    {"name": "2CLK", "number": 9, "type": "in"},
+    {"name": "2EN", "number": 10, "type": "in"},
+    {"name": "2RESET", "number": 15, "type": "in"},
+    {"name": "2Q1", "number": 11, "type": "out"},
+    {"name": "2Q2", "number": 12, "type": "out"},
+    {"name": "2Q3", "number": 13, "type": "out"},
+    {"name": "2Q4", "number": 14, "type": "out"},
+    {"name": "VDD", "number": 16, "type": "power", "volts": [3, 18], "amperes": 1e-05},
+    {"name": "VSS", "number": 8, "type": "ground"}
+  ]
+}

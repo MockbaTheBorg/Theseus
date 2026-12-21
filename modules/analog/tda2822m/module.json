@@ -1,0 +1,38 @@
+{
+  "api": 1,
+  "name": "tda2822m",
+  "title": "Two low-voltage audio power amplifiers, stereo or bridge",
+  "drawer": "Amplifiers",
+  "prefix": "U",
+  "symbol": {"use": "opamp", "power_use": "opamp-power", "units": [["7", "8", "1"], ["6", "5", "3"]], "power": ["2", "4"]},
+  "kicad": {"symbol": "Amplifier_Operational:LM2904", "footprint": "Package_DIP:DIP-8_W7.62mm"},
+  "behavior": {
+    "models": {"amplifier": {"gain": 100000.0, "bandwidth": 5000000.0, "slew": 3000000.0, "low_swing": 0.25, "high_swing": 0.35, "ohms": 1, "max_amperes": 1.0, "offset": 0.0, "bias": 0, "input_ohms": 10000000.0, "supply": 0.003, "low_input": 0, "high_input": 0.5}},
+    "analog": [
+      {"type": "resistor", "pins": ["VS", "b1"], "ohms": 20000.0},
+      {"type": "resistor", "pins": ["b1", "GND"], "ohms": 20000.0},
+      {"type": "capacitor", "pins": ["IN1+", "b1"], "farads": 1e-06},
+      {"type": "resistor", "pins": ["IN1+", "GND"], "ohms": 100000.0},
+      {"type": "opamp", "pins": ["b1", "n1", "OUT1", "VS", "GND"], "model": "amplifier"},
+      {"type": "resistor", "pins": ["OUT1", "n1"], "ohms": 8800},
+      {"type": "resistor", "pins": ["n1", "IN1-"], "ohms": 100},
+      {"type": "resistor", "pins": ["VS", "b2"], "ohms": 20000.0},
+      {"type": "resistor", "pins": ["b2", "GND"], "ohms": 20000.0},
+      {"type": "capacitor", "pins": ["IN2+", "b2"], "farads": 1e-06},
+      {"type": "resistor", "pins": ["IN2+", "GND"], "ohms": 100000.0},
+      {"type": "opamp", "pins": ["b2", "n2", "OUT2", "VS", "GND"], "model": "amplifier"},
+      {"type": "resistor", "pins": ["OUT2", "n2"], "ohms": 8800},
+      {"type": "resistor", "pins": ["n2", "IN2-"], "ohms": 100}
+    ]
+  },
+  "pins": [
+    {"name": "OUT1", "number": 1, "type": "passive"},
+    {"name": "VS", "number": 2, "type": "power", "volts": [1.8, 15]},
+    {"name": "OUT2", "number": 3, "type": "passive"},
+    {"name": "GND", "number": 4, "type": "ground"},
+    {"name": "IN2-", "number": 5, "type": "passive"},
+    {"name": "IN2+", "number": 6, "type": "passive"},
+    {"name": "IN1+", "number": 7, "type": "passive"},
+    {"name": "IN1-", "number": 8, "type": "passive"}
+  ]
+}

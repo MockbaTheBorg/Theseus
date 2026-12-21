@@ -1,0 +1,20 @@
+{
+  "api": 1,
+  "name": "2n3906",
+  "title": "PNP transistor, 40 V, 200 mA",
+  "drawer": "Transistors",
+  "prefix": "Q",
+  "symbol": {"use": "pnp", "units": [["2", "3", "1"]], "power": []},
+  "kicad": {"symbol": "Transistor_BJT:2N3906", "footprint": "Package_TO_SOT_THT:TO-92_Inline"},
+  "packages": [{"footprint": "Package_TO_SOT_SMD:SOT-23", "numbers": {"B": 1, "E": 2, "C": 3}}],
+  "behavior": {
+    "analog": [
+      {"type": "pnp", "pins": ["C", "B", "E"], "is": 1.41e-15, "bf": 181, "br": 5, "vaf": 18.7, "ikf": 0.08, "cje": 8e-12, "cjc": 9.7e-12, "tf": 1.8e-10, "tr": 3.3e-08, "breakdown": 5, "max_amperes": 0.2, "watts": 0.625}
+    ]
+  },
+  "pins": [
+    {"name": "B", "number": 2, "type": "passive"},
+    {"name": "C", "number": 3, "type": "passive"},
+    {"name": "E", "number": 1, "type": "passive"}
+  ]
+}

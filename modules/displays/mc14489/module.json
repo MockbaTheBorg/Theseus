@@ -1,0 +1,51 @@
+{
+  "api": 1,
+  "name": "mc14489",
+  "title": "Driver for five LED digits or 25 LEDs, with a serial input",
+  "drawer": "Interface",
+  "prefix": "U",
+  "kicad": {"footprint": "Package_DIP:DIP-20_W7.62mm"},
+  "logic": {"family": "hc", "hysteresis_of_supply": 0.08},
+  "behavior": {
+    "native": "module.so",
+    "internal": ["HA", "HB", "HC", "HD", "HE", "HF", "HG", "HH", "MA", "MB", "MC", "MD", "ME", "MF", "MG", "MH", "S1", "S2", "S3", "S4", "S5"],
+    "analog": [
+      {"type": "mirror", "pins": ["RX", "VSS"], "volts": 3.4, "ohms": 250, "outputs": [{"pins": ["VDD", "a"], "ratio": 5, "needs": 0.6, "control": "HA"}, {"pins": ["VDD", "a"], "ratio": 5, "needs": 0.6, "control": "MA"}, {"pins": ["VDD", "b"], "ratio": 5, "needs": 0.6, "control": "HB"}, {"pins": ["VDD", "b"], "ratio": 5, "needs": 0.6, "control": "MB"}, {"pins": ["VDD", "c"], "ratio": 5, "needs": 0.6, "control": "HC"}, {"pins": ["VDD", "c"], "ratio": 5, "needs": 0.6, "control": "MC"}, {"pins": ["VDD", "d"], "ratio": 5, "needs": 0.6, "control": "HD"}, {"pins": ["VDD", "d"], "ratio": 5, "needs": 0.6, "control": "MD"}, {"pins": ["VDD", "e"], "ratio": 5, "needs": 0.6, "control": "HE"}, {"pins": ["VDD", "e"], "ratio": 5, "needs": 0.6, "control": "ME"}, {"pins": ["VDD", "f"], "ratio": 5, "needs": 0.6, "control": "HF"}, {"pins": ["VDD", "f"], "ratio": 5, "needs": 0.6, "control": "MF"}, {"pins": ["VDD", "g"], "ratio": 5, "needs": 0.6, "control": "HG"}, {"pins": ["VDD", "g"], "ratio": 5, "needs": 0.6, "control": "MG"}, {"pins": ["VDD", "h"], "ratio": 5, "needs": 0.6, "control": "HH"}, {"pins": ["VDD", "h"], "ratio": 5, "needs": 0.6, "control": "MH"}]},
+      {"type": "resistor", "pins": ["a", "VSS"], "ohms": 20000},
+      {"type": "resistor", "pins": ["b", "VSS"], "ohms": 20000},
+      {"type": "resistor", "pins": ["c", "VSS"], "ohms": 20000},
+      {"type": "resistor", "pins": ["d", "VSS"], "ohms": 20000},
+      {"type": "resistor", "pins": ["e", "VSS"], "ohms": 20000},
+      {"type": "resistor", "pins": ["f", "VSS"], "ohms": 20000},
+      {"type": "resistor", "pins": ["g", "VSS"], "ohms": 20000},
+      {"type": "resistor", "pins": ["h", "VSS"], "ohms": 20000},
+      {"type": "switch", "pins": ["BANK1", "VSS"], "ohms": 5, "off_ohms": 100000000000.0, "control": "S1", "max_amperes": 0.32},
+      {"type": "switch", "pins": ["BANK2", "VSS"], "ohms": 5, "off_ohms": 100000000000.0, "control": "S2", "max_amperes": 0.32},
+      {"type": "switch", "pins": ["BANK3", "VSS"], "ohms": 5, "off_ohms": 100000000000.0, "control": "S3", "max_amperes": 0.32},
+      {"type": "switch", "pins": ["BANK4", "VSS"], "ohms": 5, "off_ohms": 100000000000.0, "control": "S4", "max_amperes": 0.32},
+      {"type": "switch", "pins": ["BANK5", "VSS"], "ohms": 5, "off_ohms": 100000000000.0, "control": "S5", "max_amperes": 0.32}
+    ]
+  },
+  "pins": [
+    {"name": "DIN", "number": 12, "type": "in"},
+    {"name": "CLK", "number": 11, "type": "in"},
+    {"name": "EN", "number": 10, "type": "in"},
+    {"name": "DOUT", "number": 18, "type": "out", "logic": {"max_low": 0.0013, "max_high": 0.0008}},
+    {"name": "a", "number": 7, "type": "passive"},
+    {"name": "b", "number": 6, "type": "passive"},
+    {"name": "c", "number": 5, "type": "passive"},
+    {"name": "d", "number": 4, "type": "passive"},
+    {"name": "e", "number": 2, "type": "passive"},
+    {"name": "f", "number": 1, "type": "passive"},
+    {"name": "g", "number": 20, "type": "passive"},
+    {"name": "h", "number": 19, "type": "passive"},
+    {"name": "BANK1", "number": 9, "type": "passive"},
+    {"name": "BANK2", "number": 13, "type": "passive"},
+    {"name": "BANK3", "number": 15, "type": "passive"},
+    {"name": "BANK4", "number": 16, "type": "passive"},
+    {"name": "BANK5", "number": 17, "type": "passive"},
+    {"name": "RX", "number": 8, "type": "passive"},
+    {"name": "VDD", "number": 3, "type": "power", "volts": [4.5, 5.5], "amperes": 0.001},
+    {"name": "VSS", "number": 14, "type": "ground"}
+  ]
+}

@@ -1,0 +1,134 @@
+(kicad_symbol_lib
+	(version 20241209)
+	(generator "theseus_import_symbols")
+	(symbol "4538"
+		(property "Reference" "U" (at 0 11.43 0) (effects (font (size 1.27 1.27))))
+		(property "Value" "4538" (at 0 -11.43 0) (effects (font (size 1.27 1.27))))
+		(symbol "4538_1_0"
+			(pin input clock
+				(at -12.7 2.54 0)
+				(length 5.08)
+				(name "1+TR" (effects (font (size 1.27 1.27))))
+				(number "4" (effects (font (size 1.27 1.27))))
+			)
+			(pin input inverted_clock
+				(at -12.7 -2.54 0)
+				(length 5.08)
+				(name "1-TR" (effects (font (size 1.27 1.27))))
+				(number "5" (effects (font (size 1.27 1.27))))
+			)
+			(pin input inverted
+				(at -12.7 -7.62 0)
+				(length 5.08)
+				(name "1RESET" (effects (font (size 1.27 1.27))))
+				(number "3" (effects (font (size 1.27 1.27))))
+			)
+			(pin input line
+				(at -5.08 15.24 270)
+				(length 5.08)
+				(name "1CX" (effects (font (size 1.27 1.27))))
+				(number "1" (effects (font (size 1.27 1.27))))
+			)
+			(pin input line
+				(at 5.08 15.24 270)
+				(length 5.08)
+				(name "1RXCX" (effects (font (size 1.27 1.27))))
+				(number "2" (effects (font (size 1.27 1.27))))
+			)
+			(pin output line
+				(at 12.7 2.54 180)
+				(length 5.08)
+				(name "1Q" (effects (font (size 1.27 1.27))))
+				(number "6" (effects (font (size 1.27 1.27))))
+			)
+			(pin output line
+				(at 12.7 -2.54 180)
+				(length 5.08)
+				(name "1QN" (effects (font (size 1.27 1.27))))
+				(number "7" (effects (font (size 1.27 1.27))))
+			)
+		)
+		(symbol "4538_1_1"
+			(rectangle
+				(start -7.62 10.16)
+				(end 7.62 -10.16)
+				(stroke (width 0.254) (type default))
+				(fill (type background))
+			)
+		)
+		(symbol "4538_2_0"
+			(pin input clock
+				(at -12.7 2.54 0)
+				(length 5.08)
+				(name "2+TR" (effects (font (size 1.27 1.27))))
+				(number "12" (effects (font (size 1.27 1.27))))
+			)
+			(pin input inverted_clock
+				(at -12.7 -2.54 0)
+				(length 5.08)
+				(name "2-TR" (effects (font (size 1.27 1.27))))
+				(number "11" (effects (font (size 1.27 1.27))))
+			)
+			(pin input inverted
+				(at -12.7 -7.62 0)
+				(length 5.08)
+				(name "2RESET" (effects (font (size 1.27 1.27))))
+				(number "13" (effects (font (size 1.27 1.27))))
+			)
+			(pin input line
+				(at -5.08 15.24 270)
+				(length 5.08)
+				(name "2CX" (effects (font (size 1.27 1.27))))
+				(number "15" (effects (font (size 1.27 1.27))))
+			)
+			(pin input line
+				(at 5.08 15.24 270)
+				(length 5.08)
+				(name "2RXCX" (effects (font (size 1.27 1.27))))
+				(number "14" (effects (font (size 1.27 1.27))))
+			)
+			(pin output line
+				(at 12.7 2.54 180)
+				(length 5.08)
+				(name "2Q" (effects (font (size 1.27 1.27))))
+				(number "10" (effects (font (size 1.27 1.27))))
+			)
+			(pin output line
+				(at 12.7 -2.54 180)
+				(length 5.08)
+				(name "2QN" (effects (font (size 1.27 1.27))))
+				(number "9" (effects (font (size 1.27 1.27))))
+			)
+		)
+		(symbol "4538_2_1"
+			(rectangle
+				(start -7.62 10.16)
+				(end 7.62 -10.16)
+				(stroke (width 0.254) (type default))
+				(fill (type background))
+			)
+		)
+		(symbol "4538_3_0"
+			(pin power_in line
+				(at 0 15.24 270)
+				(length 5.08)
+				(name "VDD" (effects (font (size 1.27 1.27))))
+				(number "16" (effects (font (size 1.27 1.27))))
+			)
+			(pin power_in line
+				(at 0 -15.24 90)
+				(length 5.08)
+				(name "VSS" (effects (font (size 1.27 1.27))))
+				(number "8" (effects (font (size 1.27 1.27))))
+			)
+		)
+		(symbol "4538_3_1"
+			(rectangle
+				(start -7.62 10.16)
+				(end 7.62 -10.16)
+				(stroke (width 0.254) (type default))
+				(fill (type background))
+			)
+		)
+	)
+)

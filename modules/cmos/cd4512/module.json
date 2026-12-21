@@ -1,0 +1,29 @@
+{
+  "api": 1,
+  "name": "cd4512",
+  "title": "8-channel data selector with inhibit and a three-state output. Delays are those at 5 V",
+  "drawer": "CMOS 4000",
+  "prefix": "U",
+  "kicad": {"footprint": "Package_DIP:DIP-16_W7.62mm"},
+  "packages": [{"footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"}],
+  "logic": "cd4000",
+  "behavior": {"native": "module.so"},
+  "pins": [
+    {"name": "D0", "number": 1, "type": "in"},
+    {"name": "D1", "number": 2, "type": "in"},
+    {"name": "D2", "number": 3, "type": "in"},
+    {"name": "D3", "number": 4, "type": "in"},
+    {"name": "D4", "number": 5, "type": "in"},
+    {"name": "D5", "number": 6, "type": "in"},
+    {"name": "D6", "number": 7, "type": "in"},
+    {"name": "D7", "number": 9, "type": "in"},
+    {"name": "A", "number": 11, "type": "in"},
+    {"name": "B", "number": 12, "type": "in"},
+    {"name": "C", "number": 13, "type": "in"},
+    {"name": "INH", "number": 10, "type": "in"},
+    {"name": "DIS", "number": 15, "type": "in"},
+    {"name": "Z", "number": 14, "type": "tristate"},
+    {"name": "VDD", "number": 16, "type": "power", "volts": [3, 18], "amperes": 1e-05},
+    {"name": "VSS", "number": 8, "type": "ground"}
+  ]
+}

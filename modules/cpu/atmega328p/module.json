@@ -1,0 +1,213 @@
+{
+  "api": 1,
+  "name": "atmega328p",
+  "title": "8-bit AVR microcontroller with 32K of flash, 2K of RAM and 1K of EEPROM, in 28 pins",
+  "drawer": "CPUs",
+  "prefix": "U",
+  "kicad": {
+    "symbol": "MCU_Microchip_ATmega:ATmega328P-P",
+    "names": "ours",
+    "footprint": "Package_DIP:DIP-28_W7.62mm"
+  },
+  "logic": {
+    "family": "cmos",
+    "threshold": 0,
+    "threshold_of_supply": 0.45,
+    "low_max": 0,
+    "low_max_of_supply": 0.3,
+    "high_min": 0,
+    "high_min_of_supply": 0.6,
+    "hysteresis_of_supply": 0.08,
+    "low_ohms": 25,
+    "high_ohms": 30,
+    "max_low": 0.04,
+    "max_high": 0.04
+  },
+  "behavior": {
+    "native": "module.so",
+    "writes_back": "eeprom",
+    "oscillators": [
+      {
+        "in": "PB6",
+        "out": "PB7",
+        "biased": true
+      }
+    ]
+  },
+  "params": {
+    "image": {
+      "default": "",
+      "file": true,
+      "help": "Intel HEX from avr-objcopy: flash, the EEPROM at 810000h and the fuses at 820000h"
+    },
+    "eeprom": {
+      "default": "",
+      "file": true,
+      "help": "Contents of the EEPROM, kept when the simulation stops; empty: those of the HEX file"
+    },
+    "lfuse": {
+      "default": "",
+      "help": "Low fuse byte in hex, as avrdude takes it; empty: from the HEX file, else 62 as delivered"
+    },
+    "hfuse": {
+      "default": "",
+      "help": "High fuse byte in hex; empty: from the HEX file, else D9"
+    },
+    "efuse": {
+      "default": "",
+      "help": "Extended fuse byte in hex; empty: from the HEX file, else FF"
+    }
+  },
+  "pins": [
+    {
+      "name": "PB0",
+      "number": 14,
+      "type": "bidir"
+    },
+    {
+      "name": "PB1",
+      "number": 15,
+      "type": "bidir"
+    },
+    {
+      "name": "PB2",
+      "number": 16,
+      "type": "bidir"
+    },
+    {
+      "name": "PB3",
+      "number": 17,
+      "type": "bidir"
+    },
+    {
+      "name": "PB4",
+      "number": 18,
+      "type": "bidir"
+    },
+    {
+      "name": "PB5",
+      "number": 19,
+      "type": "bidir"
+    },
+    {
+      "name": "PB6",
+      "number": 9,
+      "type": "bidir"
+    },
+    {
+      "name": "PB7",
+      "number": 10,
+      "type": "bidir"
+    },
+    {
+      "name": "PC0",
+      "number": 23,
+      "type": "bidir"
+    },
+    {
+      "name": "PC1",
+      "number": 24,
+      "type": "bidir"
+    },
+    {
+      "name": "PC2",
+      "number": 25,
+      "type": "bidir"
+    },
+    {
+      "name": "PC3",
+      "number": 26,
+      "type": "bidir"
+    },
+    {
+      "name": "PC4",
+      "number": 27,
+      "type": "bidir"
+    },
+    {
+      "name": "PC5",
+      "number": 28,
+      "type": "bidir"
+    },
+    {
+      "name": "RESET",
+      "number": 1,
+      "type": "in"
+    },
+    {
+      "name": "PD0",
+      "number": 2,
+      "type": "bidir"
+    },
+    {
+      "name": "PD1",
+      "number": 3,
+      "type": "bidir"
+    },
+    {
+      "name": "PD2",
+      "number": 4,
+      "type": "bidir"
+    },
+    {
+      "name": "PD3",
+      "number": 5,
+      "type": "bidir"
+    },
+    {
+      "name": "PD4",
+      "number": 6,
+      "type": "bidir"
+    },
+    {
+      "name": "PD5",
+      "number": 11,
+      "type": "bidir"
+    },
+    {
+      "name": "PD6",
+      "number": 12,
+      "type": "bidir"
+    },
+    {
+      "name": "PD7",
+      "number": 13,
+      "type": "bidir"
+    },
+    {
+      "name": "AVCC",
+      "number": 20,
+      "type": "power",
+      "volts": [
+        1.8,
+        5.5
+      ],
+      "amperes": 0.01
+    },
+    {
+      "name": "AREF",
+      "number": 21,
+      "type": "passive"
+    },
+    {
+      "name": "VCC",
+      "number": 7,
+      "type": "power",
+      "volts": [
+        1.8,
+        5.5
+      ],
+      "amperes": 0.01
+    },
+    {
+      "name": "GND",
+      "number": 8,
+      "type": "ground"
+    },
+    {
+      "name": "GND2",
+      "number": 22,
+      "type": "ground"
+    }
+  ]
+}

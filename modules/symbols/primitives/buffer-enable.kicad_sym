@@ -1,0 +1,34 @@
+(kicad_symbol_lib
+	(version 20241209)
+	(generator "theseus_import_symbols")
+	(symbol "buffer-enable"
+		(pin_names (offset 1.016))
+		(property "Reference" "U" (at 0 5.08 0) (effects (font (size 1.27 1.27))))
+		(property "Value" "buffer-enable" (at 0 -5.08 0) (effects (font (size 1.27 1.27))))
+		(symbol "buffer-enable_1_0"
+			(polyline
+				(pts (xy -3.81 3.81) (xy -3.81 -3.81) (xy 3.81 0) (xy -3.81 3.81))
+				(stroke (width 0.254) (type default))
+				(fill (type background))
+			)
+			(pin input line
+				(at -7.62 0 0)
+				(length 3.81)
+				(name "~" (effects (font (size 1.27 1.27))))
+				(number "1" (effects (font (size 1.27 1.27))))
+			)
+			(pin input inverted
+				(at 0 -6.35 90)
+				(length 4.445)
+				(name "~" (effects (font (size 1.27 1.27))))
+				(number "2" (effects (font (size 1.27 1.27))))
+			)
+			(pin tri_state line
+				(at 7.62 0 180)
+				(length 3.81)
+				(name "~" (effects (font (size 1.27 1.27))))
+				(number "3" (effects (font (size 1.27 1.27))))
+			)
+		)
+	)
+)

@@ -1,0 +1,39 @@
+{
+  "api": 1,
+  "name": "cd4515",
+  "title": "4-bit latch and 4-to-16 line decoder, low when selected",
+  "drawer": "CMOS 4000",
+  "prefix": "U",
+  "kicad": {"footprint": "Package_DIP:DIP-24_W15.24mm"},
+  "packages": [{"footprint": "Package_SO:SOIC-24W_7.5x15.4mm_P1.27mm"}],
+  "logic": "cd4000",
+  "behavior": {
+    "native": "module.so"
+  },
+  "pins": [
+    {"name": "D1", "number": 2, "type": "in"},
+    {"name": "D2", "number": 3, "type": "in"},
+    {"name": "D3", "number": 21, "type": "in"},
+    {"name": "D4", "number": 22, "type": "in"},
+    {"name": "STROBE", "number": 1, "type": "in"},
+    {"name": "INHIBIT", "number": 23, "type": "in"},
+    {"name": "S0", "number": 11, "type": "out"},
+    {"name": "S1", "number": 9, "type": "out"},
+    {"name": "S2", "number": 10, "type": "out"},
+    {"name": "S3", "number": 8, "type": "out"},
+    {"name": "S4", "number": 7, "type": "out"},
+    {"name": "S5", "number": 6, "type": "out"},
+    {"name": "S6", "number": 5, "type": "out"},
+    {"name": "S7", "number": 4, "type": "out"},
+    {"name": "S8", "number": 18, "type": "out"},
+    {"name": "S9", "number": 17, "type": "out"},
+    {"name": "S10", "number": 20, "type": "out"},
+    {"name": "S11", "number": 19, "type": "out"},
+    {"name": "S12", "number": 14, "type": "out"},
+    {"name": "S13", "number": 13, "type": "out"},
+    {"name": "S14", "number": 16, "type": "out"},
+    {"name": "S15", "number": 15, "type": "out"},
+    {"name": "VDD", "number": 24, "type": "power", "volts": [3, 18], "amperes": 1e-05},
+    {"name": "VSS", "number": 12, "type": "ground"}
+  ]
+}

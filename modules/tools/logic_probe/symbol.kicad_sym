@@ -1,0 +1,17 @@
+(kicad_symbol_lib
+	(version 20241209)
+	(generator "theseus_symbols")
+	(symbol "LogicProbe"
+		(pin_numbers (hide yes))
+		(pin_names (offset 0) (hide yes))
+		(property "Reference" "PROBE" (at 0 0 0) (effects (font (size 1.27 1.27))))
+		(property "Value" "LogicProbe" (at 0 0 0) (effects (font (size 1.27 1.27))))
+		(symbol "LogicProbe_0_1"
+			(polyline (pts (xy 0 0) (xy 1.27 2.54)) (stroke (width 0.254) (type default)) (fill (type none)))
+			(rectangle (start 1.27 1.27) (end 11.43 3.81) (stroke (width 0.254) (type default)) (fill (type background)))
+		)
+		(symbol "LogicProbe_1_1"
+			(pin passive line (at 0 0 90) (length 0) (name "TIP" (effects (font (size 1.27 1.27)))) (number "1" (effects (font (size 1.27 1.27)))))
+		)
+	)
+)

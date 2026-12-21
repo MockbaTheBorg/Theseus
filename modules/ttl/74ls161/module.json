@@ -1,0 +1,29 @@
+{
+  "api": 1,
+  "name": "74ls161",
+  "title": "Synchronous 4-bit binary counter with direct clear",
+  "drawer": "TTL 74xx",
+  "prefix": "U",
+  "kicad": {"symbol": "74xx:74LS161", "footprint": "Package_DIP:DIP-16_W7.62mm", "names": "ours"},
+  "packages": [{"footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"}],
+  "logic": "ls",
+  "behavior": {"native": "module.so"},
+  "pins": [
+    {"name": "CLR", "number": 1, "type": "in"},
+    {"name": "CLK", "number": 2, "type": "in"},
+    {"name": "A", "number": 3, "type": "in"},
+    {"name": "B", "number": 4, "type": "in"},
+    {"name": "C", "number": 5, "type": "in"},
+    {"name": "D", "number": 6, "type": "in"},
+    {"name": "ENP", "number": 7, "type": "in"},
+    {"name": "LOAD", "number": 9, "type": "in"},
+    {"name": "ENT", "number": 10, "type": "in"},
+    {"name": "RCO", "number": 15, "type": "out"},
+    {"name": "QA", "number": 14, "type": "out"},
+    {"name": "QB", "number": 13, "type": "out"},
+    {"name": "QC", "number": 12, "type": "out"},
+    {"name": "QD", "number": 11, "type": "out"},
+    {"name": "VCC", "number": 16, "type": "power", "volts": [4.75, 5.25], "amperes": 0.032},
+    {"name": "GND", "number": 8, "type": "ground"}
+  ]
+}

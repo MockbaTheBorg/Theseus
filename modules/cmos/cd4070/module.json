@@ -1,0 +1,38 @@
+{
+  "api": 1,
+  "name": "cd4070",
+  "title": "Quad 2-input exclusive-OR gate. Delays are those at 5 V",
+  "drawer": "CMOS 4000",
+  "prefix": "U",
+  "symbol": {"use": "xor2"},
+  "kicad": {"symbol": "4xxx:4070", "footprint": "Package_DIP:DIP-14_W7.62mm"},
+  "packages": [{"footprint": "Package_SO:SOIC-14_3.9x8.7mm_P1.27mm"}],
+  "logic": "cd4000",
+  "behavior": {
+    "tplh": [50, 140, 280],
+    "tphl": [50, 140, 280],
+    "floating": "x",
+    "gates": [
+      {"op": "xor", "in": ["1A", "1B"], "out": "1Y"},
+      {"op": "xor", "in": ["2A", "2B"], "out": "2Y"},
+      {"op": "xor", "in": ["3A", "3B"], "out": "3Y"},
+      {"op": "xor", "in": ["4A", "4B"], "out": "4Y"}
+    ]
+  },
+  "pins": [
+    {"name": "1A", "number": 1, "type": "in"},
+    {"name": "1B", "number": 2, "type": "in"},
+    {"name": "1Y", "number": 3, "type": "out"},
+    {"name": "2A", "number": 5, "type": "in"},
+    {"name": "2B", "number": 6, "type": "in"},
+    {"name": "2Y", "number": 4, "type": "out"},
+    {"name": "3A", "number": 8, "type": "in"},
+    {"name": "3B", "number": 9, "type": "in"},
+    {"name": "3Y", "number": 10, "type": "out"},
+    {"name": "4A", "number": 12, "type": "in"},
+    {"name": "4B", "number": 13, "type": "in"},
+    {"name": "4Y", "number": 11, "type": "out"},
+    {"name": "VDD", "number": 14, "type": "power", "volts": [3, 18], "amperes": 1e-05},
+    {"name": "VSS", "number": 7, "type": "ground"}
+  ]
+}

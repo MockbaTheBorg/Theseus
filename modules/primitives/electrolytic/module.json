@@ -1,0 +1,21 @@
+{
+  "api": 1,
+  "name": "electrolytic",
+  "title": "Electrolytic capacitor",
+  "drawer": "Capacitors",
+  "prefix": "C",
+  "kicad": {"symbol": "Device:C_Polarized", "footprint": "Capacitor_THT:CP_Radial_D5.0mm_P2.50mm"},
+  "behavior": {
+    "analog": [
+      {"type": "capacitor", "pins": ["+", "-"], "farads": "$farads", "volts": "$volts", "polar": true}
+    ]
+  },
+  "params": {
+    "farads": {"default": "10u", "min": "10n", "max": "1", "unit": "F", "help": "Capacitance"},
+    "volts": {"default": 25, "values": [6.3, 10, 16, 25, 35, 50, 63, 100], "help": "Highest voltage"}
+  },
+  "pins": [
+    {"name": "+", "number": 1, "type": "passive"},
+    {"name": "-", "number": 2, "type": "passive"}
+  ]
+}

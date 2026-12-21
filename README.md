@@ -1,0 +1,46 @@
+# Theseus
+
+An electronic circuit designer and simulator that works at the level of real pins and real delays, with
+the goal that a design which works here also works on the bench. Chips are modules; the program itself
+knows only primitives.
+
+- Schematic, protoboard and printed circuit board editors; all three run.
+- Event-driven digital engine with the delays of the datasheets, and an analog engine where a circuit needs it.
+- CPUs that run their real programs cycle by cycle: Z80, the 8051 family, PICs, AVRs and MSP430s, with a debugger.
+- Bench instruments: oscilloscope, logic analyzer, signal generator, bench supply, serial terminal, meters.
+- Build sheets for protoboards, Gerber, drill and KiCad files for boards, and an autorouter.
+- Warnings for timing violations, overloads, wrong voltages and wiring errors.
+
+See the [list of devices](docs/devices.md).
+
+## Build
+
+Needs CMake 3.25, Ninja and a C++20 compiler, on Linux. The graphical program also needs Qt 6.5
+(`qt6-base-dev`); without it only the command line is built. With `libpulse-dev` loudspeakers can be heard.
+
+```
+cmake -S . -B build -G Ninja
+cmake --build build
+ctest --test-dir build
+```
+
+## Run
+
+```
+build/theseus-gui circuits/examples/ujt-oscillator/ujt-oscillator.theseus
+```
+
+Press F5 to run. Rest the mouse at the left edge for the parts drawers and at the right edge for
+properties and messages. Shift+F1 lists keys and mouse actions. Started without a project,
+`theseus-gui` asks for one. `build/theseus` without arguments lists the command line options.
+
+## Documents
+
+- [Manual](docs/manual.md)
+- [Devices](docs/devices.md)
+- [Module API](docs/module-api.md)
+- [Third-party code](THIRD_PARTY.md)
+
+## License
+
+GNU AGPL, version 3 or later. See `LICENSE`.

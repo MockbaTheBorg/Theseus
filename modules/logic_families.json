@@ -1,0 +1,20 @@
+{
+  // How pins of logic families behave electrically. "threshold" is where a typical input switches;
+  // "low_max" and "high_min" are the limits of the datasheet. Keys ending in "_of_supply" are parts of
+  // the supply voltage and are added to the others. "low_ohms" and "high_ohms" describe a typical output;
+  // "max_low" and "max_high" are the currents, in amperes, for which the datasheet promises valid levels.
+  // "clamps" tells that the inputs have diodes to both supply pins.
+  // A module names its family with "logic"; a pin can change single values.
+
+  // CMOS chips with TTL levels: most 5 V memories and peripherals.
+  "cmos": {"threshold": 1.4, "low_max": 0.8, "high_min": 2.0, "low_ohms": 50, "high_ohms": 90, "max_low": 0.004, "max_high": 0.002},
+  // NMOS chips: outputs that hardly source any current.
+  "nmos": {"threshold": 1.4, "low_max": 0.8, "high_min": 2.0, "low_ohms": 90, "high_drop": 1.0, "high_ohms": 1200, "max_low": 0.002, "max_high": 0.0003},
+  "ls": {"threshold": 1.3, "low_max": 0.8, "high_min": 2.0, "low_volts": 0.15, "low_ohms": 20, "high_drop": 1.5, "high_ohms": 110, "max_low": 0.008, "max_high": 0.0004, "input_volts": 1.5, "input_ohms": 5500},
+  // The first TTL: strong low outputs, and inputs that need four times the current of LS.
+  "ttl": {"threshold": 1.4, "low_max": 0.8, "high_min": 2.0, "low_volts": 0.1, "low_ohms": 8, "high_drop": 1.4, "high_ohms": 130, "max_low": 0.016, "max_high": 0.0004, "input_volts": 1.5, "input_ohms": 1100},
+  "hct": {"threshold": 1.4, "low_max": 0.8, "high_min": 2.0, "low_ohms": 35, "high_ohms": 45, "max_low": 0.004, "max_high": 0.004},
+  "hc": {"threshold": 0, "threshold_of_supply": 0.5, "low_max": 0, "low_max_of_supply": 0.3, "high_min": 0, "high_min_of_supply": 0.7, "low_ohms": 35, "high_ohms": 45, "max_low": 0.004, "max_high": 0.004, "supply_exponent": 0.7, "clamps": 1},
+  // The CD4000 series from 3 to 15 V. Its outputs are weak at 5 V.
+  "cd4000": {"threshold": 0, "threshold_of_supply": 0.5, "low_max": 0, "low_max_of_supply": 0.3, "high_min": 0, "high_min_of_supply": 0.7, "low_ohms": 400, "high_ohms": 400, "max_low": 0.0088, "max_high": 0.0088, "supply_exponent": 1.1, "clamps": 1}
+}

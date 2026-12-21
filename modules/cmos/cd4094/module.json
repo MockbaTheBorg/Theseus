@@ -1,0 +1,29 @@
+{
+  "api": 1,
+  "name": "cd4094",
+  "title": "8-stage shift register with storage latch and three-state outputs. Delays are those at 5 V",
+  "drawer": "CMOS 4000",
+  "prefix": "U",
+  "kicad": {"footprint": "Package_DIP:DIP-16_W7.62mm"},
+  "packages": [{"footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"}],
+  "logic": "cd4000",
+  "behavior": {"native": "module.so"},
+  "pins": [
+    {"name": "STROBE", "number": 1, "type": "in"},
+    {"name": "DATA", "number": 2, "type": "in"},
+    {"name": "CP", "number": 3, "type": "in"},
+    {"name": "Q0", "number": 4, "type": "tristate"},
+    {"name": "Q1", "number": 5, "type": "tristate"},
+    {"name": "Q2", "number": 6, "type": "tristate"},
+    {"name": "Q3", "number": 7, "type": "tristate"},
+    {"name": "Q4", "number": 14, "type": "tristate"},
+    {"name": "Q5", "number": 13, "type": "tristate"},
+    {"name": "Q6", "number": 12, "type": "tristate"},
+    {"name": "Q7", "number": 11, "type": "tristate"},
+    {"name": "QS1", "number": 9, "type": "out"},
+    {"name": "QS2", "number": 10, "type": "out"},
+    {"name": "OE", "number": 15, "type": "in"},
+    {"name": "VDD", "number": 16, "type": "power", "volts": [3, 18], "amperes": 1e-05},
+    {"name": "VSS", "number": 8, "type": "ground"}
+  ]
+}

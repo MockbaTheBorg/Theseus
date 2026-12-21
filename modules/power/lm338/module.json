@@ -1,0 +1,21 @@
+{
+  "api": 1,
+  "name": "lm338",
+  "title": "Adjustable voltage regulator, 1.25 to 32 V, 5 A",
+  "drawer": "Regulators",
+  "prefix": "U",
+  "kicad": {"symbol": "Regulator_Linear:LM317_TO-220", "footprint": "Package_TO_SOT_THT:TO-220-3_Vertical"},
+  "behavior": {
+    "analog": [
+      {"type": "regulator", "pins": ["IN", "OUT", "ADJ"], "volts": 1.25, "dropout": 2.5, "ohms": 0.01, "max_amperes": 5, "common_amperes": 5e-05, "inner_amperes": 5e-06, "max_input": 35, "watts": "$watts"}
+    ]
+  },
+  "params": {
+    "watts": {"default": 2, "values": [2, 5, 10, 15, 25], "help": "Power that it can get rid of: 2 without a heat sink"}
+  },
+  "pins": [
+    {"name": "IN", "number": 3, "type": "passive"},
+    {"name": "OUT", "number": 2, "type": "passive"},
+    {"name": "ADJ", "number": 1, "type": "passive"}
+  ]
+}

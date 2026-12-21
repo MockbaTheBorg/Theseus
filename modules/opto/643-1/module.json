@@ -1,0 +1,26 @@
+{
+  "api": 1,
+  "name": "643-1",
+  "title": "Solid state DC relay, transformer isolated, 60 V and 400 mA, in a reed relay's DIP",
+  "drawer": "Optocouplers",
+  "prefix": "K",
+  "kicad": {"footprint": "Package_DIP:DIP-14_W7.62mm"},
+  "behavior": {
+    // Teledyne SERENDIP 643-1. It takes 9 mA at 5 V and turns on from 3.8 V; the output drops 0.8 V
+    // at 200 mA, may carry 200 mA with 5 V of control and 400 mA with 10 V, and leaks 15 µA at 30 V.
+    "native": "module.so",
+    "internal": ["DRIVEN", "ON"],
+    "analog": [
+      {"type": "diode", "pins": ["IN+", "IN-"], "volts": 1.0, "amperes": 0.001, "n": 2, "series": 430, "max_amperes": 0.025},
+      {"type": "compare", "pins": ["IN+", "IN-"], "out": "DRIVEN", "volts": 2.4, "hysteresis": 0.3},
+      {"type": "switch", "pins": ["OUT+", "OUT-"], "ohms": 4, "off_ohms": 2000000, "control": "ON", "max_amperes": 0.4},
+      {"type": "capacitor", "pins": ["OUT+", "OUT-"], "farads": 1e-11}
+    ]
+  },
+  "pins": [
+    {"name": "IN+", "number": 2, "type": "passive", "isolated": true},
+    {"name": "IN-", "number": 6, "type": "passive", "isolated": true},
+    {"name": "OUT-", "number": 8, "type": "passive"},
+    {"name": "OUT+", "number": 14, "type": "passive"}
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "api": 1,
+  "name": "74ls112",
+  "title": "Two JK flip-flops with preset and clear, at the falling clock edge",
+  "drawer": "TTL 74xx",
+  "prefix": "U",
+  "kicad": {"symbol": "74xx:74LS112", "footprint": "Package_DIP:DIP-16_W7.62mm", "names": "ours"},
+  "packages": [{"footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"}],
+  "logic": "ls",
+  "behavior": {"native": "module.so"},
+  "pins": [
+    {"name": "1CLK", "number": 1, "type": "in"},
+    {"name": "1PRE", "number": 4, "type": "in"},
+    {"name": "1CLR", "number": 15, "type": "in"},
+    {"name": "1J", "number": 3, "type": "in"},
+    {"name": "1K", "number": 2, "type": "in"},
+    {"name": "1Q", "number": 5, "type": "out"},
+    {"name": "1QN", "number": 6, "type": "out"},
+    {"name": "2CLK", "number": 13, "type": "in"},
+    {"name": "2PRE", "number": 10, "type": "in"},
+    {"name": "2CLR", "number": 14, "type": "in"},
+    {"name": "2J", "number": 11, "type": "in"},
+    {"name": "2K", "number": 12, "type": "in"},
+    {"name": "2Q", "number": 9, "type": "out"},
+    {"name": "2QN", "number": 7, "type": "out"},
+    {"name": "VCC", "number": 16, "type": "power", "volts": [4.75, 5.25], "amperes": 0.006},
+    {"name": "GND", "number": 8, "type": "ground"}
+  ]
+}

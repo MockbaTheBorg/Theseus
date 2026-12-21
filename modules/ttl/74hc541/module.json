@@ -1,0 +1,49 @@
+{
+  "api": 1,
+  "name": "74hc541",
+  "title": "Octal buffer with three-state outputs",
+  "drawer": "TTL 74xx",
+  "prefix": "U",
+  "kicad": {"symbol": "74xx:74LS541", "footprint": "Package_DIP:DIP-20_W7.62mm", "names": "ours"},
+  "packages": [{"footprint": "Package_SO:SOIC-20W_7.5x12.8mm_P1.27mm"}],
+  "logic": {"family": "hc", "low_ohms": 17, "high_ohms": 21, "max_low": 0.008, "max_high": 0.008},
+  "behavior": {
+    "tplh": [4, 12, 23],
+    "tphl": [4, 12, 23],
+    "ten": [5, 17, 30],
+    "tdis": [5, 18, 30],
+    "floating": "x",
+    "gates": [
+      {"op": "buf", "in": ["A1"], "out": "Y1", "enable": [["OE1", 0], ["OE2", 0]]},
+      {"op": "buf", "in": ["A2"], "out": "Y2", "enable": [["OE1", 0], ["OE2", 0]]},
+      {"op": "buf", "in": ["A3"], "out": "Y3", "enable": [["OE1", 0], ["OE2", 0]]},
+      {"op": "buf", "in": ["A4"], "out": "Y4", "enable": [["OE1", 0], ["OE2", 0]]},
+      {"op": "buf", "in": ["A5"], "out": "Y5", "enable": [["OE1", 0], ["OE2", 0]]},
+      {"op": "buf", "in": ["A6"], "out": "Y6", "enable": [["OE1", 0], ["OE2", 0]]},
+      {"op": "buf", "in": ["A7"], "out": "Y7", "enable": [["OE1", 0], ["OE2", 0]]},
+      {"op": "buf", "in": ["A8"], "out": "Y8", "enable": [["OE1", 0], ["OE2", 0]]}
+    ]
+  },
+  "pins": [
+    {"name": "OE1", "number": 1, "type": "in"},
+    {"name": "A1", "number": 2, "type": "in"},
+    {"name": "A2", "number": 3, "type": "in"},
+    {"name": "A3", "number": 4, "type": "in"},
+    {"name": "A4", "number": 5, "type": "in"},
+    {"name": "A5", "number": 6, "type": "in"},
+    {"name": "A6", "number": 7, "type": "in"},
+    {"name": "A7", "number": 8, "type": "in"},
+    {"name": "A8", "number": 9, "type": "in"},
+    {"name": "Y8", "number": 11, "type": "tristate"},
+    {"name": "Y7", "number": 12, "type": "tristate"},
+    {"name": "Y6", "number": 13, "type": "tristate"},
+    {"name": "Y5", "number": 14, "type": "tristate"},
+    {"name": "Y4", "number": 15, "type": "tristate"},
+    {"name": "Y3", "number": 16, "type": "tristate"},
+    {"name": "Y2", "number": 17, "type": "tristate"},
+    {"name": "Y1", "number": 18, "type": "tristate"},
+    {"name": "OE2", "number": 19, "type": "in"},
+    {"name": "VCC", "number": 20, "type": "power", "volts": [2, 6], "amperes": 8e-05},
+    {"name": "GND", "number": 10, "type": "ground"}
+  ]
+}

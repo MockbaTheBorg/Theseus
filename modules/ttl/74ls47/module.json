@@ -1,0 +1,29 @@
+{
+  "api": 1,
+  "name": "74ls47",
+  "title": "BCD to seven-segment decoder and driver, open collector outputs",
+  "drawer": "TTL 74xx",
+  "prefix": "U",
+  "kicad": {"symbol": "74xx:74LS47", "footprint": "Package_DIP:DIP-16_W7.62mm", "names": "ours"},
+  "packages": [{"footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"}],
+  "logic": {"family": "ls", "max_low": 0.024, "low_ohms": 10},
+  "behavior": {"native": "module.so"},
+  "pins": [
+    {"name": "A", "number": 7, "type": "in"},
+    {"name": "B", "number": 1, "type": "in"},
+    {"name": "C", "number": 2, "type": "in"},
+    {"name": "D", "number": 6, "type": "in"},
+    {"name": "LT", "number": 3, "type": "in"},
+    {"name": "RBI", "number": 5, "type": "in"},
+    {"name": "BI/RBO", "number": 4, "type": "bidir"},
+    {"name": "a", "number": 13, "type": "open_collector"},
+    {"name": "b", "number": 12, "type": "open_collector"},
+    {"name": "c", "number": 11, "type": "open_collector"},
+    {"name": "d", "number": 10, "type": "open_collector"},
+    {"name": "e", "number": 9, "type": "open_collector"},
+    {"name": "f", "number": 15, "type": "open_collector"},
+    {"name": "g", "number": 14, "type": "open_collector"},
+    {"name": "VCC", "number": 16, "type": "power", "volts": [4.75, 5.25], "amperes": 0.013},
+    {"name": "GND", "number": 8, "type": "ground"}
+  ]
+}

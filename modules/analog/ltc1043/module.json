@@ -1,0 +1,52 @@
+{
+  "api": 1,
+  "name": "ltc1043",
+  "title": "Dual switched-capacitor building block",
+  "drawer": "Amplifiers",
+  "prefix": "U",
+  "kicad": {"footprint": "Package_DIP:DIP-18_W7.62mm"},
+  "packages": [{"footprint": "Package_SO:SOIC-18W_7.5x11.6mm_P1.27mm"}],
+  "behavior": {
+    "native": "module.so",
+    "internal": ["TOP", "BOTTOM", "UP", "DOWN", "HIGH", "LOW"],
+    "analog": [
+      {"type": "switch", "pins": ["S1A", "CA+"], "ohms": 240, "off_ohms": 1000000000000.0, "control": "TOP"},
+      {"type": "switch", "pins": ["S3A", "CA-"], "ohms": 240, "off_ohms": 1000000000000.0, "control": "TOP"},
+      {"type": "switch", "pins": ["S2A", "CA+"], "ohms": 240, "off_ohms": 1000000000000.0, "control": "BOTTOM"},
+      {"type": "switch", "pins": ["S4A", "CA-"], "ohms": 240, "off_ohms": 1000000000000.0, "control": "BOTTOM"},
+      {"type": "switch", "pins": ["S1B", "CB+"], "ohms": 240, "off_ohms": 1000000000000.0, "control": "TOP"},
+      {"type": "switch", "pins": ["S3B", "CB-"], "ohms": 240, "off_ohms": 1000000000000.0, "control": "TOP"},
+      {"type": "switch", "pins": ["S2B", "CB+"], "ohms": 240, "off_ohms": 1000000000000.0, "control": "BOTTOM"},
+      {"type": "switch", "pins": ["S4B", "CB-"], "ohms": 240, "off_ohms": 1000000000000.0, "control": "BOTTOM"},
+      {"type": "resistor", "pins": ["V+", "h"], "ohms": 26000.0},
+      {"type": "resistor", "pins": ["h", "l"], "ohms": 48000.0},
+      {"type": "resistor", "pins": ["l", "V-"], "ohms": 26000.0},
+      {"type": "switch", "pins": ["V+", "drive"], "off_ohms": 1000000000000.0, "control": "UP"},
+      {"type": "switch", "pins": ["V-", "drive"], "off_ohms": 1000000000000.0, "control": "DOWN"},
+      {"type": "resistor", "pins": ["drive", "COSC"], "ohms": 125000.0},
+      {"type": "capacitor", "pins": ["COSC", "V-"], "farads": 2.2e-11},
+      {"type": "compare", "pins": ["COSC", "h"], "out": "HIGH"},
+      {"type": "compare", "pins": ["l", "COSC"], "out": "LOW"}
+    ]
+  },
+  "pins": [
+    {"name": "S1A", "number": 7, "type": "passive"},
+    {"name": "S2A", "number": 8, "type": "passive"},
+    {"name": "CA+", "number": 11, "type": "passive"},
+    {"name": "CA-", "number": 12, "type": "passive"},
+    {"name": "S3A", "number": 13, "type": "passive"},
+    {"name": "S4A", "number": 14, "type": "passive"},
+    {"name": "S1B", "number": 6, "type": "passive"},
+    {"name": "S2B", "number": 5, "type": "passive"},
+    {"name": "CB+", "number": 2, "type": "passive"},
+    {"name": "CB-", "number": 3, "type": "passive"},
+    {"name": "S3B", "number": 18, "type": "passive"},
+    {"name": "S4B", "number": 15, "type": "passive"},
+    {"name": "COSC", "number": 16, "type": "passive"},
+    {"name": "SHA", "number": 10, "type": "nc"},
+    {"name": "SHB", "number": 1, "type": "nc"},
+    {"name": "NC", "number": 9, "type": "nc"},
+    {"name": "V+", "number": 4, "type": "power", "volts": [3, 18], "amperes": 0.0003},
+    {"name": "V-", "number": 17, "type": "ground"}
+  ]
+}

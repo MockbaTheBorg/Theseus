@@ -1,0 +1,20 @@
+{
+  "api": 1,
+  "name": "2n7000",
+  "title": "N-channel MOSFET, 60 V, 200 mA",
+  "drawer": "Transistors",
+  "prefix": "Q",
+  "symbol": {"use": "nmos", "units": [["2", "3", "1"]], "power": []},
+  "kicad": {"symbol": "Transistor_FET:2N7000", "footprint": "Package_TO_SOT_THT:TO-92_Inline"},
+  "packages": [{"footprint": "Package_TO_SOT_SMD:SOT-23", "numbers": {"G": 1, "S": 2, "D": 3}}],
+  "behavior": {
+    "analog": [
+      {"type": "nmos", "pins": ["D", "G", "S"], "vto": 2.1, "kp": 0.15, "cgs": 4e-11, "cgd": 5e-12, "max_amperes": 0.2, "watts": 0.4, "max_gate": 20}
+    ]
+  },
+  "pins": [
+    {"name": "G", "number": 2, "type": "passive"},
+    {"name": "D", "number": 3, "type": "passive"},
+    {"name": "S", "number": 1, "type": "passive"}
+  ]
+}

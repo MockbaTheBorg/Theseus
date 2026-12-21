@@ -1,0 +1,191 @@
+{
+  "api": 1,
+  "name": "msp430f2132",
+  "title": "16-bit MSP430 microcontroller with 8K of flash, 512 bytes of RAM, two timers, USCI (UART, SPI, I2C), a 10-bit ADC and a comparator, in 28 pins",
+  "drawer": "CPUs",
+  "prefix": "U",
+  "kicad": {
+    "symbol": "MCU_Texas_MSP430:MSP430F2132IPW",
+    "names": "ours",
+    "footprint": "Package_SO:TSSOP-28_4.4x9.7mm_P0.65mm"
+  },
+  "packages": [{"footprint": "Package_DIP:DIP-28_W15.24mm"}],
+  "logic": {
+    "family": "cmos",
+    "threshold": 0,
+    "threshold_of_supply": 0.5,
+    "low_max": 0,
+    "low_max_of_supply": 0.25,
+    "high_min": 0,
+    "high_min_of_supply": 0.75,
+    "hysteresis_of_supply": 0.1,
+    "low_ohms": 40,
+    "high_ohms": 50,
+    "max_low": 0.048,
+    "max_high": 0.048
+  },
+  "behavior": {
+    "native": "module.so",
+    "oscillators": [
+      {
+        "in": "P2.6",
+        "out": "P2.7",
+        "biased": true
+      }
+    ]
+  },
+  "params": {
+    "image": {
+      "default": "",
+      "file": true,
+      "help": "Intel HEX from msp430-elf-objcopy: flash and information memory, with the vectors at FFE0h"
+    }
+  },
+  "pins": [
+    {
+      "name": "P1.0",
+      "number": 21,
+      "type": "bidir"
+    },
+    {
+      "name": "P1.1",
+      "number": 22,
+      "type": "bidir"
+    },
+    {
+      "name": "P1.2",
+      "number": 23,
+      "type": "bidir"
+    },
+    {
+      "name": "P1.3",
+      "number": 24,
+      "type": "bidir"
+    },
+    {
+      "name": "P1.4",
+      "number": 25,
+      "type": "bidir"
+    },
+    {
+      "name": "P1.5",
+      "number": 26,
+      "type": "bidir"
+    },
+    {
+      "name": "P1.6",
+      "number": 27,
+      "type": "bidir"
+    },
+    {
+      "name": "P1.7",
+      "number": 28,
+      "type": "bidir"
+    },
+    {
+      "name": "P2.0",
+      "number": 8,
+      "type": "bidir"
+    },
+    {
+      "name": "P2.1",
+      "number": 9,
+      "type": "bidir"
+    },
+    {
+      "name": "P2.2",
+      "number": 10,
+      "type": "bidir"
+    },
+    {
+      "name": "P2.3",
+      "number": 19,
+      "type": "bidir"
+    },
+    {
+      "name": "P2.4",
+      "number": 20,
+      "type": "bidir"
+    },
+    {
+      "name": "P2.5",
+      "number": 3,
+      "type": "bidir"
+    },
+    {
+      "name": "P2.6",
+      "number": 6,
+      "type": "bidir"
+    },
+    {
+      "name": "P2.7",
+      "number": 5,
+      "type": "bidir"
+    },
+    {
+      "name": "P3.0",
+      "number": 11,
+      "type": "bidir"
+    },
+    {
+      "name": "P3.1",
+      "number": 12,
+      "type": "bidir"
+    },
+    {
+      "name": "P3.2",
+      "number": 13,
+      "type": "bidir"
+    },
+    {
+      "name": "P3.3",
+      "number": 14,
+      "type": "bidir"
+    },
+    {
+      "name": "P3.4",
+      "number": 15,
+      "type": "bidir"
+    },
+    {
+      "name": "P3.5",
+      "number": 16,
+      "type": "bidir"
+    },
+    {
+      "name": "P3.6",
+      "number": 17,
+      "type": "bidir"
+    },
+    {
+      "name": "P3.7",
+      "number": 18,
+      "type": "bidir"
+    },
+    {
+      "name": "RST",
+      "number": 7,
+      "type": "in"
+    },
+    {
+      "name": "TEST",
+      "number": 1,
+      "type": "in"
+    },
+    {
+      "name": "DVCC",
+      "number": 2,
+      "type": "power",
+      "volts": [
+        1.8,
+        3.6
+      ],
+      "amperes": 0.005
+    },
+    {
+      "name": "DVSS",
+      "number": 4,
+      "type": "ground"
+    }
+  ]
+}

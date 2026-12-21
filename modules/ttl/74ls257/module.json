@@ -1,0 +1,31 @@
+{
+  "api": 1,
+  "name": "74ls257",
+  "title": "Four 2-to-1 line data selectors with three-state outputs",
+  "drawer": "TTL 74xx",
+  "prefix": "U",
+  "kicad": {"symbol": "74xx:74LS257", "footprint": "Package_DIP:DIP-16_W7.62mm", "names": "ours"},
+  "packages": [{"footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"}],
+  "logic": {"family": "ls", "max_low": 0.024, "max_high": 0.0026, "low_ohms": 8, "high_ohms": 50},
+  "behavior": {
+    "native": "module.so"
+  },
+  "pins": [
+    {"name": "1A", "number": 2, "type": "in"},
+    {"name": "2A", "number": 5, "type": "in"},
+    {"name": "3A", "number": 11, "type": "in"},
+    {"name": "4A", "number": 14, "type": "in"},
+    {"name": "1B", "number": 3, "type": "in"},
+    {"name": "2B", "number": 6, "type": "in"},
+    {"name": "3B", "number": 10, "type": "in"},
+    {"name": "4B", "number": 13, "type": "in"},
+    {"name": "1Y", "number": 4, "type": "tristate"},
+    {"name": "2Y", "number": 7, "type": "tristate"},
+    {"name": "3Y", "number": 9, "type": "tristate"},
+    {"name": "4Y", "number": 12, "type": "tristate"},
+    {"name": "SELECT", "number": 1, "type": "in"},
+    {"name": "OE", "number": 15, "type": "in"},
+    {"name": "VCC", "number": 16, "type": "power", "volts": [4.75, 5.25], "amperes": 0.012},
+    {"name": "GND", "number": 8, "type": "ground"}
+  ]
+}

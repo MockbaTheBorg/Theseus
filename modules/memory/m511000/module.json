@@ -1,0 +1,24 @@
+{
+  "api": 1,
+  "name": "m511000",
+  "title": "1M x 1 dynamic memory, OKI",
+  "drawer": "Memory",
+  "prefix": "U",
+  "behavior": {"native": "module.so"},
+  "kicad": {"footprint": "Package_DIP:DIP-18_W7.62mm"},
+  "params": {
+    "access_ns": {"default": "70", "values": ["70", "80", "100"], "help": "Speed grade: access time from RAS"},
+    "holds": {"default": 1, "min": "1m", "max": "1000", "unit": "s", "help": "Seconds that a cell keeps its bit without refresh. The datasheet promises only a few milliseconds"}
+  },
+  "pins": [
+    {"name": "A[0..9]", "number": [5, 6, 7, 8, 10, 11, 12, 13, 14, 15], "type": "in"},
+    {"name": "D", "number": 1, "type": "in"},
+    {"name": "Q", "number": 17, "type": "tristate"},
+    {"name": "W", "number": 2, "type": "in"},
+    {"name": "RAS", "number": 3, "type": "in"},
+    {"name": "CAS", "number": 16, "type": "in"},
+    {"name": "NC", "number": 4, "type": "nc"},
+    {"name": "VCC", "number": 9, "type": "power"},
+    {"name": "VSS", "number": 18, "type": "ground"}
+  ]
+}

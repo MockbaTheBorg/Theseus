@@ -1,0 +1,20 @@
+{
+  "api": 1,
+  "name": "2n3904",
+  "title": "NPN transistor, 40 V, 200 mA",
+  "drawer": "Transistors",
+  "prefix": "Q",
+  "symbol": {"use": "npn", "units": [["2", "3", "1"]], "power": []},
+  "kicad": {"symbol": "Transistor_BJT:2N3904", "footprint": "Package_TO_SOT_THT:TO-92_Inline"},
+  "packages": [{"footprint": "Package_TO_SOT_SMD:SOT-23", "numbers": {"B": 1, "E": 2, "C": 3}}],
+  "behavior": {
+    "analog": [
+      {"type": "npn", "pins": ["C", "B", "E"], "is": 6.73e-15, "bf": 416, "br": 0.74, "vaf": 74, "ikf": 0.067, "ise": 6.7e-15, "ne": 1.26, "cje": 4.5e-12, "cjc": 3.6e-12, "tf": 3e-10, "tr": 2.4e-07, "breakdown": 6, "max_amperes": 0.2, "watts": 0.625}
+    ]
+  },
+  "pins": [
+    {"name": "B", "number": 2, "type": "passive"},
+    {"name": "C", "number": 3, "type": "passive"},
+    {"name": "E", "number": 1, "type": "passive"}
+  ]
+}

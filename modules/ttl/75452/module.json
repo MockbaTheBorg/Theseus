@@ -1,0 +1,31 @@
+{
+  "api": 1,
+  "name": "75452",
+  "title": "Dual peripheral driver: NAND gates with open collector outputs for 300 mA and 30 V",
+  "drawer": "TTL 74xx",
+  "prefix": "U",
+  "symbol": {"use": "nand2"},
+  "kicad": {"footprint": "Package_DIP:DIP-8_W7.62mm"},
+  "packages": [{"footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"}],
+  "logic": {"family": "ttl", "low_volts": 0.12, "low_ohms": 1.3, "max_low": 0.3},
+  "behavior": {
+    // TI SN75452B, with 200 mA into 50 Ω.
+    "tplh": [12, 26, 35],
+    "tphl": [11, 24, 35],
+    "floating": "high",
+    "gates": [
+      {"op": "nand", "in": ["1A", "1B"], "out": "1Y", "open_collector": true},
+      {"op": "nand", "in": ["2A", "2B"], "out": "2Y", "open_collector": true}
+    ]
+  },
+  "pins": [
+    {"name": "1A", "number": 1, "type": "in"},
+    {"name": "1B", "number": 2, "type": "in"},
+    {"name": "1Y", "number": 3, "type": "open_collector"},
+    {"name": "GND", "number": 4, "type": "ground"},
+    {"name": "2Y", "number": 5, "type": "open_collector"},
+    {"name": "2A", "number": 6, "type": "in"},
+    {"name": "2B", "number": 7, "type": "in"},
+    {"name": "VCC", "number": 8, "type": "power", "volts": [4.75, 5.25]}
+  ]
+}

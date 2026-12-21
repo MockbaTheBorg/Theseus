@@ -1,0 +1,24 @@
+{
+  "api": 1,
+  "name": "4164",
+  "title": "64K x 1 dynamic memory",
+  "drawer": "Memory",
+  "prefix": "U",
+  "behavior": {"native": "module.so"},
+  "kicad": {"footprint": "Package_DIP:DIP-16_W7.62mm"},
+  "params": {
+    "access_ns": {"default": "100", "values": ["100", "120", "150"], "help": "Speed grade: access time from RAS"},
+    "holds": {"default": 1, "min": "1m", "max": "1000", "unit": "s", "help": "Seconds that a cell keeps its bit without refresh. The datasheet promises only a few milliseconds"}
+  },
+  "pins": [
+    {"name": "A[0..7]", "number": [5, 7, 6, 12, 11, 10, 13, 9], "type": "in"},
+    {"name": "D", "number": 2, "type": "in"},
+    {"name": "Q", "number": 14, "type": "tristate"},
+    {"name": "W", "number": 3, "type": "in"},
+    {"name": "RAS", "number": 4, "type": "in"},
+    {"name": "CAS", "number": 15, "type": "in"},
+    {"name": "NC", "number": 1, "type": "nc"},
+    {"name": "VCC", "number": 8, "type": "power"},
+    {"name": "VSS", "number": 16, "type": "ground"}
+  ]
+}

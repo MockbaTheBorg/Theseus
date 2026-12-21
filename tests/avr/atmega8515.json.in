@@ -1,0 +1,16 @@
+{
+  "name": "AVR check",
+  "components": {
+    "VCC1": { "module": "vcc" }, "GND1": { "module": "gnd" },
+    "U1": { "module": "atmega8515", "params": { "image": "@AVR_DIR@/atmega8515.hex" } },
+    "R1": { "module": "resistor", "params": { "ohms": 10000 } },
+    "TERM": { "module": "serial-terminal", "params": { "baud": 38400 } }
+  },
+  "nets": {
+    "VCC": ["VCC1.1", "U1.VCC", "R1.1"],
+    "GND": ["GND1.1", "U1.GND", "TERM.CTS"],
+    "RST": ["R1.2", "U1.RESET"],
+    "TX": ["U1.PD1", "TERM.RX"],
+    "OC1A": ["U1.PD5"]
+  }
+}

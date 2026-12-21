@@ -1,0 +1,45 @@
+{
+  "api": 1,
+  "name": "lcd-128x64",
+  "title": "Graphic LCD of 128 x 64 dots with KS0108",
+  "drawer": "Displays",
+  "prefix": "DS",
+  "kicad": {"footprint": "Display:AG12864E"},
+  "logic": {"family": "cmos", "threshold": 1.5, "low_max": 0.8, "high_min": 2.0, "low_ohms": 250, "high_ohms": 700, "max_low": 0.005, "max_high": 0.005},
+  "behavior": {
+    "protoboard": {"pins": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20], "board": {"size": [93, 70], "pin1": [9, 2.5], "window": [10.5, 15, 82.5, 55]}},
+    "native": "module.so",
+    "display": {"type": "dots", "area": [-1400, -650, 1500, 900]},
+    "analog": [
+      {"type": "resistor", "pins": ["VDD", "VO"], "ohms": 20000},
+      {"type": "transfer", "pins": ["VSS", "VSS", "VEE", "VSS"], "gain": 0, "volts": -8, "ohms": 300},
+      {"type": "diode", "pins": ["LEDA", "LEDK"], "n": 2, "rs": 50, "cj": 1e-10, "max_amperes": 0.08, "amperes": 0.015, "volts": 3.65}
+    ]
+  },
+  "params": {
+    "select": {"default": "low", "values": ["low", "high"], "help": "Level of CS1 and CS2 that selects; both kinds of module exist"},
+    "colour": {"default": "green", "values": ["green", "blue", "grey"], "labels": ["Green with dark dots", "Blue with white dots", "Grey with dark dots"], "menu": true, "looks": true, "help": "Dark dots on yellow-green, white dots on blue, or dark dots on grey"}
+  },
+  "pins": [
+    {"name": "D0", "number": 4, "type": "bidir"},
+    {"name": "D1", "number": 5, "type": "bidir"},
+    {"name": "D2", "number": 6, "type": "bidir"},
+    {"name": "D3", "number": 7, "type": "bidir"},
+    {"name": "D4", "number": 8, "type": "bidir"},
+    {"name": "D5", "number": 9, "type": "bidir"},
+    {"name": "D6", "number": 10, "type": "bidir"},
+    {"name": "D7", "number": 11, "type": "bidir"},
+    {"name": "D/I", "number": 16, "type": "in"},
+    {"name": "R/W", "number": 15, "type": "in"},
+    {"name": "E", "number": 17, "type": "in"},
+    {"name": "CS1", "number": 12, "type": "in"},
+    {"name": "CS2", "number": 13, "type": "in"},
+    {"name": "RST", "number": 14, "type": "in"},
+    {"name": "VDD", "number": 1, "type": "power", "volts": [4.5, 5.5], "amperes": 0.005},
+    {"name": "VSS", "number": 2, "type": "ground"},
+    {"name": "VO", "number": 3, "type": "sense"},
+    {"name": "VEE", "number": 18, "type": "sense"},
+    {"name": "LEDA", "number": 19, "type": "sense"},
+    {"name": "LEDK", "number": 20, "type": "sense"}
+  ]
+}

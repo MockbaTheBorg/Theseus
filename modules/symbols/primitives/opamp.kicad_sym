@@ -1,0 +1,34 @@
+(kicad_symbol_lib
+	(version 20241209)
+	(generator "theseus_import_symbols")
+	(symbol "opamp"
+		(pin_names (offset 0.127))
+		(property "Reference" "U" (at 0 5.08 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Value" "opamp" (at 0 -5.08 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(symbol "opamp_1_1"
+			(polyline
+				(pts (xy -5.08 5.08) (xy 5.08 0) (xy -5.08 -5.08) (xy -5.08 5.08))
+				(stroke (width 0.254) (type default))
+				(fill (type background))
+			)
+			(pin input line
+				(at -7.62 2.54 0)
+				(length 2.54)
+				(name "+" (effects (font (size 1.27 1.27))))
+				(number "1" (effects (font (size 1.27 1.27))))
+			)
+			(pin input line
+				(at -7.62 -2.54 0)
+				(length 2.54)
+				(name "-" (effects (font (size 1.27 1.27))))
+				(number "2" (effects (font (size 1.27 1.27))))
+			)
+			(pin output line
+				(at 7.62 0 180)
+				(length 2.54)
+				(name "~" (effects (font (size 1.27 1.27))))
+				(number "3" (effects (font (size 1.27 1.27))))
+			)
+		)
+	)
+)

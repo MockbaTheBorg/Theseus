@@ -1,0 +1,47 @@
+{
+  "api": 1,
+  "name": "cd4538",
+  "title": "Two precision retriggerable monostable multivibrators. Delays are those at 5 V",
+  "drawer": "CMOS 4000",
+  "prefix": "U",
+  "kicad": {"symbol": "4xxx:4538", "footprint": "Package_DIP:DIP-16_W7.62mm", "names": "ours"},
+  "packages": [{"footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"}],
+  "logic": "cd4000",
+  "behavior": {
+    "native": "module.so",
+    "internal": ["1DIS", "2DIS", "1LOW", "2LOW", "1END", "2END"],
+    "analog": [
+      {"type": "resistor", "pins": ["VDD", "hi"], "ohms": 3605000},
+      {"type": "resistor", "pins": ["hi", "lo"], "ohms": 6195000},
+      {"type": "resistor", "pins": ["lo", "VSS"], "ohms": 200000},
+      {"type": "resistor", "pins": ["1CX", "VSS"], "ohms": 1},
+      {"type": "capacitor", "pins": ["1RXCX", "1CX"], "farads": 1e-11},
+      {"type": "switch", "pins": ["1RXCX", "1CX"], "ohms": 30, "off_ohms": 10000000000.0, "control": "1DIS"},
+      {"type": "compare", "pins": ["1RXCX", "lo"], "out": "1LOW", "volts": 0, "hysteresis": 0.005},
+      {"type": "compare", "pins": ["1RXCX", "hi"], "out": "1END", "volts": 0, "hysteresis": 0.005},
+      {"type": "resistor", "pins": ["2CX", "VSS"], "ohms": 1},
+      {"type": "capacitor", "pins": ["2RXCX", "2CX"], "farads": 1e-11},
+      {"type": "switch", "pins": ["2RXCX", "2CX"], "ohms": 30, "off_ohms": 10000000000.0, "control": "2DIS"},
+      {"type": "compare", "pins": ["2RXCX", "lo"], "out": "2LOW", "volts": 0, "hysteresis": 0.005},
+      {"type": "compare", "pins": ["2RXCX", "hi"], "out": "2END", "volts": 0, "hysteresis": 0.005}
+    ]
+  },
+  "pins": [
+    {"name": "1CX", "number": 1, "type": "passive"},
+    {"name": "1RXCX", "number": 2, "type": "passive"},
+    {"name": "1RESET", "number": 3, "type": "in"},
+    {"name": "1+TR", "number": 4, "type": "in"},
+    {"name": "1-TR", "number": 5, "type": "in"},
+    {"name": "1Q", "number": 6, "type": "out"},
+    {"name": "1QN", "number": 7, "type": "out"},
+    {"name": "2CX", "number": 15, "type": "passive"},
+    {"name": "2RXCX", "number": 14, "type": "passive"},
+    {"name": "2RESET", "number": 13, "type": "in"},
+    {"name": "2+TR", "number": 12, "type": "in"},
+    {"name": "2-TR", "number": 11, "type": "in"},
+    {"name": "2Q", "number": 10, "type": "out"},
+    {"name": "2QN", "number": 9, "type": "out"},
+    {"name": "VDD", "number": 16, "type": "power", "volts": [3, 18], "amperes": 1e-05},
+    {"name": "VSS", "number": 8, "type": "ground"}
+  ]
+}

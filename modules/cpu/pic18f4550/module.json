@@ -1,0 +1,354 @@
+{
+  "api": 1,
+  "name": "pic18f4550",
+  "title": "8-bit PIC18 microcontroller with 32K of flash, 2K of RAM, A/D converter, ECCP and serial ports, in 40 pins",
+  "drawer": "CPUs",
+  "prefix": "U",
+  "kicad": {
+    "symbol": "MCU_Microchip_PIC18:PIC18F4550-IP",
+    "names": "ours",
+    "footprint": "Package_DIP:DIP-40_W15.24mm"
+  },
+  "logic": {
+    "family": "cmos",
+    "threshold": 0,
+    "threshold_of_supply": 0.5,
+    "low_max": 0,
+    "low_max_of_supply": 0.2,
+    "high_min": 0,
+    "high_min_of_supply": 0.8,
+    "hysteresis_of_supply": 0.1,
+    "low_ohms": 30,
+    "high_ohms": 70,
+    "max_low": 0.025,
+    "max_high": 0.025
+  },
+  "behavior": {
+    "native": "module.so",
+    "writes_back": "eeprom",
+    "oscillators": [
+      {
+        "in": "OSC1",
+        "out": "OSC2",
+        "biased": true
+      },
+      {
+        "in": "RC1",
+        "out": "RC0",
+        "biased": true
+      }
+    ]
+  },
+  "pins": [
+    {
+      "name": "RA0",
+      "number": 2,
+      "type": "bidir",
+      "logic": {
+        "threshold": 1.4,
+        "low_max": 0.8,
+        "high_min": 2.0
+      }
+    },
+    {
+      "name": "RA1",
+      "number": 3,
+      "type": "bidir",
+      "logic": {
+        "threshold": 1.4,
+        "low_max": 0.8,
+        "high_min": 2.0
+      }
+    },
+    {
+      "name": "RA2",
+      "number": 4,
+      "type": "bidir",
+      "logic": {
+        "threshold": 1.4,
+        "low_max": 0.8,
+        "high_min": 2.0
+      }
+    },
+    {
+      "name": "RA3",
+      "number": 5,
+      "type": "bidir",
+      "logic": {
+        "threshold": 1.4,
+        "low_max": 0.8,
+        "high_min": 2.0
+      }
+    },
+    {
+      "name": "RA4",
+      "number": 6,
+      "type": "bidir"
+    },
+    {
+      "name": "RA5",
+      "number": 7,
+      "type": "bidir",
+      "logic": {
+        "threshold": 1.4,
+        "low_max": 0.8,
+        "high_min": 2.0
+      }
+    },
+    {
+      "name": "OSC2",
+      "number": 14,
+      "type": "bidir",
+      "logic": {
+        "threshold": 1.4,
+        "low_max": 0.8,
+        "high_min": 2.0
+      }
+    },
+    {
+      "name": "OSC1",
+      "number": 13,
+      "type": "in"
+    },
+    {
+      "name": "RB0",
+      "number": 33,
+      "type": "bidir",
+      "logic": {
+        "threshold": 1.4,
+        "low_max": 0.8,
+        "high_min": 2.0
+      }
+    },
+    {
+      "name": "RB1",
+      "number": 34,
+      "type": "bidir",
+      "logic": {
+        "threshold": 1.4,
+        "low_max": 0.8,
+        "high_min": 2.0
+      }
+    },
+    {
+      "name": "RB2",
+      "number": 35,
+      "type": "bidir",
+      "logic": {
+        "threshold": 1.4,
+        "low_max": 0.8,
+        "high_min": 2.0
+      }
+    },
+    {
+      "name": "RB3",
+      "number": 36,
+      "type": "bidir",
+      "logic": {
+        "threshold": 1.4,
+        "low_max": 0.8,
+        "high_min": 2.0
+      }
+    },
+    {
+      "name": "RB4",
+      "number": 37,
+      "type": "bidir",
+      "logic": {
+        "threshold": 1.4,
+        "low_max": 0.8,
+        "high_min": 2.0
+      }
+    },
+    {
+      "name": "RB5",
+      "number": 38,
+      "type": "bidir",
+      "logic": {
+        "threshold": 1.4,
+        "low_max": 0.8,
+        "high_min": 2.0
+      }
+    },
+    {
+      "name": "RB6",
+      "number": 39,
+      "type": "bidir",
+      "logic": {
+        "threshold": 1.4,
+        "low_max": 0.8,
+        "high_min": 2.0
+      }
+    },
+    {
+      "name": "RB7",
+      "number": 40,
+      "type": "bidir",
+      "logic": {
+        "threshold": 1.4,
+        "low_max": 0.8,
+        "high_min": 2.0
+      }
+    },
+    {
+      "name": "RC0",
+      "number": 15,
+      "type": "bidir"
+    },
+    {
+      "name": "RC1",
+      "number": 16,
+      "type": "bidir"
+    },
+    {
+      "name": "RC2",
+      "number": 17,
+      "type": "bidir"
+    },
+    {
+      "name": "RC4",
+      "number": 23,
+      "type": "bidir",
+      "logic": {
+        "threshold": 1.4,
+        "low_max": 0.8,
+        "high_min": 2.0
+      }
+    },
+    {
+      "name": "RC5",
+      "number": 24,
+      "type": "bidir",
+      "logic": {
+        "threshold": 1.4,
+        "low_max": 0.8,
+        "high_min": 2.0
+      }
+    },
+    {
+      "name": "RC6",
+      "number": 25,
+      "type": "bidir"
+    },
+    {
+      "name": "RC7",
+      "number": 26,
+      "type": "bidir"
+    },
+    {
+      "name": "RD0",
+      "number": 19,
+      "type": "bidir"
+    },
+    {
+      "name": "RD1",
+      "number": 20,
+      "type": "bidir"
+    },
+    {
+      "name": "RD2",
+      "number": 21,
+      "type": "bidir"
+    },
+    {
+      "name": "RD3",
+      "number": 22,
+      "type": "bidir"
+    },
+    {
+      "name": "RD4",
+      "number": 27,
+      "type": "bidir"
+    },
+    {
+      "name": "RD5",
+      "number": 28,
+      "type": "bidir"
+    },
+    {
+      "name": "RD6",
+      "number": 29,
+      "type": "bidir"
+    },
+    {
+      "name": "RD7",
+      "number": 30,
+      "type": "bidir"
+    },
+    {
+      "name": "RE0",
+      "number": 8,
+      "type": "bidir"
+    },
+    {
+      "name": "RE1",
+      "number": 9,
+      "type": "bidir"
+    },
+    {
+      "name": "RE2",
+      "number": 10,
+      "type": "bidir"
+    },
+    {
+      "name": "MCLR",
+      "number": 1,
+      "type": "in"
+    },
+    {
+      "name": "VUSB",
+      "number": 18,
+      "type": "passive"
+    },
+    {
+      "name": "VDD",
+      "number": 11,
+      "type": "power",
+      "volts": [
+        2.0,
+        5.5
+      ],
+      "amperes": 0.025
+    },
+    {
+      "name": "VSS",
+      "number": 12,
+      "type": "ground"
+    },
+    {
+      "name": "VDD2",
+      "number": 32,
+      "type": "power",
+      "volts": [
+        2.0,
+        5.5
+      ],
+      "amperes": 0.025
+    },
+    {
+      "name": "VSS2",
+      "number": 31,
+      "type": "ground"
+    }
+  ],
+  "params": {
+    "image": {
+      "default": "",
+      "file": true,
+      "help": "Intel HEX from XC8 or gpasm: flash, the configuration at 300000h and the EEPROM at F00000h"
+    },
+    "eeprom": {
+      "default": "",
+      "file": true,
+      "help": "Contents of the EEPROM, kept when the simulation stops; empty: those of the HEX file"
+    },
+    "type": {
+      "default": "18F4550",
+      "values": [
+        "18F4550",
+        "18LF4550"
+      ],
+      "help": "The F type needs 4.2 to 5.5 V, the LF type runs from 2 V"
+    }
+  }
+}

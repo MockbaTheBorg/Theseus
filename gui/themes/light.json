@@ -1,0 +1,54 @@
+{
+  "name": "Light",
+  "dark": false,
+
+  "background": "#f5f4ef",
+  "grid": "#d3d2cc",
+  "wire": "#009600",
+  "junction": "#009600",
+  "label": "#0f0f0f",
+  "symbol_line": "#840000",
+  "symbol_fill": "#ffffc2",
+  "pin": "#840000",
+  "pin_name": "#006464",
+  "pin_number": "#a90000",
+  "reference": "#006464",
+  "value": "#006464",
+  "note": "#0000c2",
+  "no_connect": "#000084",
+  "open_pin": "#840000",
+  "selection": "#e07800",
+  "cursor": "#0f0f0f",
+
+  // Protoboard
+  "board": "#fbfaf4",
+  "board_edge": "#b9b6aa",
+  "hole": "#55554f",
+  "board_text": "#8d8a80",
+  "missing": "#e06c00",
+
+  // Printed circuit board
+  "pcb_board": "#e3efe5",
+  "pcb_front": "#c83434",
+  "pcb_back": "#3a64b0",
+  "pcb_silk": "#6b6a2a",
+  "pcb_edge": "#4a4a4a",
+  "pcb_hole": "#ffffff",
+  "ratsnest": "#4060c0",
+
+  "level_low": "#1f4fb0",
+  "level_high": "#d93a1a",
+  "level_floating": "#8c8c8c",
+  "level_unknown": "#b000b0",
+
+  "window": "#ececec",
+  "panel": "#f6f6f6",
+  "field": "#ffffff",
+  "text": "#1c1c1c",
+  "text_dim": "#707070",
+  "border": "#c4c4c4",
+  "accent": "#2d6cdf",
+  "drawer": "#e3e3e0",
+  "warning": "#a35c00",
+  "error": "#c01818"
+}

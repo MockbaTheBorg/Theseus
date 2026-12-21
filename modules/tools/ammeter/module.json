@@ -1,0 +1,18 @@
+{
+  "api": 1,
+  "name": "ammeter",
+  "title": "Ammeter, 0.05 Ω",
+  "drawer": "Instruments",
+  "prefix": "AM",
+  "kicad": {"symbol": "Device:Ammeter_DC"},
+  "behavior": {
+    "instrument": "meter",
+    "analog": [
+      {"type": "meter", "pins": ["+", "-"], "ohms": 0.05, "unit": "A"}
+    ]
+  },
+  "pins": [
+    {"name": "+", "number": 2, "type": "passive"},
+    {"name": "-", "number": 1, "type": "passive"}
+  ]
+}

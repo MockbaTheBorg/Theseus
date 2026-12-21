@@ -1,0 +1,35 @@
+{
+  "api": 1,
+  "name": "lm324",
+  "title": "Four operational amplifiers for a single supply",
+  "drawer": "Amplifiers",
+  "prefix": "U",
+  "symbol": {"use": "opamp", "power_use": "opamp-power", "units": [["3", "2", "1"], ["5", "6", "7"], ["10", "9", "8"], ["12", "13", "14"]], "power": ["4", "11"]},
+  "kicad": {"symbol": "Amplifier_Operational:LM324", "footprint": "Package_DIP:DIP-14_W7.62mm"},
+  "packages": [{"footprint": "Package_SO:SOIC-14_3.9x8.7mm_P1.27mm"}],
+  "behavior": {
+    "models": {"amplifier": {"gain": 100000.0, "bandwidth": 700000.0, "slew": 300000.0, "low_swing": 0.005, "high_swing": 1.4, "ohms": 100, "max_amperes": 0.03, "offset": 0.002, "bias": -4.5e-08, "input_ohms": 10000000.0, "supply": 0.0002, "low_input": 0, "high_input": 1.5}},
+    "analog": [
+      {"type": "opamp", "pins": ["1+", "1-", "1OUT", "V+", "V-"], "model": "amplifier"},
+      {"type": "opamp", "pins": ["2+", "2-", "2OUT", "V+", "V-"], "model": "amplifier"},
+      {"type": "opamp", "pins": ["3+", "3-", "3OUT", "V+", "V-"], "model": "amplifier"},
+      {"type": "opamp", "pins": ["4+", "4-", "4OUT", "V+", "V-"], "model": "amplifier"}
+    ]
+  },
+  "pins": [
+    {"name": "1+", "number": 3, "type": "passive"},
+    {"name": "1-", "number": 2, "type": "passive"},
+    {"name": "1OUT", "number": 1, "type": "passive"},
+    {"name": "2+", "number": 5, "type": "passive"},
+    {"name": "2-", "number": 6, "type": "passive"},
+    {"name": "2OUT", "number": 7, "type": "passive"},
+    {"name": "3+", "number": 10, "type": "passive"},
+    {"name": "3-", "number": 9, "type": "passive"},
+    {"name": "3OUT", "number": 8, "type": "passive"},
+    {"name": "4+", "number": 12, "type": "passive"},
+    {"name": "4-", "number": 13, "type": "passive"},
+    {"name": "4OUT", "number": 14, "type": "passive"},
+    {"name": "V+", "number": 4, "type": "power", "volts": [3, 32]},
+    {"name": "V-", "number": 11, "type": "ground"}
+  ]
+}

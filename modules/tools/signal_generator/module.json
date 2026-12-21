@@ -1,0 +1,25 @@
+{
+  "api": 1,
+  "name": "signal-generator",
+  "title": "Signal generator: sine, triangle and square waves. The mouse wheel changes the frequency while the circuit runs",
+  "drawer": "Instruments",
+  "prefix": "SG",
+  "kicad": {"symbol": "Simulation_SPICE:VSIN"},
+  "behavior": {
+    "wheel": {"param": "hertz", "factor": 1.059463, "min": 0.01, "max": 20000000.0},
+    "analog": [
+      {"type": "generator", "pins": ["+", "-"], "shape": "$shape", "hertz": "$hertz", "amplitude": "$amplitude", "offset": "$offset", "ohms": "$ohms"}
+    ]
+  },
+  "params": {
+    "shape": {"default": "sine", "values": ["sine", "triangle", "square"], "help": "Wave form"},
+    "hertz": {"default": "1k", "min": "0.001", "max": "20M", "unit": "Hz", "help": "Frequency"},
+    "amplitude": {"default": 1, "min": "0", "max": "100", "unit": "V", "help": "From the middle to the peak"},
+    "offset": {"default": 0, "min": "-100", "max": "100", "unit": "V", "help": "Voltage of the middle"},
+    "ohms": {"default": 50, "min": "0.01", "max": "1M", "unit": "Ω", "help": "Resistance of the output"}
+  },
+  "pins": [
+    {"name": "+", "number": 1, "type": "passive"},
+    {"name": "-", "number": 2, "type": "passive"}
+  ]
+}

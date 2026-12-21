@@ -1,0 +1,32 @@
+{
+  "api": 1,
+  "name": "74ls76",
+  "title": "Two JK flip-flops with set and clear",
+  "drawer": "TTL 74xx",
+  "prefix": "U",
+  "symbol": {"use": "jk-flipflop", "power_use": "power", "units": [["2", "4", "1", "16", "3", "15", "14"], ["7", "9", "6", "12", "8", "11", "10"]], "power": ["5", "13"]},
+  "kicad": {"symbol": "74xx:74LS76", "footprint": "Package_DIP:DIP-16_W7.62mm"},
+  "packages": [{"footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"}],
+  "logic": "ls",
+  "behavior": {
+    "native": "module.so"
+  },
+  "pins": [
+    {"name": "1CLK", "number": 1, "type": "in"},
+    {"name": "1PRE", "number": 2, "type": "in"},
+    {"name": "1CLR", "number": 3, "type": "in"},
+    {"name": "1J", "number": 4, "type": "in"},
+    {"name": "1K", "number": 16, "type": "in"},
+    {"name": "1Q", "number": 15, "type": "out"},
+    {"name": "1QN", "number": 14, "type": "out"},
+    {"name": "2CLK", "number": 6, "type": "in"},
+    {"name": "2PRE", "number": 7, "type": "in"},
+    {"name": "2CLR", "number": 8, "type": "in"},
+    {"name": "2J", "number": 9, "type": "in"},
+    {"name": "2K", "number": 12, "type": "in"},
+    {"name": "2Q", "number": 11, "type": "out"},
+    {"name": "2QN", "number": 10, "type": "out"},
+    {"name": "VCC", "number": 5, "type": "power", "volts": [4.75, 5.25]},
+    {"name": "GND", "number": 13, "type": "ground"}
+  ]
+}

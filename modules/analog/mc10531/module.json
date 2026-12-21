@@ -1,0 +1,478 @@
+{
+  "api": 1,
+  "name": "mc10531",
+  "title": "Two master-slave D flip-flops (MECL 10K) with set and reset, outputs open at the emitter; the MC10131 for -55 to 125 °C",
+  "drawer": "Interface",
+  "prefix": "U",
+  "kicad": {
+    "footprint": "Package_DIP:DIP-16_W7.62mm"
+  },
+  "behavior": {
+    "native": "module.so",
+    "internal": [
+      "D1H",
+      "CE1H",
+      "S1H",
+      "R1H",
+      "D2H",
+      "CE2H",
+      "S2H",
+      "R2H",
+      "CCH",
+      "LQ1",
+      "LQ1N",
+      "LQ2",
+      "LQ2N"
+    ],
+    "models": {
+      "t": {
+        "is": 1e-16,
+        "bf": 100,
+        "vaf": 50,
+        "max_amperes": 0.05
+      }
+    },
+    "analog": [
+      {
+        "type": "resistor",
+        "pins": [
+          "VCC1",
+          "nb"
+        ],
+        "ohms": 500
+      },
+      {
+        "type": "resistor",
+        "pins": [
+          "nb",
+          "VEE"
+        ],
+        "ohms": 4700
+      },
+      {
+        "type": "npn",
+        "pins": [
+          "VCC1",
+          "nb",
+          "vbb"
+        ],
+        "model": "t"
+      },
+      {
+        "type": "resistor",
+        "pins": [
+          "vbb",
+          "VEE"
+        ],
+        "ohms": 2000
+      },
+      {
+        "type": "resistor",
+        "pins": [
+          "D1",
+          "VEE"
+        ],
+        "ohms": 50000
+      },
+      {
+        "type": "compare",
+        "pins": [
+          "D1",
+          "vbb"
+        ],
+        "out": "D1H",
+        "volts": 0,
+        "hysteresis": 0.01
+      },
+      {
+        "type": "resistor",
+        "pins": [
+          "CE1",
+          "VEE"
+        ],
+        "ohms": 50000
+      },
+      {
+        "type": "compare",
+        "pins": [
+          "CE1",
+          "vbb"
+        ],
+        "out": "CE1H",
+        "volts": 0,
+        "hysteresis": 0.01
+      },
+      {
+        "type": "resistor",
+        "pins": [
+          "S1",
+          "VEE"
+        ],
+        "ohms": 50000
+      },
+      {
+        "type": "compare",
+        "pins": [
+          "S1",
+          "vbb"
+        ],
+        "out": "S1H",
+        "volts": 0,
+        "hysteresis": 0.01
+      },
+      {
+        "type": "resistor",
+        "pins": [
+          "R1",
+          "VEE"
+        ],
+        "ohms": 50000
+      },
+      {
+        "type": "compare",
+        "pins": [
+          "R1",
+          "vbb"
+        ],
+        "out": "R1H",
+        "volts": 0,
+        "hysteresis": 0.01
+      },
+      {
+        "type": "resistor",
+        "pins": [
+          "D2",
+          "VEE"
+        ],
+        "ohms": 50000
+      },
+      {
+        "type": "compare",
+        "pins": [
+          "D2",
+          "vbb"
+        ],
+        "out": "D2H",
+        "volts": 0,
+        "hysteresis": 0.01
+      },
+      {
+        "type": "resistor",
+        "pins": [
+          "CE2",
+          "VEE"
+        ],
+        "ohms": 50000
+      },
+      {
+        "type": "compare",
+        "pins": [
+          "CE2",
+          "vbb"
+        ],
+        "out": "CE2H",
+        "volts": 0,
+        "hysteresis": 0.01
+      },
+      {
+        "type": "resistor",
+        "pins": [
+          "S2",
+          "VEE"
+        ],
+        "ohms": 50000
+      },
+      {
+        "type": "compare",
+        "pins": [
+          "S2",
+          "vbb"
+        ],
+        "out": "S2H",
+        "volts": 0,
+        "hysteresis": 0.01
+      },
+      {
+        "type": "resistor",
+        "pins": [
+          "R2",
+          "VEE"
+        ],
+        "ohms": 50000
+      },
+      {
+        "type": "compare",
+        "pins": [
+          "R2",
+          "vbb"
+        ],
+        "out": "R2H",
+        "volts": 0,
+        "hysteresis": 0.01
+      },
+      {
+        "type": "resistor",
+        "pins": [
+          "CC",
+          "VEE"
+        ],
+        "ohms": 50000
+      },
+      {
+        "type": "compare",
+        "pins": [
+          "CC",
+          "vbb"
+        ],
+        "out": "CCH",
+        "volts": 0,
+        "hysteresis": 0.01
+      },
+      {
+        "type": "resistor",
+        "pins": [
+          "VCC1",
+          "q1c"
+        ],
+        "ohms": 220
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "q1c",
+          "q1e"
+        ],
+        "ohms": 1,
+        "off_ohms": 1000000000000.0,
+        "control": "LQ1"
+      },
+      {
+        "type": "current",
+        "pins": [
+          "q1e",
+          "VEE"
+        ],
+        "amperes": 0.004,
+        "needs": 0.5
+      },
+      {
+        "type": "npn",
+        "pins": [
+          "VCC2",
+          "q1c",
+          "Q1"
+        ],
+        "model": "t"
+      },
+      {
+        "type": "resistor",
+        "pins": [
+          "VCC1",
+          "q1nc"
+        ],
+        "ohms": 220
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "q1nc",
+          "q1ne"
+        ],
+        "ohms": 1,
+        "off_ohms": 1000000000000.0,
+        "control": "LQ1N"
+      },
+      {
+        "type": "current",
+        "pins": [
+          "q1ne",
+          "VEE"
+        ],
+        "amperes": 0.004,
+        "needs": 0.5
+      },
+      {
+        "type": "npn",
+        "pins": [
+          "VCC2",
+          "q1nc",
+          "Q1N"
+        ],
+        "model": "t"
+      },
+      {
+        "type": "resistor",
+        "pins": [
+          "VCC1",
+          "q2c"
+        ],
+        "ohms": 220
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "q2c",
+          "q2e"
+        ],
+        "ohms": 1,
+        "off_ohms": 1000000000000.0,
+        "control": "LQ2"
+      },
+      {
+        "type": "current",
+        "pins": [
+          "q2e",
+          "VEE"
+        ],
+        "amperes": 0.004,
+        "needs": 0.5
+      },
+      {
+        "type": "npn",
+        "pins": [
+          "VCC2",
+          "q2c",
+          "Q2"
+        ],
+        "model": "t"
+      },
+      {
+        "type": "resistor",
+        "pins": [
+          "VCC1",
+          "q2nc"
+        ],
+        "ohms": 220
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "q2nc",
+          "q2ne"
+        ],
+        "ohms": 1,
+        "off_ohms": 1000000000000.0,
+        "control": "LQ2N"
+      },
+      {
+        "type": "current",
+        "pins": [
+          "q2ne",
+          "VEE"
+        ],
+        "amperes": 0.004,
+        "needs": 0.5
+      },
+      {
+        "type": "npn",
+        "pins": [
+          "VCC2",
+          "q2nc",
+          "Q2N"
+        ],
+        "model": "t"
+      },
+      {
+        "type": "current",
+        "pins": [
+          "VCC1",
+          "VEE"
+        ],
+        "amperes": 0.03,
+        "needs": 0.5
+      }
+    ]
+  },
+  "pins": [
+    {
+      "name": "VCC1",
+      "number": 1,
+      "type": "power",
+      "volts": [
+        4.68,
+        5.72
+      ],
+      "amperes": 0.045
+    },
+    {
+      "name": "Q1",
+      "number": 2,
+      "type": "passive"
+    },
+    {
+      "name": "Q1N",
+      "number": 3,
+      "type": "passive"
+    },
+    {
+      "name": "R1",
+      "number": 4,
+      "type": "passive"
+    },
+    {
+      "name": "S1",
+      "number": 5,
+      "type": "passive"
+    },
+    {
+      "name": "CE1",
+      "number": 6,
+      "type": "passive"
+    },
+    {
+      "name": "D1",
+      "number": 7,
+      "type": "passive"
+    },
+    {
+      "name": "VEE",
+      "number": 8,
+      "type": "ground"
+    },
+    {
+      "name": "CC",
+      "number": 9,
+      "type": "passive"
+    },
+    {
+      "name": "D2",
+      "number": 10,
+      "type": "passive"
+    },
+    {
+      "name": "CE2",
+      "number": 11,
+      "type": "passive"
+    },
+    {
+      "name": "S2",
+      "number": 12,
+      "type": "passive"
+    },
+    {
+      "name": "R2",
+      "number": 13,
+      "type": "passive"
+    },
+    {
+      "name": "Q2N",
+      "number": 14,
+      "type": "passive"
+    },
+    {
+      "name": "Q2",
+      "number": 15,
+      "type": "passive"
+    },
+    {
+      "name": "VCC2",
+      "number": 16,
+      "type": "power",
+      "volts": [
+        4.68,
+        5.72
+      ],
+      "amperes": 0.001
+    }
+  ]
+}

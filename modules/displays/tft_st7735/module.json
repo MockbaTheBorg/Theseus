@@ -1,0 +1,45 @@
+{
+  "api": 1,
+  "name": "tft-st7735",
+  "title": "Colour TFT of 1.8 inch, 128 x 160 dots, ST7735S on SPI, with an SD card slot: the board \"1.8TFT SPI 128x160\"",
+  "drawer": "Displays",
+  "prefix": "DS",
+  "kicad": {"footprint": "Connector_PinHeader_2.54mm:PinHeader_1x08_P2.54mm_Vertical"},
+  "logic": {"family": "cmos", "threshold": 1.65, "low_max": 0.66, "high_min": 2.64, "max_low": 0.002, "max_high": 0.002, "low_ohms": 60, "high_ohms": 60},
+  "behavior": {
+    "protoboard": {"pins": [8, 7, 6, 5, 4, 3, 2, 1], "more": [{"pins": [9, 10, 11, 12], "at": [2, -21]}],
+                   "board": {"size": [35, 58], "pin1": [8.61, 55.5], "window": [3.5, 11.5, 31.5, 46.5]}},
+    "native": "module.so",
+    "display": {"type": "pixels", "area": [-500, -1900, 2500, 1900]},
+    "analog": [
+      {"type": "diode", "pins": ["LED", "GND"], "n": 2, "rs": 10, "cj": 1e-10, "max_amperes": 0.1, "amperes": 0.02, "volts": 2.9}
+    ]
+  },
+  "writes_back": "image",
+  "params": {
+    "tab": {"default": "black", "values": ["black", "green", "red"], "labels": ["Black tab: 128 x 160 in memory, RGB", "Green tab: 132 x 162 in memory, BGR", "Red tab: 128 x 160 in memory, BGR"], "menu": true,
+            "help": "Which glass the board has. Libraries call them by the colour of the tab on the protective film"},
+    "j1": {"default": "closed", "values": ["closed", "open"], "menu": true,
+           "help": "Closed: VCC goes straight to the display and the card, 3.3 V only. Open: the regulator makes 3.3 V from up to 5 V"},
+    "card": {"default": "sdhc", "values": ["none", "sdhc", "sdsc"], "help": "The card in the slot: none, SDHC (blocks of 512 bytes) or SDSC (bytes)"},
+    "card_mb": {"default": "4096", "min": "1", "max": "32768", "help": "Capacity that the card reports: SDSC up to 1024 MB, SDHC 4096 to 32768 MB. Only the data written takes memory"},
+    "image": {"default": "", "file": true, "help": "Contents of the card from block 0. Changes made by the circuit are saved when the simulation stops"},
+    "init_ms": {"default": "50", "min": "0", "max": "2000", "help": "Time from the first ACMD41 until the card is ready"},
+    "read_us": {"default": "200", "min": "0", "max": "100000", "help": "Time for the card to find a block"},
+    "write_us": {"default": "800", "min": "0", "max": "250000", "help": "Time for the card to store a block"}
+  },
+  "pins": [
+    {"name": "VCC", "number": 1, "type": "power", "volts": [3.0, 5.5], "amperes": 0.004},
+    {"name": "GND", "number": 2, "type": "ground"},
+    {"name": "CS", "number": 3, "type": "in"},
+    {"name": "RESET", "number": 4, "type": "in"},
+    {"name": "A0", "number": 5, "type": "in"},
+    {"name": "SDA", "number": 6, "type": "in"},
+    {"name": "SCK", "number": 7, "type": "in"},
+    {"name": "LED", "number": 8, "type": "sense"},
+    {"name": "SD_CS", "number": 9, "type": "in"},
+    {"name": "SD_MOSI", "number": 10, "type": "in"},
+    {"name": "SD_MISO", "number": 11, "type": "tristate", "logic": {"low_ohms": 1000, "high_ohms": 1000}},
+    {"name": "SD_SCK", "number": 12, "type": "in"}
+  ]
+}

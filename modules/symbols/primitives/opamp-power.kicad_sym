@@ -1,0 +1,23 @@
+(kicad_symbol_lib
+	(version 20241209)
+	(generator "theseus_import_symbols")
+	(symbol "opamp-power"
+		(pin_names (offset 0.127))
+		(property "Reference" "U" (at 0 5.08 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Value" "opamp-power" (at 0 -5.08 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(symbol "opamp-power_1_1"
+			(pin power_in line
+				(at -2.54 7.62 270)
+				(length 3.81)
+				(name "V+" (effects (font (size 1.27 1.27))))
+				(number "1" (effects (font (size 1.27 1.27))))
+			)
+			(pin power_in line
+				(at -2.54 -7.62 90)
+				(length 3.81)
+				(name "V-" (effects (font (size 1.27 1.27))))
+				(number "2" (effects (font (size 1.27 1.27))))
+			)
+		)
+	)
+)

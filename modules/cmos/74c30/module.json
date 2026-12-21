@@ -1,0 +1,32 @@
+{
+  "api": 1,
+  "name": "74c30",
+  "title": "8-input NAND gate, 74C CMOS. Delays are those at 5 V",
+  "drawer": "CMOS 4000",
+  "prefix": "U",
+  "symbol": {"use": "nand8"},
+  "kicad": {"symbol": "74xx:74LS30", "footprint": "Package_DIP:DIP-14_W7.62mm"},
+  "packages": [{"footprint": "Package_SO:SOIC-14_3.9x8.7mm_P1.27mm"}],
+  "logic": "cd4000",
+  "behavior": {
+    "tplh": [50, 125, 180],
+    "tphl": [50, 125, 180],
+    "floating": "x",
+    "gates": [
+      {"op": "nand", "in": ["A", "B", "C", "D", "E", "F", "G", "H"], "out": "Y"}
+    ]
+  },
+  "pins": [
+    {"name": "A", "number": 1, "type": "in"},
+    {"name": "B", "number": 2, "type": "in"},
+    {"name": "C", "number": 3, "type": "in"},
+    {"name": "D", "number": 4, "type": "in"},
+    {"name": "E", "number": 5, "type": "in"},
+    {"name": "F", "number": 6, "type": "in"},
+    {"name": "G", "number": 11, "type": "in"},
+    {"name": "H", "number": 12, "type": "in"},
+    {"name": "Y", "number": 8, "type": "out"},
+    {"name": "VCC", "number": 14, "type": "power", "volts": [3, 15], "amperes": 1.5e-05},
+    {"name": "GND", "number": 7, "type": "ground"}
+  ]
+}

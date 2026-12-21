@@ -1,0 +1,24 @@
+{
+  "api": 1,
+  "name": "28f020",
+  "title": "256K x 8 flash memory that needs 12 V to write, Am28F020",
+  "drawer": "Memory",
+  "prefix": "U",
+  "behavior": {"native": "module.so"},
+  "kicad": {"footprint": "Package_DIP:DIP-32_W15.24mm"},
+  "writes_back": "image",
+  "params": {
+    "image": {"default": "", "file": true, "pieces": true, "help": "Contents. Changes made by the circuit are saved when the simulation stops"},
+    "access_ns": {"default": "90", "values": ["70", "90", "120", "150", "200"], "help": "Speed grade: address access time"}
+  },
+  "pins": [
+    {"name": "A[0..17]", "number": [12, 11, 10, 9, 8, 7, 6, 5, 27, 26, 23, 25, 4, 28, 29, 3, 2, 30], "type": "in"},
+    {"name": "D[0..7]", "number": [13, 14, 15, 17, 18, 19, 20, 21], "type": "bidir"},
+    {"name": "CE", "number": 22, "type": "in"},
+    {"name": "OE", "number": 24, "type": "in"},
+    {"name": "WE", "number": 31, "type": "in"},
+    {"name": "VPP", "number": 1, "type": "passive"},
+    {"name": "VCC", "number": 32, "type": "power"},
+    {"name": "GND", "number": 16, "type": "ground"}
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "api": 1,
+  "name": "sd-card",
+  "title": "SD card in SPI mode, in a socket: SDHC or SDSC, with an image file as its contents",
+  "drawer": "Storage",
+  "prefix": "J",
+  "logic": {"family": "cmos", "threshold": 0, "threshold_of_supply": 0.45, "low_max": 0, "low_max_of_supply": 0.25, "high_min": 0, "high_min_of_supply": 0.625, "max_low": 0.002, "max_high": 0.002, "low_ohms": 60, "high_ohms": 60},
+  "behavior": {"native": "module.so"},
+  "writes_back": "image",
+  "params": {
+    "card": {"default": "sdhc", "values": ["sdhc", "sdsc"], "help": "SDHC cards count in blocks of 512 bytes, SDSC cards in bytes"},
+    "card_mb": {"default": "4096", "min": "1", "max": "32768", "help": "Capacity that the card reports: SDSC up to 1024 MB, SDHC 4096 to 32768 MB. Only the data written takes memory"},
+    "image": {"default": "", "file": true, "help": "Contents from block 0. Changes made by the circuit are saved when the simulation stops"},
+    "init_ms": {"default": "50", "min": "0", "max": "2000", "help": "Time from the first ACMD41 until the card is ready"},
+    "read_us": {"default": "200", "min": "0", "max": "100000", "help": "Time to find a block"},
+    "write_us": {"default": "800", "min": "0", "max": "250000", "help": "Time to store a block"}
+  },
+  "pins": [
+    {"name": "CS", "number": 1, "type": "in"},
+    {"name": "DI", "number": 2, "type": "in"},
+    {"name": "VSS1", "number": 3, "type": "ground"},
+    {"name": "VDD", "number": 4, "type": "power", "volts": [2.7, 3.6], "amperes": 0.1},
+    {"name": "CLK", "number": 5, "type": "in"},
+    {"name": "VSS2", "number": 6, "type": "ground"},
+    {"name": "DO", "number": 7, "type": "tristate"},
+    {"name": "DAT1", "number": 8, "type": "nc"},
+    {"name": "DAT2", "number": 9, "type": "nc"}
+  ]
+}

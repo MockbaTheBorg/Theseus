@@ -1,0 +1,272 @@
+{
+  "api": 1,
+  "name": "atmega8515",
+  "title": "8-bit AVR microcontroller with 8K of flash, 512 bytes of RAM and EEPROM, and an external memory bus, in 40 pins",
+  "drawer": "CPUs",
+  "prefix": "U",
+  "kicad": {
+    "symbol": "MCU_Microchip_ATmega:ATmega8515L-8P",
+    "names": "ours",
+    "footprint": "Package_DIP:DIP-40_W15.24mm"
+  },
+  "logic": {
+    "family": "cmos",
+    "threshold": 0,
+    "threshold_of_supply": 0.45,
+    "low_max": 0,
+    "low_max_of_supply": 0.3,
+    "high_min": 0,
+    "high_min_of_supply": 0.6,
+    "hysteresis_of_supply": 0.08,
+    "low_ohms": 25,
+    "high_ohms": 30,
+    "max_low": 0.04,
+    "max_high": 0.04
+  },
+  "behavior": {
+    "native": "module.so",
+    "writes_back": "eeprom",
+    "oscillators": [
+      {
+        "in": "XTAL1",
+        "out": "XTAL2",
+        "biased": true
+      }
+    ]
+  },
+  "params": {
+    "image": {
+      "default": "",
+      "file": true,
+      "help": "Intel HEX from avr-objcopy: flash, the EEPROM at 810000h and the fuses at 820000h"
+    },
+    "eeprom": {
+      "default": "",
+      "file": true,
+      "help": "Contents of the EEPROM, kept when the simulation stops; empty: those of the HEX file"
+    },
+    "lfuse": {
+      "default": "",
+      "help": "Low fuse byte in hex, as avrdude takes it; empty: from the HEX file, else E1 as delivered"
+    },
+    "hfuse": {
+      "default": "",
+      "help": "High fuse byte in hex; empty: from the HEX file, else D9"
+    },
+    "type": {
+      "default": "8515L",
+      "values": [
+        "8515L",
+        "8515"
+      ],
+      "help": "The L type runs up to 8 MHz, the other up to 16 MHz"
+    }
+  },
+  "pins": [
+    {
+      "name": "PA0",
+      "number": 39,
+      "type": "bidir"
+    },
+    {
+      "name": "PA1",
+      "number": 38,
+      "type": "bidir"
+    },
+    {
+      "name": "PA2",
+      "number": 37,
+      "type": "bidir"
+    },
+    {
+      "name": "PA3",
+      "number": 36,
+      "type": "bidir"
+    },
+    {
+      "name": "PA4",
+      "number": 35,
+      "type": "bidir"
+    },
+    {
+      "name": "PA5",
+      "number": 34,
+      "type": "bidir"
+    },
+    {
+      "name": "PA6",
+      "number": 33,
+      "type": "bidir"
+    },
+    {
+      "name": "PA7",
+      "number": 32,
+      "type": "bidir"
+    },
+    {
+      "name": "PB0",
+      "number": 1,
+      "type": "bidir"
+    },
+    {
+      "name": "PB1",
+      "number": 2,
+      "type": "bidir"
+    },
+    {
+      "name": "PB2",
+      "number": 3,
+      "type": "bidir"
+    },
+    {
+      "name": "PB3",
+      "number": 4,
+      "type": "bidir"
+    },
+    {
+      "name": "PB4",
+      "number": 5,
+      "type": "bidir"
+    },
+    {
+      "name": "PB5",
+      "number": 6,
+      "type": "bidir"
+    },
+    {
+      "name": "PB6",
+      "number": 7,
+      "type": "bidir"
+    },
+    {
+      "name": "PB7",
+      "number": 8,
+      "type": "bidir"
+    },
+    {
+      "name": "PC0",
+      "number": 21,
+      "type": "bidir"
+    },
+    {
+      "name": "PC1",
+      "number": 22,
+      "type": "bidir"
+    },
+    {
+      "name": "PC2",
+      "number": 23,
+      "type": "bidir"
+    },
+    {
+      "name": "PC3",
+      "number": 24,
+      "type": "bidir"
+    },
+    {
+      "name": "PC4",
+      "number": 25,
+      "type": "bidir"
+    },
+    {
+      "name": "PC5",
+      "number": 26,
+      "type": "bidir"
+    },
+    {
+      "name": "PC6",
+      "number": 27,
+      "type": "bidir"
+    },
+    {
+      "name": "PC7",
+      "number": 28,
+      "type": "bidir"
+    },
+    {
+      "name": "PD0",
+      "number": 10,
+      "type": "bidir"
+    },
+    {
+      "name": "PD1",
+      "number": 11,
+      "type": "bidir"
+    },
+    {
+      "name": "PD2",
+      "number": 12,
+      "type": "bidir"
+    },
+    {
+      "name": "PD3",
+      "number": 13,
+      "type": "bidir"
+    },
+    {
+      "name": "PD4",
+      "number": 14,
+      "type": "bidir"
+    },
+    {
+      "name": "PD5",
+      "number": 15,
+      "type": "bidir"
+    },
+    {
+      "name": "PD6",
+      "number": 16,
+      "type": "bidir"
+    },
+    {
+      "name": "PD7",
+      "number": 17,
+      "type": "bidir"
+    },
+    {
+      "name": "PE0",
+      "number": 31,
+      "type": "bidir"
+    },
+    {
+      "name": "PE1",
+      "number": 30,
+      "type": "bidir"
+    },
+    {
+      "name": "PE2",
+      "number": 29,
+      "type": "bidir"
+    },
+    {
+      "name": "RESET",
+      "number": 9,
+      "type": "in"
+    },
+    {
+      "name": "XTAL1",
+      "number": 19,
+      "type": "bidir"
+    },
+    {
+      "name": "XTAL2",
+      "number": 18,
+      "type": "out"
+    },
+    {
+      "name": "VCC",
+      "number": 40,
+      "type": "power",
+      "volts": [
+        2.7,
+        5.5
+      ],
+      "amperes": 0.01
+    },
+    {
+      "name": "GND",
+      "number": 20,
+      "type": "ground"
+    }
+  ]
+}

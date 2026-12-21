@@ -1,0 +1,21 @@
+{
+  "api": 1,
+  "name": "til111",
+  "title": "Optocoupler whose transistor has a base pin, 2 mA out for 16 mA in at least",
+  "drawer": "Optocouplers",
+  "prefix": "U",
+  "kicad": {"symbol": "Isolator:TIL111", "footprint": "Package_DIP:DIP-6_W7.62mm"},
+  "behavior": {
+    "analog": [
+      {"type": "coupler", "pins": ["A", "K", "C", "B"], "volts": 1.15, "amperes": 0.01, "n": 1.4, "rs": 2.5, "cj": 2.5e-11, "max_amperes": 0.06, "ratio": 0.0015, "delay": 2e-07, "shift": 0.5},
+      {"type": "npn", "pins": ["C", "B", "E"], "bf": 290, "vaf": 80, "cje": 2e-11, "cjc": 8e-12, "breakdown": 7, "max_amperes": 0.05, "watts": 0.15}
+    ]
+  },
+  "pins": [
+    {"name": "A", "number": 1, "type": "passive", "isolated": true},
+    {"name": "K", "number": 2, "type": "passive", "isolated": true},
+    {"name": "E", "number": 4, "type": "passive"},
+    {"name": "C", "number": 5, "type": "passive"},
+    {"name": "B", "number": 6, "type": "passive"}
+  ]
+}

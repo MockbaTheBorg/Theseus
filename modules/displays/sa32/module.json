@@ -1,0 +1,34 @@
+{
+  "api": 1,
+  "name": "sa32-11srwa",
+  "title": "Red digit of 8 mm, common anode",
+  "drawer": "Displays",
+  "prefix": "DS",
+  "kicad": {"footprint": "Display_7Segment:SA32-11SRWA"},
+  "behavior": {
+    "display": {"type": "segments", "digits": 1, "area": [-800, -950, 720, 950]},
+    "analog": [
+      {"type": "diode", "pins": ["COM1", "a"], "light": true, "n": 2, "rs": 4, "cj": 4.5e-11, "max_amperes": 0.03, "amperes": 0.02, "volts": 1.85, "breakdown": 5},
+      {"type": "diode", "pins": ["COM1", "b"], "light": true, "n": 2, "rs": 4, "cj": 4.5e-11, "max_amperes": 0.03, "amperes": 0.02, "volts": 1.85, "breakdown": 5},
+      {"type": "diode", "pins": ["COM1", "c"], "light": true, "n": 2, "rs": 4, "cj": 4.5e-11, "max_amperes": 0.03, "amperes": 0.02, "volts": 1.85, "breakdown": 5},
+      {"type": "diode", "pins": ["COM1", "d"], "light": true, "n": 2, "rs": 4, "cj": 4.5e-11, "max_amperes": 0.03, "amperes": 0.02, "volts": 1.85, "breakdown": 5},
+      {"type": "diode", "pins": ["COM1", "e"], "light": true, "n": 2, "rs": 4, "cj": 4.5e-11, "max_amperes": 0.03, "amperes": 0.02, "volts": 1.85, "breakdown": 5},
+      {"type": "diode", "pins": ["COM1", "f"], "light": true, "n": 2, "rs": 4, "cj": 4.5e-11, "max_amperes": 0.03, "amperes": 0.02, "volts": 1.85, "breakdown": 5},
+      {"type": "diode", "pins": ["COM1", "g"], "light": true, "n": 2, "rs": 4, "cj": 4.5e-11, "max_amperes": 0.03, "amperes": 0.02, "volts": 1.85, "breakdown": 5},
+      {"type": "diode", "pins": ["COM1", "DP"], "light": true, "n": 2, "rs": 4, "cj": 4.5e-11, "max_amperes": 0.03, "amperes": 0.02, "volts": 1.85, "breakdown": 5},
+      {"type": "resistor", "pins": ["COM1", "COM2"], "ohms": 0.01}
+    ]
+  },
+  "pins": [
+    {"name": "a", "number": 10, "type": "passive"},
+    {"name": "b", "number": 9, "type": "passive"},
+    {"name": "c", "number": 8, "type": "passive"},
+    {"name": "d", "number": 5, "type": "passive"},
+    {"name": "e", "number": 4, "type": "passive"},
+    {"name": "f", "number": 2, "type": "passive"},
+    {"name": "g", "number": 3, "type": "passive"},
+    {"name": "DP", "number": 7, "type": "passive"},
+    {"name": "COM1", "number": 1, "type": "passive"},
+    {"name": "COM2", "number": 6, "type": "passive"}
+  ]
+}

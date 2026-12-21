@@ -1,0 +1,26 @@
+{
+  "api": 1,
+  "name": "crystal",
+  "title": "Quartz crystal, two pins",
+  "drawer": "Crystals",
+  "prefix": "Y",
+  "kicad": {"symbol": "Device:Crystal", "footprint": "Crystal:Crystal_HC49-U_Vertical"},
+  // In an oscillator that the loader recognises it is the source of a clock. Elsewhere, or when the
+  // model says so, it is solved as a resonant circuit.
+  "behavior": {
+    "primitive": "crystal",
+    "either": true,
+    "analog": [{"type": "crystal", "pins": ["1", "2"], "hertz": "$frequency", "q": "$q", "load": "$load"}]
+  },
+  "params": {
+    "frequency": {"default": "4M", "min": "10k", "max": "200M", "unit": "Hz", "help": "What is printed on the can"},
+    "model": {"default": "fast", "values": ["fast", "physical"],
+      "help": "fast: a clock when it is in an oscillator. physical: always a resonant circuit, which is slow"},
+    "load": {"default": "18p", "min": "1p", "max": "100p", "unit": "F", "help": "Load capacitance for the exact frequency"},
+    "q": {"default": 50000, "min": "100", "max": "1M", "help": "Quality of the resonance, of the physical model"}
+  },
+  "pins": [
+    {"name": "1", "number": 1, "type": "passive"},
+    {"name": "2", "number": 2, "type": "passive"}
+  ]
+}

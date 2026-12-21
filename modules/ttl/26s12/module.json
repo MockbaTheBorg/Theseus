@@ -1,0 +1,30 @@
+{
+  "api": 1,
+  "name": "26s12",
+  "title": "Four bus transceivers, open collector, 100 mA",
+  "drawer": "TTL 74xx",
+  "prefix": "U",
+  "kicad": {"footprint": "Package_DIP:DIP-16_W7.62mm"},
+  "logic": {"family": "ttl", "max_low": 0.02, "max_high": 0.0008, "input_ohms": 4000},
+  "behavior": {
+    "native": "module.so"
+  },
+  "pins": [
+    {"name": "I0", "number": 2, "type": "in"},
+    {"name": "B0", "number": 1, "type": "bidir", "logic": {"threshold": 1.7, "hysteresis": 0.3, "low_max": 1.2, "high_min": 2.2, "low_volts": 0.4, "low_ohms": 3, "max_low": 0.1, "input_ohms": 0}},
+    {"name": "Z0", "number": 3, "type": "out"},
+    {"name": "I1", "number": 5, "type": "in"},
+    {"name": "B1", "number": 4, "type": "bidir", "logic": {"threshold": 1.7, "hysteresis": 0.3, "low_max": 1.2, "high_min": 2.2, "low_volts": 0.4, "low_ohms": 3, "max_low": 0.1, "input_ohms": 0}},
+    {"name": "Z1", "number": 6, "type": "out"},
+    {"name": "I2", "number": 11, "type": "in"},
+    {"name": "B2", "number": 12, "type": "bidir", "logic": {"threshold": 1.7, "hysteresis": 0.3, "low_max": 1.2, "high_min": 2.2, "low_volts": 0.4, "low_ohms": 3, "max_low": 0.1, "input_ohms": 0}},
+    {"name": "Z2", "number": 10, "type": "out"},
+    {"name": "I3", "number": 14, "type": "in"},
+    {"name": "B3", "number": 15, "type": "bidir", "logic": {"threshold": 1.7, "hysteresis": 0.3, "low_max": 1.2, "high_min": 2.2, "low_volts": 0.4, "low_ohms": 3, "max_low": 0.1, "input_ohms": 0}},
+    {"name": "Z3", "number": 13, "type": "out"},
+    {"name": "E1", "number": 7, "type": "in"},
+    {"name": "E2", "number": 9, "type": "in"},
+    {"name": "VCC", "number": 16, "type": "power", "volts": [4.75, 5.25], "amperes": 0.046},
+    {"name": "GND", "number": 8, "type": "ground"}
+  ]
+}

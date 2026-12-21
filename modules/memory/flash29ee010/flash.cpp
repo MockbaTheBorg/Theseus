@@ -1,0 +1,22 @@
+// SST29EE010 flash memory. SPDX-License-Identifier: AGPL-3.0-or-later
+#include "../page_flash.h"
+
+namespace {
+
+const char *const kPins[] = {"A0",  "A1",  "A2",  "A3",  "A4",  "A5",  "A6", "A7", "A8", "A9",
+                             "A10", "A11", "A12", "A13", "A14", "A15", "A16", "D0", "D1", "D2",
+                             "D3",  "D4",  "D5",  "D6",  "D7",  "CE",  "OE", "WE", "VCC", "GND"};
+
+class Flash : public theseus::PageFlash {
+  public:
+    explicit Flash(const theseus::Params &p)
+        : PageFlash(p,
+                    {.memory = "FLASH", .address_bits = 17, .page = 128, .keeps_rest = false, .maker = 0xbf,
+                     .device = 0x07, .load_us = 200, .identify_us = 10, .enable = 0.45, .off = 30, .pulse = 70,
+                     .setup = 35},
+                    kPins, std::size(kPins)) {}
+};
+
+} // namespace
+
+THESEUS_MODULE("29ee010", Flash, kPins)

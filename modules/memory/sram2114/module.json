@@ -1,0 +1,21 @@
+{
+  "api": 1,
+  "name": "2114",
+  "title": "1K x 4 static RAM",
+  "drawer": "Memory",
+  "prefix": "U",
+  "behavior": {"native": "module.so"},
+  "params": {
+    "access_ns": {"default": "200", "values": ["100", "120", "150", "200", "250"], "help": "Speed grade: address access time"}
+  },
+  "logic": "nmos",
+  "kicad": {"footprint": "Package_DIP:DIP-18_W7.62mm"},
+  "pins": [
+    {"name": "A[0..9]", "number": [5, 6, 7, 4, 3, 2, 1, 17, 16, 15], "type": "in"},
+    {"name": "D[0..3]", "number": [14, 13, 12, 11], "type": "bidir"},
+    {"name": "CS", "number": 8, "type": "in"},
+    {"name": "WE", "number": 10, "type": "in"},
+    {"name": "VCC", "number": 18, "type": "power"},
+    {"name": "GND", "number": 9, "type": "ground"}
+  ]
+}

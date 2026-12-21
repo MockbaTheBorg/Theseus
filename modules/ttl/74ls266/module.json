@@ -1,0 +1,39 @@
+{
+  "api": 1,
+  "name": "74ls266",
+  "title": "Quad 2-input XNOR gate with open collector outputs",
+  "drawer": "TTL 74xx",
+  "prefix": "U",
+  "symbol": {"use": "xnor2"},
+  "kicad": {"symbol": "4xxx:4077", "footprint": "Package_DIP:DIP-14_W7.62mm"},
+  "packages": [{"footprint": "Package_SO:SOIC-14_3.9x8.7mm_P1.27mm"}],
+  // The pins are those of the 4077, so it lends the symbol.
+  "logic": "ls",
+  "behavior": {
+    "tplh": [7, 18, 23],
+    "tphl": [7, 18, 23],
+    "floating": "high",
+    "gates": [
+      {"op": "xnor", "in": ["1A", "1B"], "out": "1Y", "open_collector": true},
+      {"op": "xnor", "in": ["2A", "2B"], "out": "2Y", "open_collector": true},
+      {"op": "xnor", "in": ["3A", "3B"], "out": "3Y", "open_collector": true},
+      {"op": "xnor", "in": ["4A", "4B"], "out": "4Y", "open_collector": true}
+    ]
+  },
+  "pins": [
+    {"name": "1A", "number": 1, "type": "in"},
+    {"name": "1B", "number": 2, "type": "in"},
+    {"name": "1Y", "number": 3, "type": "open_collector"},
+    {"name": "2A", "number": 5, "type": "in"},
+    {"name": "2B", "number": 6, "type": "in"},
+    {"name": "2Y", "number": 4, "type": "open_collector"},
+    {"name": "3A", "number": 8, "type": "in"},
+    {"name": "3B", "number": 9, "type": "in"},
+    {"name": "3Y", "number": 10, "type": "open_collector"},
+    {"name": "4A", "number": 12, "type": "in"},
+    {"name": "4B", "number": 13, "type": "in"},
+    {"name": "4Y", "number": 11, "type": "open_collector"},
+    {"name": "VCC", "number": 14, "type": "power", "volts": [4.75, 5.25]},
+    {"name": "GND", "number": 7, "type": "ground"}
+  ]
+}

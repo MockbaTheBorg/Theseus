@@ -1,0 +1,17 @@
+{
+  "api": 1,
+  "name": "1n5817",
+  "title": "Schottky diode, 20 V, 1 A",
+  "drawer": "Discrete",
+  "prefix": "D",
+  "kicad": {"symbol": "Diode:1N5817", "footprint": "Diode_THT:D_DO-41_SOD81_P10.16mm_Horizontal"},
+  "behavior": {
+    "analog": [
+      {"type": "diode", "pins": ["A", "K"], "is": 2e-06, "n": 1.04, "rs": 0.08, "cj": 1.9e-10, "tt": 1e-10, "breakdown": 20, "max_amperes": 1, "watts": 1.25}
+    ]
+  },
+  "pins": [
+    {"name": "K", "number": 1, "type": "passive"},
+    {"name": "A", "number": 2, "type": "passive"}
+  ]
+}

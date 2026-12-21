@@ -1,0 +1,76 @@
+// The front panel of the user's own circuit: its switches, buttons, potentiometers, displays, lights and
+// meters in one window, to operate it without looking for them on the sheet. It follows the project by
+// itself. In edit mode its elements can be moved, renamed, hidden and, if they are displays, resized.
+// SPDX-License-Identifier: AGPL-3.0-or-later
+#pragma once
+
+#include <map>
+#include <vector>
+
+#include "document.h"
+#include "panel.h"
+
+class ControlPanel : public panel::Face {
+    Q_OBJECT
+  public:
+    explicit ControlPanel(Document &);
+
+    static bool useful(const Document &); // is there something to operate, or a display?
+    void set_running(bool);
+    // What lights, displays and meters show, by full reference.
+    void show_news(const std::map<std::string, int> &lights, const std::map<std::string, std::string> &displays,
+                   const std::map<std::string, QString> &readings);
+
+    bool editing() const { return edit_->isChecked(); }
+    void set_editing(bool on) { edit_->setChecked(on); }
+    std::vector<std::string> elements() const; // that are shown
+    QWidget *control(const std::string &ref) const; // the button, knob or display itself
+    QRect place(const std::string &ref) const;      // on the panel, with its name
+    QWidget *surface() const { return cover_; }     // takes the mouse in edit mode
+    void rename(const std::string &ref, const QString &name); // empty: its reference
+    void set_look(const std::string &ref, const QString &look); // such as "slide"; empty: the usual one
+    void set_colour(const std::string &ref, const QString &colour);
+    void hide_element(const std::string &ref, bool hidden = true);
+    void arrange(); // forgets the places
+
+  Q_SIGNALS:
+    void button(const QString &ref, bool down);
+    void knob(const QString &ref, const QString &param, const QString &value);
+    void closed(); // by the user
+
+  protected:
+    bool eventFilter(QObject *, QEvent *) override;
+    void closeEvent(QCloseEvent *) override;
+
+  private:
+    enum Kind { Display, Meter, Light, Knob, Encoder, Switch, Button, None };
+    struct Element {
+        std::string ref;
+        Kind kind;
+        QWidget *box;     // with the name
+        QWidget *control;
+        QSizeF natural;   // of a display at scale 1
+    };
+    static Kind kind_of(const theseus::ModuleInfo &);
+    static std::vector<std::pair<std::string, const theseus::Part *>> parts(const Document &); // one for each reference
+    QString signature() const; // changes when the elements must be made anew
+    void rebuild();
+    void refresh(); // the positions of switches and knobs
+    void fit();     // the panel is never smaller than what is on it
+    theseus::PanelItem item(const std::string &ref) const;
+    void store(const theseus::PanelItem &); // and the places of all others, which then stay too
+    void ask_name(const std::string &ref);
+    void menu(int element, QPoint global);
+    int at(QPoint) const; // the topmost element, or -1
+
+    Document &doc_;
+    panel::Section *board_;
+    QWidget *cover_;
+    panel::Key *edit_, *arrange_;
+    panel::Print *hint_;
+    std::vector<Element> elements_;
+    QString signature_;
+    int chosen_ = -1;
+    bool resizing_ = false, dragging_ = false;
+    QPoint grab_; // from the corner of the element
+};

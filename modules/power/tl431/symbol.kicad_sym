@@ -1,0 +1,47 @@
+(kicad_symbol_lib
+	(version 20241209)
+	(generator "theseus_import_symbols")
+	(symbol "TL431LP"
+		(pin_numbers (hide yes))
+		(pin_names (hide yes))
+		(property "Reference" "U" (at -2.54 2.54 0) (effects (font (size 1.27 1.27))))
+		(property "Value" "TL431LP" (at 0 -2.54 0) (effects (font (size 1.27 1.27))))
+		(symbol "TL431LP_0_1"
+			(polyline
+				(pts (xy -1.27 0) (xy 0 0) (xy 1.27 0))
+				(stroke (width 0) (type default))
+				(fill (type none))
+			)
+			(polyline
+				(pts (xy -0.762 -0.762) (xy -0.762 0.762) (xy 0.762 0) (xy -0.762 -0.762))
+				(stroke (width 0) (type default))
+				(fill (type outline))
+			)
+			(polyline
+				(pts (xy 0.254 -0.762) (xy 0.762 -0.762) (xy 0.762 0.762) (xy 0.762 0.762))
+				(stroke (width 0.254) (type default))
+				(fill (type none))
+			)
+		)
+		(symbol "TL431LP_1_1"
+			(pin passive line
+				(at -2.54 0 0)
+				(length 2.54)
+				(name "A" (effects (font (size 1.27 1.27))))
+				(number "2" (effects (font (size 1.27 1.27))))
+			)
+			(pin passive line
+				(at 0 2.54 270)
+				(length 2.54)
+				(name "REF" (effects (font (size 1.27 1.27))))
+				(number "1" (effects (font (size 1.27 1.27))))
+			)
+			(pin passive line
+				(at 2.54 0 180)
+				(length 2.54)
+				(name "K" (effects (font (size 1.27 1.27))))
+				(number "3" (effects (font (size 1.27 1.27))))
+			)
+		)
+	)
+)

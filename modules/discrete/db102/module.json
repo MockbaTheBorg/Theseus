@@ -1,0 +1,22 @@
+{
+  "api": 1,
+  "name": "db102",
+  "title": "Bridge rectifier, 1 A, 100 V",
+  "drawer": "Discrete",
+  "prefix": "D",
+  "kicad": {"symbol": "Device:D_Bridge_+AA-", "names": "ours", "footprint": "Diode_THT:Diode_Bridge_DIP-4_W7.62mm_P5.08mm"},
+  "behavior": {
+    "analog": [
+      {"type": "diode", "pins": ["AC1", "+"], "is": 7e-09, "n": 1.8, "rs": 0.034, "cj": 1.5e-11, "tt": 4e-06, "breakdown": 100, "max_amperes": 1, "watts": 3},
+      {"type": "diode", "pins": ["AC2", "+"], "is": 7e-09, "n": 1.8, "rs": 0.034, "cj": 1.5e-11, "tt": 4e-06, "breakdown": 100, "max_amperes": 1, "watts": 3},
+      {"type": "diode", "pins": ["-", "AC1"], "is": 7e-09, "n": 1.8, "rs": 0.034, "cj": 1.5e-11, "tt": 4e-06, "breakdown": 100, "max_amperes": 1, "watts": 3},
+      {"type": "diode", "pins": ["-", "AC2"], "is": 7e-09, "n": 1.8, "rs": 0.034, "cj": 1.5e-11, "tt": 4e-06, "breakdown": 100, "max_amperes": 1, "watts": 3}
+    ]
+  },
+  "pins": [
+    {"name": "+", "number": 1, "type": "passive"},
+    {"name": "AC1", "number": 2, "type": "passive"},
+    {"name": "AC2", "number": 3, "type": "passive"},
+    {"name": "-", "number": 4, "type": "passive"}
+  ]
+}

@@ -1,0 +1,419 @@
+{
+ "theseus": 1,
+ "design": "schematic",
+ "name": "Voltmeter with MSP430G2452",
+ "corner": "typ",
+ "strict": false,
+ "parts": [
+  {
+   "at": [
+    7620,
+    5080
+   ],
+   "module": "msp430g2452",
+   "ref": "U1",
+   "params": {
+    "image": "meter.hex"
+   }
+  },
+  {
+   "at": [
+    7620,
+    3048
+   ],
+   "module": "vcc",
+   "ref": "#PWR",
+   "params": {
+    "net": "3V3"
+   }
+  },
+  {
+   "at": [
+    7620,
+    6985
+   ],
+   "module": "gnd",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    2540,
+    3302
+   ],
+   "module": "resistor",
+   "ref": "R1",
+   "params": {
+    "ohms": "47k"
+   }
+  },
+  {
+   "at": [
+    2540,
+    2921
+   ],
+   "module": "vcc",
+   "ref": "#PWR",
+   "params": {
+    "net": "3V3"
+   }
+  },
+  {
+   "at": [
+    11938,
+    3683
+   ],
+   "module": "gnd",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    5080,
+    9652
+   ],
+   "module": "capacitor",
+   "ref": "C1",
+   "params": {
+    "farads": "100n"
+   }
+  },
+  {
+   "at": [
+    5080,
+    9271
+   ],
+   "module": "vcc",
+   "ref": "#PWR",
+   "params": {
+    "net": "3V3"
+   }
+  },
+  {
+   "at": [
+    5080,
+    10033
+   ],
+   "module": "gnd",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    16764,
+    3048
+   ],
+   "module": "potentiometer",
+   "ref": "RV1",
+   "params": {
+    "ohms": "10k",
+    "position": "60"
+   }
+  },
+  {
+   "at": [
+    16764,
+    2667
+   ],
+   "module": "vcc",
+   "ref": "#PWR",
+   "params": {
+    "net": "3V3"
+   }
+  },
+  {
+   "at": [
+    16764,
+    3429
+   ],
+   "module": "gnd",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    16764,
+    7112
+   ],
+   "module": "oled-128x32",
+   "ref": "DS1"
+  },
+  {
+   "at": [
+    16764,
+    5588
+   ],
+   "module": "vcc",
+   "ref": "#PWR",
+   "params": {
+    "net": "3V3"
+   }
+  },
+  {
+   "at": [
+    16764,
+    8636
+   ],
+   "module": "gnd",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    16764,
+    11176
+   ],
+   "module": "resistor",
+   "ref": "R2",
+   "params": {
+    "ohms": "330"
+   }
+  },
+  {
+   "at": [
+    19304,
+    11176
+   ],
+   "module": "led",
+   "ref": "D1"
+  },
+  {
+   "at": [
+    18923,
+    11176
+   ],
+   "module": "gnd",
+   "ref": "#PWR"
+  }
+ ],
+ "wires": [
+  [
+   3302,
+   3937,
+   6477,
+   3937
+  ],
+  [
+   8763,
+   3683,
+   11938,
+   3683
+  ],
+  [
+   8763,
+   4572,
+   11938,
+   4572
+  ],
+  [
+   8763,
+   5080,
+   11938,
+   5080
+  ],
+  [
+   8763,
+   5588,
+   11938,
+   5588
+  ],
+  [
+   8763,
+   5842,
+   11938,
+   5842
+  ],
+  [
+   17653,
+   3048,
+   17145,
+   3048
+  ],
+  [
+   16256,
+   10795,
+   16764,
+   10795
+  ],
+  [
+   16256,
+   11557,
+   16764,
+   11557
+  ],
+  [
+   20193,
+   11176,
+   19685,
+   11176
+  ],
+  [
+   13970,
+   6858,
+   14478,
+   6858
+  ],
+  [
+   13970,
+   7366,
+   14478,
+   7366
+  ]
+ ],
+ "labels": [
+  {
+   "at": [
+    3302,
+    3937
+   ],
+   "text": "RST"
+  },
+  {
+   "at": [
+    2540,
+    3683
+   ],
+   "text": "RST"
+  },
+  {
+   "at": [
+    11938,
+    4572
+   ],
+   "text": "PWM"
+  },
+  {
+   "at": [
+    11938,
+    5080
+   ],
+   "text": "A4"
+  },
+  {
+   "at": [
+    11938,
+    5588
+   ],
+   "text": "SCL"
+  },
+  {
+   "at": [
+    11938,
+    5842
+   ],
+   "text": "SDA"
+  },
+  {
+   "at": [
+    17653,
+    3048
+   ],
+   "text": "A4"
+  },
+  {
+   "at": [
+    16256,
+    10795
+   ],
+   "text": "PWM"
+  },
+  {
+   "at": [
+    16256,
+    11557
+   ],
+   "text": "LED"
+  },
+  {
+   "at": [
+    20193,
+    11176
+   ],
+   "text": "LED"
+  },
+  {
+   "at": [
+    13970,
+    6858
+   ],
+   "text": "SDA"
+  },
+  {
+   "at": [
+    13970,
+    7366
+   ],
+   "text": "SCL"
+  }
+ ],
+ "notes": [
+  {
+   "at": [
+    0,
+    -1270
+   ],
+   "size": 254,
+   "text": "Voltmeter with MSP430G2452"
+  },
+  {
+   "at": [
+    0,
+    -762
+   ],
+   "size": 127,
+   "text": "RV1 at A4 is shown on the I2C OLED by the USI, in figures and as a bar; D1 gets brighter with the voltage, by a PWM of Timer_A at P1.2.\nThe DCO runs at its calibrated 8 MHz, as set in meter.c. Turn the mouse wheel over RV1."
+  }
+ ],
+ "no_connects": [
+  [
+   8763,
+   4064
+  ],
+  [
+   8763,
+   4318
+  ],
+  [
+   8763,
+   4826
+  ],
+  [
+   8763,
+   5334
+  ],
+  [
+   6477,
+   4318
+  ],
+  [
+   6477,
+   4572
+  ],
+  [
+   6477,
+   4826
+  ],
+  [
+   6477,
+   5080
+  ],
+  [
+   6477,
+   5334
+  ],
+  [
+   6477,
+   5588
+  ],
+  [
+   6477,
+   5842
+  ],
+  [
+   6477,
+   6096
+  ]
+ ],
+ "builds": [
+  {
+   "output": "meter.hex",
+   "source": "meter.c",
+   "tool": "msp430-gcc-msp430g2452"
+  }
+ ]
+}

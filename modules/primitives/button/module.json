@@ -1,0 +1,20 @@
+{
+  "api": 1,
+  "name": "button",
+  "title": "Push button",
+  "drawer": "Switches",
+  "prefix": "SW",
+  "behavior": {
+    "primitive": "button",
+    "analog": [{"type": "switch", "pins": ["1", "2"], "ohms": 0.05}],
+    "either": true
+  },
+  "kicad": {
+    "symbol": "Switch:SW_Push",
+    "footprint": "Button_Switch_THT:SW_PUSH_6mm"
+  },
+  "pins": [
+    {"name": "1", "number": 1, "type": "passive"},
+    {"name": "2", "number": 2, "type": "passive"}
+  ]
+}

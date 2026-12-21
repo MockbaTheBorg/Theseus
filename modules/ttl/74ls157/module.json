@@ -1,0 +1,31 @@
+{
+  "api": 1,
+  "name": "74ls157",
+  "title": "Four 2-to-1 line data selectors",
+  "drawer": "TTL 74xx",
+  "prefix": "U",
+  "kicad": {"symbol": "74xx:74LS157", "footprint": "Package_DIP:DIP-16_W7.62mm", "names": {"1": "SELECT", "2": "1A", "3": "1B", "4": "1Y", "5": "2A", "6": "2B", "7": "2Y", "9": "3Y", "10": "3B", "11": "3A", "12": "4Y", "13": "4B", "14": "4A", "15": "STB"}},
+  "packages": [{"footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"}],
+  "logic": "ls",
+  "behavior": {
+    "native": "module.so"
+  },
+  "pins": [
+    {"name": "1A", "number": 2, "type": "in"},
+    {"name": "2A", "number": 5, "type": "in"},
+    {"name": "3A", "number": 11, "type": "in"},
+    {"name": "4A", "number": 14, "type": "in"},
+    {"name": "1B", "number": 3, "type": "in"},
+    {"name": "2B", "number": 6, "type": "in"},
+    {"name": "3B", "number": 10, "type": "in"},
+    {"name": "4B", "number": 13, "type": "in"},
+    {"name": "1Y", "number": 4, "type": "out"},
+    {"name": "2Y", "number": 7, "type": "out"},
+    {"name": "3Y", "number": 9, "type": "out"},
+    {"name": "4Y", "number": 12, "type": "out"},
+    {"name": "SELECT", "number": 1, "type": "in"},
+    {"name": "STROBE", "number": 15, "type": "in"},
+    {"name": "VCC", "number": 16, "type": "power", "volts": [4.75, 5.25]},
+    {"name": "GND", "number": 8, "type": "ground"}
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "api": 1,
+  "name": "ds1287",
+  "title": "DS1287 clock and calendar with battery inside, 50 bytes of memory",
+  "drawer": "Interface",
+  "prefix": "U",
+  "behavior": {"native": "module.so"},
+  "symbol": "ds1287",
+  "kicad": {"footprint": "Package_DIP:DIP-24_W15.24mm"},
+  "writes_back": "image",
+  "params": {
+    "time": {"default": "now", "help": "When the simulation starts: now, or a time like 2026-12-31 23:59:00"},
+    "image": {"default": "", "file": true, "help": "Registers and memory. Kept when the simulation stops"}
+  },
+  "pins": [
+    {"name": "MOT", "number": 1, "type": "in"},
+    {"name": "AD[0..7]", "number": [4, 5, 6, 7, 8, 9, 10, 11], "type": "bidir"},
+    {"name": "CS", "number": 13, "type": "in"},
+    {"name": "AS", "number": 14, "type": "in"},
+    {"name": "R/W", "number": 15, "type": "in"},
+    {"name": "DS", "number": 17, "type": "in"},
+    {"name": "RESET", "number": 18, "type": "in"},
+    {"name": "IRQ", "number": 19, "type": "open_collector"},
+    {"name": "SQW", "number": 23, "type": "out"},
+    {"name": "VCC", "number": 24, "type": "power"},
+    {"name": "GND", "number": 12, "type": "ground"}
+  ]
+}

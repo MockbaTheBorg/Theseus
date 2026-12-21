@@ -1,0 +1,31 @@
+{
+  "api": 1,
+  "name": "bench-supply",
+  "title": "Bench power supply: two adjustable outputs and 5 V, all isolated",
+  "drawer": "Power",
+  "prefix": "PSU",
+  "behavior": {
+    "sources": [
+      {"plus": "OUT1+", "minus": "OUT1-", "volts": "volts_1", "on": "output_1", "limit": "limit_1"},
+      {"plus": "OUT2+", "minus": "OUT2-", "volts": "volts_2", "on": "output_2", "limit": "limit_2"},
+      {"plus": "5V+", "minus": "5V-", "volts": 5, "on": "output_5v"}
+    ]
+  },
+  "params": {
+    "volts_1": {"default": 12, "min": "0", "max": "30", "help": "Voltage of output 1, 0 to 30 V"},
+    "output_1": {"default": "true", "help": "Output 1 is switched on"},
+    "limit_1": {"default": 0, "min": "0", "max": "5", "help": "Current limit of output 1 in amperes; 0: none, an ideal source"},
+    "volts_2": {"default": 12, "min": "0", "max": "30", "help": "Voltage of output 2, 0 to 30 V"},
+    "output_2": {"default": "true", "help": "Output 2 is switched on"},
+    "limit_2": {"default": 0, "min": "0", "max": "5", "help": "Current limit of output 2 in amperes; 0: none, an ideal source"},
+    "output_5v": {"default": "true", "help": "The fixed output is switched on"}
+  },
+  "pins": [
+    {"name": "OUT1+", "number": 1, "type": "supply"},
+    {"name": "OUT1-", "number": 2, "type": "supply"},
+    {"name": "OUT2+", "number": 3, "type": "supply"},
+    {"name": "OUT2-", "number": 4, "type": "supply"},
+    {"name": "5V+", "number": 5, "type": "supply"},
+    {"name": "5V-", "number": 6, "type": "supply"}
+  ]
+}

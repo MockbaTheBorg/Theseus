@@ -1,0 +1,25 @@
+{
+  "name": "MSP430F1612 check",
+  "components": {
+    "VCC1": { "module": "vcc", "params": { "net": "3V3", "volts": 3.3 } }, "GND1": { "module": "gnd" },
+    "U1": { "module": "msp430f1612", "params": { "image": "@MSP430_DIR@/f1612.hex" } },
+    "R1": { "module": "resistor", "params": { "ohms": 47000 } },
+    "Y1": { "module": "crystal", "params": { "frequency": 32768 } },
+    "Y2": { "module": "crystal", "params": { "frequency": 4000000 } },
+    "TERM": { "module": "serial-terminal", "params": { "baud": 9600 } }
+  },
+  "nets": {
+    "3V3": ["VCC1.1", "U1.DVCC", "U1.AVCC", "R1.1"],
+    "GND": ["GND1.1", "U1.DVSS", "U1.AVSS", "TERM.CTS"],
+    "RST": ["R1.2", "U1.RST"],
+    "XA": ["Y1.1", "U1.XIN"],
+    "XB": ["Y1.2", "U1.XOUT"],
+    "X2A": ["Y2.1", "U1.XT2IN"],
+    "X2B": ["Y2.2", "U1.XT2OUT"],
+    "LOOP": ["U1.P3.4", "U1.P3.5"],
+    "P": ["U1.P5.0", "U1.P6.0"],
+    "PWM": ["U1.P4.1"],
+    "TX": ["U1.P3.6", "TERM.RX"],
+    "RX": ["U1.P3.7", "TERM.TX"]
+  }
+}

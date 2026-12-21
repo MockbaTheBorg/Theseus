@@ -1,0 +1,19 @@
+{
+  "api": 1,
+  "name": "1n4148",
+  "title": "Signal diode",
+  "drawer": "Discrete",
+  "prefix": "D",
+  "behavior": {
+    "native": "module.so",
+    "analog": [{"type": "diode", "pins": ["A", "K"], "is": 2.52e-9, "n": 1.752, "rs": 0.568, "cj": 4e-12, "tt": 6e-9, "breakdown": 100, "max_amperes": 0.3, "watts": 0.5}],
+    "either": true
+  },
+  "symbol": {"use": "diode", "units": [["1", "2"]], "power": []},
+  "kicad": {"symbol": "Diode:1N4148", "footprint": "Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal"},
+  "packages": [{"footprint": "Diode_SMD:D_SOD-123"}],
+  "pins": [
+    {"name": "K", "number": 1, "type": "open_collector"},
+    {"name": "A", "number": 2, "type": "open_collector"}
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "theseus": 1,
+  "design": "schematic",
+  "name": "Colpitts oscillator",
+  "corner": "typ",
+  "strict": false,
+  "parts": [
+    {"at":[3810,508],"module":"vcc","params":{"net":"+12V"},"ref":"#PWR"},
+    {"at":[1270,1778],"module":"resistor","params":{"ohms":"33k"},"ref":"R1"},
+    {"at":[1270,3048],"module":"resistor","params":{"ohms":"10k"},"ref":"R2"},
+    {"at":[1270,3429],"module":"gnd","ref":"#PWR"},
+    {"at":[2286,3048],"module":"capacitor","params":{"farads":"10n"},"ref":"C3"},
+    {"at":[2286,3429],"module":"gnd","ref":"#PWR"},
+    {"at":[3810,2413],"module":"2n3904","ref":"Q1"},
+    {"at":[4064,1397],"module":"inductor","params":{"henries":"10u","ohms":"0.5"},"ref":"L1"},
+    {"at":[5588,2286],"module":"capacitor","params":{"farads":"2n2"},"ref":"C1"},
+    {"at":[4064,3810],"module":"resistor","params":{"ohms":"1k"},"ref":"R3"},
+    {"at":[4064,4191],"module":"gnd","ref":"#PWR"},
+    {"at":[5588,3810],"module":"capacitor","params":{"farads":"10n"},"ref":"C2"},
+    {"at":[5588,4191],"module":"gnd","ref":"#PWR"},
+    {"at":[8382,2286],"module":"oscilloscope","params":{"time_div":"200n"},"ref":"SCOPE1"},
+    {"at":[7366,3302],"module":"gnd","ref":"#PWR"}
+  ],
+  "wires": [
+    [1270,1016,4064,1016],
+    [3810,508,3810,1016],
+    [1270,1016,1270,1397],
+    [1270,2159,1270,2667],
+    [1270,2413,3302,2413],
+    [2286,2413,2286,2667],
+    [4064,1778,4064,1905],
+    [4064,1778,5588,1778],
+    [5588,1778,5588,1905],
+    [4064,2921,4064,3429],
+    [4064,3175,5588,3175],
+    [5588,2667,5588,3429],
+    [5588,1778,7620,1778],
+    [5588,3175,6858,3175],
+    [6858,3175,6858,2032],
+    [6858,2032,7620,2032],
+    [7620,2794,7366,2794],
+    [7366,2794,7366,3302]
+  ],
+  "labels": [
+    {"at":[5969,1778],"text":"COLLECTOR"},
+    {"at":[5969,3175],"text":"EMITTER"}
+  ],
+  "notes": [
+    {"at":[0,-1524],"size":254,"text":"Colpitts oscillator, 1.2 MHz"},
+    {"at":[0,-1016],"size":127,"text":"A 2N3904 in common base. The inductor and the two capacitors set the frequency."}
+  ],
+  "no_connects": [
+    [7620,2286],
+    [7620,2540]
+  ]
+}

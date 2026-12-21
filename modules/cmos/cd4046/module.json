@@ -1,0 +1,51 @@
+{
+  "api": 1,
+  "name": "cd4046",
+  "title": "Phase-locked loop",
+  "drawer": "CMOS 4000",
+  "prefix": "U",
+  "kicad": {"symbol": "4xxx:4046", "footprint": "Package_DIP:DIP-16_W7.62mm", "names": "ours"},
+  "packages": [{"footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"}],
+  "logic": "cd4000",
+  "behavior": {
+    "native": "module.so",
+    "internal": ["SIG", "HA", "HB", "UA", "UB", "LA", "LB"],
+    "analog": [
+      {"type": "mirror", "pins": ["R1", "VSS"], "follow": "VCOIN", "volts": -1.3, "ohms": 300, "outputs": [{"pins": ["VDD", "C1A"], "ratio": 1.34, "control": "UA"}, {"pins": ["VDD", "C1B"], "ratio": 1.34, "control": "UB"}]},
+      {"type": "mirror", "pins": ["R2", "VSS"], "follow": "VDD", "volts": -1.3, "ohms": 300, "outputs": [{"pins": ["VDD", "C1A"], "ratio": 1.34, "control": "UA"}, {"pins": ["VDD", "C1B"], "ratio": 1.34, "control": "UB"}]},
+      {"type": "switch", "pins": ["C1A", "VSS"], "ohms": 60, "off_ohms": 100000000000.0, "control": "LA"},
+      {"type": "switch", "pins": ["C1B", "VSS"], "ohms": 60, "off_ohms": 100000000000.0, "control": "LB"},
+      {"type": "diode", "pins": ["VSS", "C1A"], "is": 1e-14, "rs": 20},
+      {"type": "diode", "pins": ["VSS", "C1B"], "is": 1e-14, "rs": 20},
+      {"type": "capacitor", "pins": ["C1A", "C1B"], "farads": 3.2e-11},
+      {"type": "resistor", "pins": ["VDD", "half"], "ohms": 200000},
+      {"type": "resistor", "pins": ["half", "VSS"], "ohms": 200000},
+      {"type": "compare", "pins": ["C1A", "half"], "out": "HA", "hysteresis": 0.02},
+      {"type": "compare", "pins": ["C1B", "half"], "out": "HB", "hysteresis": 0.02},
+      {"type": "nmos", "pins": ["VDD", "VCOIN", "DEMO"], "vto": 1.3, "kp": 0.002, "cgs": 1e-12, "cgd": 1e-12},
+      {"type": "diode", "pins": ["VSS", "ZEN"], "is": 1e-14, "rs": 50, "breakdown": 5.5, "max_amperes": 0.02},
+      {"type": "resistor", "pins": ["SIGIN", "VDD"], "ohms": 4000000.0},
+      {"type": "resistor", "pins": ["SIGIN", "VSS"], "ohms": 4000000.0},
+      {"type": "capacitor", "pins": ["SIGIN", "VSS"], "farads": 5e-12},
+      {"type": "compare", "pins": ["SIGIN", "half"], "out": "SIG", "hysteresis": 0.2}
+    ]
+  },
+  "pins": [
+    {"name": "SIGIN", "number": 14, "type": "passive"},
+    {"name": "COMPIN", "number": 3, "type": "in"},
+    {"name": "INH", "number": 5, "type": "in"},
+    {"name": "PC1", "number": 2, "type": "out"},
+    {"name": "PC2", "number": 13, "type": "tristate"},
+    {"name": "PCP", "number": 1, "type": "out"},
+    {"name": "VCOUT", "number": 4, "type": "out"},
+    {"name": "VCOIN", "number": 9, "type": "passive"},
+    {"name": "DEMO", "number": 10, "type": "passive"},
+    {"name": "C1A", "number": 6, "type": "passive"},
+    {"name": "C1B", "number": 7, "type": "passive"},
+    {"name": "R1", "number": 11, "type": "passive"},
+    {"name": "R2", "number": 12, "type": "passive"},
+    {"name": "ZEN", "number": 15, "type": "passive"},
+    {"name": "VDD", "number": 16, "type": "power", "volts": [3, 18], "amperes": 2e-05},
+    {"name": "VSS", "number": 8, "type": "ground"}
+  ]
+}

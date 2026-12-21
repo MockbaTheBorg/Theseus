@@ -1,0 +1,11 @@
+{
+  "api": 1,
+  "name": "logic-probe",
+  "title": "Logic probe",
+  "drawer": "Instruments",
+  "prefix": "PROBE",
+  "behavior": {"native": "module.so"},
+  "pins": [
+    {"name": "TIP", "number": 1, "type": "sense"}
+  ]
+}

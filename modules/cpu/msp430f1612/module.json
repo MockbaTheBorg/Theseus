@@ -1,0 +1,1229 @@
+{
+  "api": 1,
+  "name": "msp430f1612",
+  "title": "16-bit MSP430 microcontroller with 55K of flash, 5K of RAM, two timers, a multiplier and two USARTs, in 64 pins",
+  "drawer": "CPUs",
+  "prefix": "U",
+  "kicad": {
+    "footprint": "Package_QFP:LQFP-64_10x10mm_P0.5mm"
+  },
+  "logic": {
+    "family": "cmos",
+    "threshold": 0,
+    "threshold_of_supply": 0.5,
+    "low_max": 0,
+    "low_max_of_supply": 0.25,
+    "high_min": 0,
+    "high_min_of_supply": 0.75,
+    "hysteresis_of_supply": 0.1,
+    "low_ohms": 40,
+    "high_ohms": 50,
+    "max_low": 0.048,
+    "max_high": 0.048
+  },
+  "behavior": {
+    "native": "module.so",
+    "oscillators": [
+      {
+        "in": "XIN",
+        "out": "XOUT",
+        "biased": true
+      },
+      {
+        "in": "XT2IN",
+        "out": "XT2OUT",
+        "biased": true
+      }
+    ],
+    "internal": [
+      "REF15",
+      "REF25",
+      "D0B0",
+      "D0B1",
+      "D0B2",
+      "D0B3",
+      "D0B4",
+      "D0B5",
+      "D0B6",
+      "D0B7",
+      "D0B8",
+      "D0B9",
+      "D0B10",
+      "D0B11",
+      "D0N0",
+      "D0N1",
+      "D0N2",
+      "D0N3",
+      "D0N4",
+      "D0N5",
+      "D0N6",
+      "D0N7",
+      "D0N8",
+      "D0N9",
+      "D0N10",
+      "D0N11",
+      "D0INT",
+      "D0EXT",
+      "D0G1",
+      "D0G3",
+      "D0ON",
+      "D0ZERO",
+      "D1B0",
+      "D1B1",
+      "D1B2",
+      "D1B3",
+      "D1B4",
+      "D1B5",
+      "D1B6",
+      "D1B7",
+      "D1B8",
+      "D1B9",
+      "D1B10",
+      "D1B11",
+      "D1N0",
+      "D1N1",
+      "D1N2",
+      "D1N3",
+      "D1N4",
+      "D1N5",
+      "D1N6",
+      "D1N7",
+      "D1N8",
+      "D1N9",
+      "D1N10",
+      "D1N11",
+      "D1INT",
+      "D1EXT",
+      "D1G1",
+      "D1G3",
+      "D1ON",
+      "D1ZERO"
+    ],
+    "analog": [
+      {
+        "type": "transfer",
+        "pins": [
+          "AVSS",
+          "AVSS",
+          "ref15",
+          "AVSS"
+        ],
+        "gain": 0,
+        "volts": 1.5,
+        "ohms": 1
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "ref15",
+          "VREF+"
+        ],
+        "ohms": 1,
+        "off_ohms": 1000000000000.0,
+        "control": "REF15"
+      },
+      {
+        "type": "transfer",
+        "pins": [
+          "AVSS",
+          "AVSS",
+          "ref25",
+          "AVSS"
+        ],
+        "gain": 0,
+        "volts": 2.5,
+        "ohms": 1
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "ref25",
+          "VREF+"
+        ],
+        "ohms": 1,
+        "off_ohms": 1000000000000.0,
+        "control": "REF25"
+      },
+      {
+        "type": "transfer",
+        "pins": [
+          "VREF+",
+          "AVSS",
+          "d0ri",
+          "AVSS"
+        ],
+        "gain": 1,
+        "ohms": 0.1
+      },
+      {
+        "type": "transfer",
+        "pins": [
+          "VEREF+",
+          "AVSS",
+          "d0re",
+          "AVSS"
+        ],
+        "gain": 1,
+        "ohms": 0.1
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d0ri",
+          "d0r"
+        ],
+        "ohms": 0.01,
+        "off_ohms": 1000000000000.0,
+        "control": "D0INT"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d0re",
+          "d0r"
+        ],
+        "ohms": 0.01,
+        "off_ohms": 1000000000000.0,
+        "control": "D0EXT"
+      },
+      {
+        "type": "resistor",
+        "pins": [
+          "d0r",
+          "AVSS"
+        ],
+        "ohms": 1000000000.0
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d0r",
+          "d0l"
+        ],
+        "ohms": 2048000,
+        "off_ohms": 1000000000000.0,
+        "control": "D0B0"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d0l",
+          "AVSS"
+        ],
+        "ohms": 2048000,
+        "off_ohms": 1000000000000.0,
+        "control": "D0N0"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d0r",
+          "d0l"
+        ],
+        "ohms": 1024000,
+        "off_ohms": 1000000000000.0,
+        "control": "D0B1"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d0l",
+          "AVSS"
+        ],
+        "ohms": 1024000,
+        "off_ohms": 1000000000000.0,
+        "control": "D0N1"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d0r",
+          "d0l"
+        ],
+        "ohms": 512000,
+        "off_ohms": 1000000000000.0,
+        "control": "D0B2"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d0l",
+          "AVSS"
+        ],
+        "ohms": 512000,
+        "off_ohms": 1000000000000.0,
+        "control": "D0N2"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d0r",
+          "d0l"
+        ],
+        "ohms": 256000,
+        "off_ohms": 1000000000000.0,
+        "control": "D0B3"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d0l",
+          "AVSS"
+        ],
+        "ohms": 256000,
+        "off_ohms": 1000000000000.0,
+        "control": "D0N3"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d0r",
+          "d0l"
+        ],
+        "ohms": 128000,
+        "off_ohms": 1000000000000.0,
+        "control": "D0B4"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d0l",
+          "AVSS"
+        ],
+        "ohms": 128000,
+        "off_ohms": 1000000000000.0,
+        "control": "D0N4"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d0r",
+          "d0l"
+        ],
+        "ohms": 64000,
+        "off_ohms": 1000000000000.0,
+        "control": "D0B5"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d0l",
+          "AVSS"
+        ],
+        "ohms": 64000,
+        "off_ohms": 1000000000000.0,
+        "control": "D0N5"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d0r",
+          "d0l"
+        ],
+        "ohms": 32000,
+        "off_ohms": 1000000000000.0,
+        "control": "D0B6"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d0l",
+          "AVSS"
+        ],
+        "ohms": 32000,
+        "off_ohms": 1000000000000.0,
+        "control": "D0N6"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d0r",
+          "d0l"
+        ],
+        "ohms": 16000,
+        "off_ohms": 1000000000000.0,
+        "control": "D0B7"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d0l",
+          "AVSS"
+        ],
+        "ohms": 16000,
+        "off_ohms": 1000000000000.0,
+        "control": "D0N7"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d0r",
+          "d0l"
+        ],
+        "ohms": 8000,
+        "off_ohms": 1000000000000.0,
+        "control": "D0B8"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d0l",
+          "AVSS"
+        ],
+        "ohms": 8000,
+        "off_ohms": 1000000000000.0,
+        "control": "D0N8"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d0r",
+          "d0l"
+        ],
+        "ohms": 4000,
+        "off_ohms": 1000000000000.0,
+        "control": "D0B9"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d0l",
+          "AVSS"
+        ],
+        "ohms": 4000,
+        "off_ohms": 1000000000000.0,
+        "control": "D0N9"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d0r",
+          "d0l"
+        ],
+        "ohms": 2000,
+        "off_ohms": 1000000000000.0,
+        "control": "D0B10"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d0l",
+          "AVSS"
+        ],
+        "ohms": 2000,
+        "off_ohms": 1000000000000.0,
+        "control": "D0N10"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d0r",
+          "d0l"
+        ],
+        "ohms": 1000,
+        "off_ohms": 1000000000000.0,
+        "control": "D0B11"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d0l",
+          "AVSS"
+        ],
+        "ohms": 1000,
+        "off_ohms": 1000000000000.0,
+        "control": "D0N11"
+      },
+      {
+        "type": "resistor",
+        "pins": [
+          "d0l",
+          "AVSS"
+        ],
+        "ohms": 2048000
+      },
+      {
+        "type": "transfer",
+        "pins": [
+          "d0l",
+          "AVSS",
+          "d0o1",
+          "AVSS"
+        ],
+        "gain": 1,
+        "ohms": 0.1
+      },
+      {
+        "type": "transfer",
+        "pins": [
+          "d0l",
+          "AVSS",
+          "d0o3",
+          "AVSS"
+        ],
+        "gain": 3,
+        "ohms": 0.1
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d0o1",
+          "d0o"
+        ],
+        "ohms": 0.01,
+        "off_ohms": 1000000000000.0,
+        "control": "D0G1"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d0o3",
+          "d0o"
+        ],
+        "ohms": 0.01,
+        "off_ohms": 1000000000000.0,
+        "control": "D0G3"
+      },
+      {
+        "type": "resistor",
+        "pins": [
+          "d0o",
+          "AVSS"
+        ],
+        "ohms": 1000000000.0
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d0o",
+          "P6.6"
+        ],
+        "ohms": 1,
+        "off_ohms": 1000000000000.0,
+        "control": "D0ON"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "P6.6",
+          "AVSS"
+        ],
+        "ohms": 1,
+        "off_ohms": 1000000000000.0,
+        "control": "D0ZERO"
+      },
+      {
+        "type": "transfer",
+        "pins": [
+          "VREF+",
+          "AVSS",
+          "d1ri",
+          "AVSS"
+        ],
+        "gain": 1,
+        "ohms": 0.1
+      },
+      {
+        "type": "transfer",
+        "pins": [
+          "VEREF+",
+          "AVSS",
+          "d1re",
+          "AVSS"
+        ],
+        "gain": 1,
+        "ohms": 0.1
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d1ri",
+          "d1r"
+        ],
+        "ohms": 0.01,
+        "off_ohms": 1000000000000.0,
+        "control": "D1INT"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d1re",
+          "d1r"
+        ],
+        "ohms": 0.01,
+        "off_ohms": 1000000000000.0,
+        "control": "D1EXT"
+      },
+      {
+        "type": "resistor",
+        "pins": [
+          "d1r",
+          "AVSS"
+        ],
+        "ohms": 1000000000.0
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d1r",
+          "d1l"
+        ],
+        "ohms": 2048000,
+        "off_ohms": 1000000000000.0,
+        "control": "D1B0"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d1l",
+          "AVSS"
+        ],
+        "ohms": 2048000,
+        "off_ohms": 1000000000000.0,
+        "control": "D1N0"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d1r",
+          "d1l"
+        ],
+        "ohms": 1024000,
+        "off_ohms": 1000000000000.0,
+        "control": "D1B1"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d1l",
+          "AVSS"
+        ],
+        "ohms": 1024000,
+        "off_ohms": 1000000000000.0,
+        "control": "D1N1"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d1r",
+          "d1l"
+        ],
+        "ohms": 512000,
+        "off_ohms": 1000000000000.0,
+        "control": "D1B2"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d1l",
+          "AVSS"
+        ],
+        "ohms": 512000,
+        "off_ohms": 1000000000000.0,
+        "control": "D1N2"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d1r",
+          "d1l"
+        ],
+        "ohms": 256000,
+        "off_ohms": 1000000000000.0,
+        "control": "D1B3"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d1l",
+          "AVSS"
+        ],
+        "ohms": 256000,
+        "off_ohms": 1000000000000.0,
+        "control": "D1N3"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d1r",
+          "d1l"
+        ],
+        "ohms": 128000,
+        "off_ohms": 1000000000000.0,
+        "control": "D1B4"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d1l",
+          "AVSS"
+        ],
+        "ohms": 128000,
+        "off_ohms": 1000000000000.0,
+        "control": "D1N4"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d1r",
+          "d1l"
+        ],
+        "ohms": 64000,
+        "off_ohms": 1000000000000.0,
+        "control": "D1B5"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d1l",
+          "AVSS"
+        ],
+        "ohms": 64000,
+        "off_ohms": 1000000000000.0,
+        "control": "D1N5"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d1r",
+          "d1l"
+        ],
+        "ohms": 32000,
+        "off_ohms": 1000000000000.0,
+        "control": "D1B6"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d1l",
+          "AVSS"
+        ],
+        "ohms": 32000,
+        "off_ohms": 1000000000000.0,
+        "control": "D1N6"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d1r",
+          "d1l"
+        ],
+        "ohms": 16000,
+        "off_ohms": 1000000000000.0,
+        "control": "D1B7"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d1l",
+          "AVSS"
+        ],
+        "ohms": 16000,
+        "off_ohms": 1000000000000.0,
+        "control": "D1N7"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d1r",
+          "d1l"
+        ],
+        "ohms": 8000,
+        "off_ohms": 1000000000000.0,
+        "control": "D1B8"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d1l",
+          "AVSS"
+        ],
+        "ohms": 8000,
+        "off_ohms": 1000000000000.0,
+        "control": "D1N8"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d1r",
+          "d1l"
+        ],
+        "ohms": 4000,
+        "off_ohms": 1000000000000.0,
+        "control": "D1B9"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d1l",
+          "AVSS"
+        ],
+        "ohms": 4000,
+        "off_ohms": 1000000000000.0,
+        "control": "D1N9"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d1r",
+          "d1l"
+        ],
+        "ohms": 2000,
+        "off_ohms": 1000000000000.0,
+        "control": "D1B10"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d1l",
+          "AVSS"
+        ],
+        "ohms": 2000,
+        "off_ohms": 1000000000000.0,
+        "control": "D1N10"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d1r",
+          "d1l"
+        ],
+        "ohms": 1000,
+        "off_ohms": 1000000000000.0,
+        "control": "D1B11"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d1l",
+          "AVSS"
+        ],
+        "ohms": 1000,
+        "off_ohms": 1000000000000.0,
+        "control": "D1N11"
+      },
+      {
+        "type": "resistor",
+        "pins": [
+          "d1l",
+          "AVSS"
+        ],
+        "ohms": 2048000
+      },
+      {
+        "type": "transfer",
+        "pins": [
+          "d1l",
+          "AVSS",
+          "d1o1",
+          "AVSS"
+        ],
+        "gain": 1,
+        "ohms": 0.1
+      },
+      {
+        "type": "transfer",
+        "pins": [
+          "d1l",
+          "AVSS",
+          "d1o3",
+          "AVSS"
+        ],
+        "gain": 3,
+        "ohms": 0.1
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d1o1",
+          "d1o"
+        ],
+        "ohms": 0.01,
+        "off_ohms": 1000000000000.0,
+        "control": "D1G1"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d1o3",
+          "d1o"
+        ],
+        "ohms": 0.01,
+        "off_ohms": 1000000000000.0,
+        "control": "D1G3"
+      },
+      {
+        "type": "resistor",
+        "pins": [
+          "d1o",
+          "AVSS"
+        ],
+        "ohms": 1000000000.0
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "d1o",
+          "P6.7"
+        ],
+        "ohms": 1,
+        "off_ohms": 1000000000000.0,
+        "control": "D1ON"
+      },
+      {
+        "type": "switch",
+        "pins": [
+          "P6.7",
+          "AVSS"
+        ],
+        "ohms": 1,
+        "off_ohms": 1000000000000.0,
+        "control": "D1ZERO"
+      }
+    ]
+  },
+  "params": {
+    "image": {
+      "default": "",
+      "file": true,
+      "help": "Intel HEX from msp430-elf-objcopy: flash and information memory, with the vectors at FFE0h"
+    }
+  },
+  "pins": [
+    {
+      "name": "P1.0",
+      "number": 12,
+      "type": "bidir"
+    },
+    {
+      "name": "P1.1",
+      "number": 13,
+      "type": "bidir"
+    },
+    {
+      "name": "P1.2",
+      "number": 14,
+      "type": "bidir"
+    },
+    {
+      "name": "P1.3",
+      "number": 15,
+      "type": "bidir"
+    },
+    {
+      "name": "P1.4",
+      "number": 16,
+      "type": "bidir"
+    },
+    {
+      "name": "P1.5",
+      "number": 17,
+      "type": "bidir"
+    },
+    {
+      "name": "P1.6",
+      "number": 18,
+      "type": "bidir"
+    },
+    {
+      "name": "P1.7",
+      "number": 19,
+      "type": "bidir"
+    },
+    {
+      "name": "P2.0",
+      "number": 20,
+      "type": "bidir"
+    },
+    {
+      "name": "P2.1",
+      "number": 21,
+      "type": "bidir"
+    },
+    {
+      "name": "P2.2",
+      "number": 22,
+      "type": "bidir"
+    },
+    {
+      "name": "P2.3",
+      "number": 23,
+      "type": "bidir"
+    },
+    {
+      "name": "P2.4",
+      "number": 24,
+      "type": "bidir"
+    },
+    {
+      "name": "P2.5",
+      "number": 25,
+      "type": "bidir"
+    },
+    {
+      "name": "P2.6",
+      "number": 26,
+      "type": "bidir"
+    },
+    {
+      "name": "P2.7",
+      "number": 27,
+      "type": "bidir"
+    },
+    {
+      "name": "P3.0",
+      "number": 28,
+      "type": "bidir"
+    },
+    {
+      "name": "P3.1",
+      "number": 29,
+      "type": "bidir"
+    },
+    {
+      "name": "P3.2",
+      "number": 30,
+      "type": "bidir"
+    },
+    {
+      "name": "P3.3",
+      "number": 31,
+      "type": "bidir"
+    },
+    {
+      "name": "P3.4",
+      "number": 32,
+      "type": "bidir"
+    },
+    {
+      "name": "P3.5",
+      "number": 33,
+      "type": "bidir"
+    },
+    {
+      "name": "P3.6",
+      "number": 34,
+      "type": "bidir"
+    },
+    {
+      "name": "P3.7",
+      "number": 35,
+      "type": "bidir"
+    },
+    {
+      "name": "P4.0",
+      "number": 36,
+      "type": "bidir"
+    },
+    {
+      "name": "P4.1",
+      "number": 37,
+      "type": "bidir"
+    },
+    {
+      "name": "P4.2",
+      "number": 38,
+      "type": "bidir"
+    },
+    {
+      "name": "P4.3",
+      "number": 39,
+      "type": "bidir"
+    },
+    {
+      "name": "P4.4",
+      "number": 40,
+      "type": "bidir"
+    },
+    {
+      "name": "P4.5",
+      "number": 41,
+      "type": "bidir"
+    },
+    {
+      "name": "P4.6",
+      "number": 42,
+      "type": "bidir"
+    },
+    {
+      "name": "P4.7",
+      "number": 43,
+      "type": "bidir"
+    },
+    {
+      "name": "P5.0",
+      "number": 44,
+      "type": "bidir"
+    },
+    {
+      "name": "P5.1",
+      "number": 45,
+      "type": "bidir"
+    },
+    {
+      "name": "P5.2",
+      "number": 46,
+      "type": "bidir"
+    },
+    {
+      "name": "P5.3",
+      "number": 47,
+      "type": "bidir"
+    },
+    {
+      "name": "P5.4",
+      "number": 48,
+      "type": "bidir"
+    },
+    {
+      "name": "P5.5",
+      "number": 49,
+      "type": "bidir"
+    },
+    {
+      "name": "P5.6",
+      "number": 50,
+      "type": "bidir"
+    },
+    {
+      "name": "P5.7",
+      "number": 51,
+      "type": "bidir"
+    },
+    {
+      "name": "P6.0",
+      "number": 59,
+      "type": "bidir"
+    },
+    {
+      "name": "P6.1",
+      "number": 60,
+      "type": "bidir"
+    },
+    {
+      "name": "P6.2",
+      "number": 61,
+      "type": "bidir"
+    },
+    {
+      "name": "P6.3",
+      "number": 2,
+      "type": "bidir"
+    },
+    {
+      "name": "P6.4",
+      "number": 3,
+      "type": "bidir"
+    },
+    {
+      "name": "P6.5",
+      "number": 4,
+      "type": "bidir"
+    },
+    {
+      "name": "P6.6",
+      "number": 5,
+      "type": "bidir",
+      "analog": true
+    },
+    {
+      "name": "P6.7",
+      "number": 6,
+      "type": "bidir",
+      "analog": true
+    },
+    {
+      "name": "XIN",
+      "number": 8,
+      "type": "in"
+    },
+    {
+      "name": "XOUT",
+      "number": 9,
+      "type": "bidir"
+    },
+    {
+      "name": "XT2IN",
+      "number": 53,
+      "type": "in"
+    },
+    {
+      "name": "XT2OUT",
+      "number": 52,
+      "type": "bidir"
+    },
+    {
+      "name": "RST",
+      "number": 58,
+      "type": "in"
+    },
+    {
+      "name": "TCK",
+      "number": 57,
+      "type": "in",
+      "rests": "high"
+    },
+    {
+      "name": "TMS",
+      "number": 56,
+      "type": "in",
+      "rests": "high"
+    },
+    {
+      "name": "TDI",
+      "number": 55,
+      "type": "in",
+      "rests": "high"
+    },
+    {
+      "name": "TDO",
+      "number": 54,
+      "type": "bidir"
+    },
+    {
+      "name": "VREF+",
+      "number": 7,
+      "type": "passive"
+    },
+    {
+      "name": "VEREF+",
+      "number": 10,
+      "type": "passive"
+    },
+    {
+      "name": "VREF-",
+      "number": 11,
+      "type": "passive"
+    },
+    {
+      "name": "DVCC",
+      "number": 1,
+      "type": "power",
+      "volts": [
+        1.8,
+        3.6
+      ],
+      "amperes": 0.005
+    },
+    {
+      "name": "AVCC",
+      "number": 64,
+      "type": "power",
+      "volts": [
+        1.8,
+        3.6
+      ],
+      "amperes": 0.001
+    },
+    {
+      "name": "DVSS",
+      "number": 63,
+      "type": "ground"
+    },
+    {
+      "name": "AVSS",
+      "number": 62,
+      "type": "ground"
+    }
+  ]
+}

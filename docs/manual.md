@@ -1,0 +1,1261 @@
+# Theseus manual
+
+1. [Getting started](#getting-started)
+2. [Schematics](#schematics)
+3. [Supplies](#supplies)
+4. [Subcircuits](#subcircuits)
+5. [Protoboards](#protoboards)
+6. [Printed circuit boards](#printed-circuit-boards)
+7. [Running a circuit](#running-a-circuit)
+8. [Analog circuits](#analog-circuits)
+9. [Instruments](#instruments)
+10. [Debugger](#debugger)
+11. [Programs](#programs)
+12. [Chips](#chips)
+13. [Example circuits](#example-circuits)
+14. [Searle computers and BASIC-52](#searle-computers-and-basic-52)
+15. [Symbol editor](#symbol-editor)
+16. [Command line](#command-line)
+17. [Tests](#tests)
+
+## Getting started
+
+Every circuit lives in a project folder. The folder holds:
+
+- a `.theseus` file, which is JSON with one item per line;
+- a `memory` folder with the contents of its memory chips;
+- the sources of its programs.
+
+To open a project:
+
+```
+build/theseus-gui circuits/examples/ujt-oscillator/ujt-oscillator.theseus
+```
+
+Started without a project, `theseus-gui` asks for one: a recent project, another one, or a new one in a new folder.
+
+In the window:
+
+- Rest the mouse at the left edge for the parts drawers.
+- Rest it at the right edge for properties and messages.
+- Shift+F1 lists all keys and mouse actions.
+- F5 runs the circuit that is shown.
+
+Colours are JSON files. Preferences > Colours > Edit these colours makes a copy of your own.
+
+## Schematics
+
+Take parts from the drawers and wire them on the sheet. Instruments are parts too, in the drawer "Instruments".
+
+- Alt+drag a part to place a copy of it.
+- Right click a chip and choose "Place supply pins" to put its supply pins on the sheet.
+- The parameters of a part are in its properties. Some also appear in its right-click menu.
+
+## Supplies
+
+A supply symbol has a name, a voltage and the ground it is measured from. Change them in its properties.
+
+- Names such as `+15V`, `-12V` and `3V3` already give the voltage. Other names mean 5 V.
+- Grounds with different names are isolated until you connect them.
+- Chips must have their supply pins on the sheet.
+
+### Bench supply
+
+The bench supply has two adjustable outputs and a fixed one, all isolated.
+
+- For a positive and a negative supply, connect + of one output to - of another.
+- Switching an output off and on restarts the chips on it. Their memories are lost, as on a real board.
+
+Each adjustable output has a current limit, off by default:
+
+- Without a limit the output is ideal and costs nothing.
+- With a limit the output holds its voltage (CV) until the load wants more current. Then it holds the current
+  (CC) and lets the voltage fall, as a bench supply does into a short.
+- The window then shows the voltage and current the circuit gets, and CV or CC.
+- A limited output has 10 µF across it, which empties through 100 Ω while the output is off.
+- The limit can be turned while the circuit runs. Setting or removing it takes effect at the next start.
+
+### Checks
+
+Theseus reports:
+
+- signals that join circuits with different grounds;
+- inputs that get more than their chip's supply;
+- supplies outside the limits of the datasheet.
+
+## Subcircuits
+
+A part can have a schematic inside.
+
+To make one:
+
+1. Choose Place > New subcircuit.
+2. Choose the pins and a DIP, PLCC or no package.
+3. Double click the part. Its contents open in a tab, with the pins at the edges.
+4. Place any parts inside, also other subcircuits.
+
+The EPM7064S and EPM7128S are subcircuits with the pins of the real chips.
+
+Rules:
+
+- A copy shares the contents of the original. "Make independent" gives it its own.
+- To name a pin after its signal, select it inside, or use "Pins..." in the properties. Wires stay connected.
+- "Pins..." also adds and removes pins of your own subcircuits.
+- VCC and GND inside are the supply pins of the part. If they are not connected outside, nothing inside works.
+- In a subcircuit without supply pins, VCC and GND are the supplies of the main sheet.
+- Parts inside keep their own delays and output currents.
+- On the command line the parts and nets inside are called `U5/U1` and `U5/CLK`.
+
+A real EPM7064S is programmed separately, with the same logic. Theseus does not simulate its macrocells and
+does not check whether the logic fits.
+
+On a protoboard:
+
+- A subcircuit with a DIP package plugs in directly.
+- A PLCC chip plugs in after you choose "on an adapter with two rows" in "Pins...". The adapter is a long board
+  with rows as far apart as those of a 7400; pin N of the chip is pin N of the adapter.
+
+## Protoboards
+
+A project can be designed on protoboards instead of a schematic. Choose "Protoboard" when you create it.
+
+A schematic gets its boards with View > Build on a protoboard. Then:
+
+- Ctrl+1 shows the schematic and Ctrl+2 the boards.
+- F5 runs the one that is shown.
+
+### Boards
+
+- Place > Protoboard has boards of 830, 400 and 170 points, a plate with binding posts, and single terminal
+  strips and power rails.
+- New boards stand upright. R turns them, and the last choice is kept.
+- Boards snap together edge to edge, and then move together: click one and drag it.
+- Snapping connects nothing, so rails still need wires between them.
+- Right click a board to separate it, or to take it apart into strip and rails.
+- Right click a long rail to interrupt it in the middle.
+
+### Parts
+
+- Chips plug into the holes that their pins use on the bench.
+- A chip must stand on one strip, because the gap between two real boards does not fit its pins.
+- Parts with two leads are placed with two clicks.
+- Display modules plug in by their row of pins.
+- Instruments and supplies stand beside the board. Wires go to their connectors.
+- Alt+drag a part to place a copy of it.
+
+### Wires
+
+- Click a free hole to start a wire: a flexible jumper, or a flat wire with Shift+W.
+- Every hole takes one lead. Holes under a chip take none.
+- Drag the end of a wire or lead to plug it in elsewhere.
+- A flat wire is 22 AWG solid wire with round bends. While drawing it, Shift+click, or click where there is no
+  hole, to make a corner.
+- Drag a piece of a flat wire to move that piece aside.
+- Wires on the same line are shown side by side.
+
+Right click a wire for its length and colour:
+
+- For flat wires the length to cut includes the bare ends.
+- For jumpers it is the shortest common size that reaches.
+- The digits are colours, as on resistors.
+
+View > Wires to cut lists all flat wires and saves them as CSV.
+
+The mouse on a hole or wire marks everything connected to it. Zoom in to read the pin names.
+
+### From a schematic
+
+Orange lines show the connections that are still missing.
+
+- N takes the next part of the schematic.
+- "Place the rest for me" and "Wire the rest for me" do it all.
+- F8 lists every difference: missing parts and wires, wrong connections, parts the wrong way round.
+
+### Build sheet
+
+File > Build sheet writes everything you need to build the board on the bench. It is a web page to print from
+a browser, or a PDF. It has:
+
+1. a picture of the board;
+2. the parts to have at hand, and the wire to cut by colour;
+3. the steps in the order of the work, each with a box to tick: the boards, the flat wires shortest first, the
+   parts from low to high with the holes of their leads, the jumpers, and what stands beside the boards with
+   its settings;
+4. how the board differs from the schematic, if it does.
+
+The steps say which side of a diode or LED goes where, and give pin 1 and the last pin of each chip.
+
+The resistance and capacitance of the contacts are not simulated.
+
+## Printed circuit boards
+
+View > Make a printed circuit board (Ctrl+3) makes a board of two copper layers from the schematic. Every part
+is placed below the others, and thin lines show the connections still to make.
+
+The board runs with F5, from its copper. A missing track, or one that touches the wrong pad, shows in the
+simulation, and F8 lists it.
+
+### Footprints
+
+The footprints come from the KiCad footprint name of each part: DIP, PLCC (surface mount), pin headers, TO-92,
+TO-220, TO-18, TO-3, axial and radial parts with their pitch, trimmers, push buttons and crystals.
+
+A part without a known footprint gets a row of pins, and F8 says so.
+
+### Parts
+
+- R turns a part. X puts it on the other side. Both keep its middle in place.
+- A through-hole part on the back has its pins coming out on the front.
+- A surface mount part on the back has its pads, solder paste and silkscreen there.
+- Drag the edge of the board to resize it, or use PCB > Fit the board to the parts.
+- PCB > Update from the schematic adds parts that are new there.
+
+### Arranging the parts
+
+PCB > Arrange the parts moves and turns every part that is not locked, so that the connections get short.
+
+- It takes about 20 seconds. Undo puts the parts back.
+- Chips only turn by half a turn, which keeps their rows of pins side by side. They get room for their tracks.
+- Each capacitor between two supplies is drawn to the supply pin of a chip, the biggest chips first, so that it
+  decouples it.
+- Parts stay on their side and inside the board. When they do not fit, nothing changes, and a message gives
+  the size the board needs. Drag its edge and arrange again.
+- Tracks and vias are removed, because their pads moved.
+
+To keep some parts in place:
+
+1. Put connectors and switches where they belong.
+2. Select them and press L. Locked parts show a padlock. L again unlocks them.
+3. Arrange the parts. The rest gather round the locked ones.
+
+### Drawing tracks
+
+- W starts a track at a pad or at the end of a track.
+- Each click lays a piece, straight and then at 45 degrees. / turns the corner the other way.
+- V puts a via there and goes on on the other side.
+- The track ends on a pad, on another track, or with a double click or Esc.
+- Points that are not on copper snap to a grid of 1.27 mm. Shift+click does not snap.
+- F finishes the track: it goes on, with vias if needed, to the nearest pad of its net that it does not reach yet.
+
+While you draw, a track walks around the copper of other nets on the same side, when that is not much longer.
+Otherwise it shoves the other tracks aside.
+
+### Moving tracks
+
+- A track dragged alone moves square to its own direction, in steps of the grid, and keeps its angle.
+- A single track that joins it away from pads and vias gets longer or shorter to meet it.
+- At a pad, a via or a fork, a new piece joins the old end to the new one.
+- A dragged via takes the ends of its tracks along.
+- Several selected items move together as they are.
+- Del removes what is selected.
+
+A dragged or new track pushes tracks of other nets out of its way. They keep their joints, and push others in
+turn. Pads, vias and the board edge do not move:
+
+- A dragged track stops where it last could go.
+- A drawn track is laid over the others, and F8 reports it.
+
+Hold Ctrl to turn shoving off.
+
+### Nets
+
+- The mouse on a pad, track or via marks its whole net and shows its name.
+- U selects every track and via of the net of the selection, or of the copper under the mouse. The properties
+  then change the width of all its tracks at once.
+- PCB > Net classes gives nets their own track width and clearance, such as wider supply tracks.
+- New tracks take the width of the net they start on. The router, copper planes and F8 follow the net classes too.
+
+### Routing
+
+PCB > Route the missing connections lays tracks and vias for every connection still to make.
+
+- Shortest connections first, on a grid of 1.27 mm, at 45 degrees, by the rules of the board.
+- Connections with no way there are tried again on grids of 0.635 and 0.3175 mm.
+- The front prefers tracks that run across, the back tracks that run along.
+- Tracks already on the board stay, so lay important tracks by hand first.
+- When a connection finds no way, the router takes up the tracks in its way and lays them again after.
+- With all connections laid, the remaining time goes to shorter tracks and fewer vias. A via counts as 7.6 mm
+  of track.
+- At the end, runs of track are pulled tight.
+
+PCB > Router time sets how long all of this may take: 60 s by default.
+
+When routing takes more than half a second, a window shows how far it got. Stop keeps the board with the most
+connections so far.
+
+A connection with no way is left as a thin line, and the status bar names its net. Move parts apart and route
+again. Undo takes the whole routing away.
+
+Other commands:
+
+- PCB > Tidy the tracks pulls every run of track tight.
+- PCB > Remove all tracks and vias removes every track and via, those laid by hand too.
+
+### Outside routers
+
+1. File > Board for an outside router writes a Specctra design (.dsn), with the pads, nets, net classes, rules
+   and the tracks already there.
+2. Route it with the outside router.
+3. PCB > Take the routes of an outside router reads its session (.ses) back. It replaces the tracks and vias of
+   the board.
+
+### Copper planes
+
+PCB > Add a copper plane covers one side of the board with copper of one net, usually GND.
+
+- The plane keeps the clearance to other copper.
+- Pads of its net join it with four spokes, which keep them easy to solder.
+- Tracks and vias of its net join it fully.
+- A side has one plane.
+- Pieces that nothing of its net touches are left out.
+
+The plane is part of the circuit when the board runs and when it is checked. A pad that a track cuts off from
+the plane shows as missing, and the router then lays a track for it.
+
+PCB > Remove the copper planes removes them.
+
+### Silkscreen
+
+- T puts a text on the silkscreen of the side you work on.
+- R turns it, X takes it to the other side, E changes its words and height.
+- The references of the parts stand above them.
+- Texts on the back are mirrored, so that they read right from below.
+
+### Checks
+
+F8 checks the board against the schematic (missing and wrong connections) and against the rules:
+
+- 0.2 mm between copper of different nets;
+- tracks of 0.25 mm or more;
+- rings of 0.13 mm around via holes;
+- 0.3 mm from copper to the edge;
+- the widths and clearances of the net classes;
+- parts on the same side that lie over each other.
+
+The rules can be changed in the project file.
+
+### Output files
+
+File > Fabrication files writes, in millimetres:
+
+- Gerber X2 files: copper, solder mask, solder paste and silkscreen of both sides, and the edge;
+- an Excellon drill file;
+- a file of positions for assembly machines: the middle of the pads of each part, its rotation counterclockwise
+  and its side, in the columns of KiCad.
+
+File > Board for KiCad writes a .kicad_pcb file for KiCad 7 and later, with the parts, pads, tracks, vias,
+texts, edge, copper planes and nets.
+
+- Each footprint keeps the name of KiCad's library, but is written as it lies, already turned.
+- Updating a footprint from the library in KiCad loses its rotation.
+- KiCad fills the planes again when B is pressed.
+
+### Limits
+
+- The router keeps to grids, so it uses more vias than a gridless router.
+- Arranging knows nothing of mounting holes, keep-out areas or parts that must sit at the edge. Lock those parts.
+- A copper plane covers a whole side.
+- The silkscreen font has capitals only.
+- `theseus pcb` puts every part on the front.
+- Tracks have no resistance.
+
+## Running a circuit
+
+Press F5 to run the circuit that is shown.
+
+- Click switches and buttons.
+- Turn potentiometers, rotary encoders and the signal generator with the mouse wheel.
+- Simulate > Speed limit sets real time, a part of it, or none. It belongs to the project.
+
+What a circuit writes into an EEPROM is saved in the `memory` folder when the simulation stops. "Restore
+original" in the properties brings back the first contents.
+
+### Control panel
+
+A circuit with switches, buttons, potentiometers, encoders or displays gets a front panel when it runs. The
+panel also shows its LEDs and meters. View > Control panel, or F6, opens it at any time.
+
+- Click switches and hold buttons with the mouse.
+- Turn knobs with the wheel, or drag them up and down. Double click a potentiometer to type its position.
+- Click the cap of an encoder with a button to press it. Drag its rim to turn it.
+
+If you close the panel, it stays closed in that project until you open it with F6.
+
+To change the panel:
+
+1. Press EDIT.
+2. Drag the elements to their places. Drag the corner of a display to change its size.
+3. Right click an element to choose its look and colour, to name it or to hide it. A double click asks for the
+   name too.
+4. Press EDIT again to operate the circuit.
+
+| Element | Looks |
+|---|---|
+| Potentiometer | small, medium or large knob, trimmer, slider |
+| Encoder | small, medium or large knob |
+| Switch | toggle, slide, rocker, push button that stays in |
+| Button | round, large round, square, small |
+
+ARRANGE puts everything in rows again. Right click > Show brings back what is hidden. The panel is saved with the
+project.
+
+### Warnings
+
+Theseus reports:
+
+- timing violations, such as data read too early;
+- bus conflicts between outputs;
+- parts that get too much current, power or voltage;
+- reversed electrolytic capacitors;
+- regulators without enough input voltage;
+- overloaded outputs, and inputs that stay between low and high.
+
+## Analog circuits
+
+Theseus calculates voltages and currents only where a circuit needs them. Purely digital boards run as fast as
+without analog parts.
+
+Chip outputs get the voltage and resistance of their logic family. An LED on a chip takes the current it would
+take on the bench.
+
+### What to expect
+
+Models:
+
+- Transistors, amplifiers and regulators use simplified models with typical values.
+- Temperature is always 25 °C.
+- The amplifiers from `LM2904` to `OP270` have the gain, speed, output range and currents of their datasheets,
+  but no noise.
+- The LM386 is made of the transistors in its datasheet. It gives a little less than the printed gain.
+- The CD4046 follows the formulas of its datasheet, within about a third. INHIBIT does not stop its source follower.
+- The thresholds and currents of the SN76477 are measured values. The voltage at its resistor pins and the
+  effect of PITCH are estimates.
+- Analog switches and the CD4066 have a fixed resistance, which is a parameter.
+- The ISO102 has no ripple and no noise. The reed relays have typical values of their kind.
+- The TQ2 relay picks up and drops out at the voltages of its datasheet, after its typical times. Its contacts
+  bounce for about half a millisecond.
+
+Speed:
+
+- Switching regulators run at a fifteenth to a thirtieth of real time, because each pulse is calculated.
+- Charge pumps run at a third of real time.
+- Oscillators of some megahertz run at about a hundredth of real time.
+- The 78ST105 module is calculated as a whole. It takes the right current, but has no ripple.
+- The MC34063 makes 33 kHz with 1 nF, like the parts of most makers.
+
+CMOS:
+
+- Counters, registers and decoders of the CD4000 series get faster with more supply voltage, as in the
+  datasheets. Their plain gates keep the delays at 5 V.
+- The inverters of the CD4069, the 74HCU04 and the MC14521 (IN2 to OUT2) work as amplifiers where their input
+  is analog. The CD4007 is six transistors.
+- Gates with buffers only switch. They cannot amplify.
+- Oscillators made of two CD4000 gates want resistors of 5 kΩ or more. With less, the weak outputs make them run
+  far too fast.
+
+Crystals:
+
+- A crystal in the usual oscillator gives a square wave of the printed frequency at once, at full speed. The
+  usual oscillator is one inverter, or two of TTL, with resistors and load capacitors.
+- Set its `model` to `physical` for the real resonance. It starts slowly and takes a hundred steps per period.
+- Circuits that Theseus does not recognise as oscillators also run the real resonance, and Theseus says so.
+
+Sound:
+
+- A loudspeaker is a plain resistor. The piezo disc is a capacitor without its resonance.
+- The `loud` parameter is the voltage that gives full volume.
+- Where a circuit runs slower than real time, it sounds lower.
+
+Other:
+
+- The SA32-11SRWA has rows of pins 5 mm apart, which no protoboard takes without shorts. It stands beside the board.
+
+## Instruments
+
+Instruments are parts in the drawer "Instruments". Use any number of them, and wire them or connect them by
+label like any other part.
+
+Their windows open when the simulation starts. Right click the part to open one again.
+
+Each window is the front panel of a bench instrument:
+
+- Turn a knob with the mouse wheel, or by dragging up and down. Hold Ctrl for fine steps.
+- Double click a knob to type a value.
+- Click a key to switch it, or to step through its choices.
+
+### Oscilloscope
+
+The oscilloscope shows real waveforms in analog circuits. On digital nets the probe adds the voltage to the level.
+
+The screen has ten by eight divisions. All channels share it, each on its own scale:
+
+- VOLTS/DIV and POSITION set the scale of each channel. 0 V is marked at the left edge.
+- A channel set to auto, the default, gets a band of its own, and its scale from every record.
+- Turning a channel's knob fixes its scale.
+- AUTOSET fixes the scales of all channels, and the time base, from what they show.
+
+Trigger:
+
+- The LEVEL knob sets the level. Its mark is at the right edge.
+- SET 50% puts the level half way between the lowest and the highest voltage.
+
+Cursors:
+
+- Left click sets cursor A, right click cursor B.
+- The column beside the screen shows each channel's measures, its voltage at both cursors and the change from A
+  to B.
+
+The MATH key adds a fifth trace made from two channels, such as CH1 − CH2 for the voltage across a part that
+touches no ground. Right click it for the whole list.
+
+### Oscilloscope displays
+
+The DISPLAY key chooses what the screen shows:
+
+- Y-T: the voltages over time.
+- X-Y: channel 2 over channel 1, for phase shifts and the curves of parts.
+- FFT: how strong each frequency is. The column beside the screen lists the three strongest of each channel. More
+  time on the screen gives finer frequencies.
+
+Other keys:
+
+- PERSIST sets the afterglow of the screen: how long earlier records stay on it while they fade away. Longer
+  settings show jitter and rare events. INFINITE keeps every record until you change a setting of the screen.
+- AC, below each channel, takes the mean voltage away. Use it to see the ripple of a supply.
+
+### Logic analyzer
+
+The logic analyzer names its channels after the nets and gives each its own colour. It joins neighbours such as A0,
+A1, A2 into a bus and shows its value in hexadecimal. Click the name of a bus to see its bits.
+
+Right click a trace, or its name, for all of its settings. They are saved with the project.
+
+To group traces into a value:
+
+1. Click the name of the first trace.
+2. Ctrl+click the names of the others, or Shift+click the last one.
+3. Right click one of them and choose Group.
+
+D0 to D7 go by their numbers. Other traces go from top to bottom, the lowest bit first. "Reverse its bits" turns them
+round, and "Ungroup" takes the group apart.
+
+To change colours, choose Colour. With several names selected, all of them change.
+
+To trigger on a trace, choose Trigger:
+
+- a single trace can wait for an edge, or be high or low at that moment;
+- a bus waits for a value, in which x fits any digit.
+
+A mark beside the name shows what the trigger wants. The conditions add up, with at most one edge. You can also type
+them: `M1_N=0 MREQ_N=fall A=0038` finds the Z80 interrupt routine. Addresses change shortly after M1 falls, so
+trigger on MREQ when the address matters.
+
+Left click a trace to set cursor A, and Shift+click to set cursor B.
+
+Recording slows the simulation, above all while it waits for a rare trigger. A closed or stopped window costs
+nothing.
+
+### Serial, SPI and I2C
+
+The analyzer reads what a serial line, SPI or I2C sends, and writes it on a line below the traces.
+
+1. Press DECODE, or right click a trace and choose Decode.
+2. Choose the protocol and its traces. Those whose names fit are already chosen.
+3. Right click the new line and choose "Trigger on its start", so that the record begins with a whole message.
+
+What it shows:
+
+- Serial: each character. The baud rate "auto" comes from the shortest pulse; choose the rate if a record has too few
+  characters.
+- SPI: the bytes on MOSI and MISO, in any of the four modes. Without a select line, a pause starts a new byte.
+- I2C: starts, addresses with read or write, data with ACK or NAK, and stops.
+
+Errors are red: a missing stop bit, wrong parity, or an address that nobody answers. "Settings" changes a decoder and
+"Remove decoder" takes it away.
+
+### Signal generator
+
+Open it from its menu, or with a double click while the circuit runs.
+
+The display shows the waveform, the frequency, the amplitude and the offset.
+
+- PARAMETER chooses what the big knob changes.
+- The arrow keys choose which digit it steps. The bar marks that digit.
+- Double click the display to type a value.
+- Waveform, frequency, amplitude and offset all change while the circuit runs.
+
+### Function generator
+
+The `function-generator` has two channels with 50 Ω outputs, a sync output and a trigger input. Use the simple
+signal generator when a circuit needs only a wave.
+
+The screen shows both channels. Click one, or press CH1 or CH2, to set it. OUTPUT switches a channel on or off.
+
+To set a number:
+
+1. Press the key below its name, or click it on the screen.
+2. Turn the knob. The arrow keys choose which digit it steps.
+3. Or type the number, on the keypad or the keyboard, and press the key below its unit. Enter takes the basic unit.
+
+WAVEFORM has eight waves:
+
+- SINE, SQUARE with its duty cycle, RAMP with its symmetry, and PULSE with its duty cycle and edges;
+- NOISE and PRBS, a pseudo-random sequence of bits. Their frequency is the rate of the values or bits;
+- DC, which is the offset alone;
+- ARB, a wave from a list, or your own. DRAW opens a window to draw it with the mouse or to import a CSV file.
+
+FUNCTION changes the wave over time:
+
+- MOD: AM, FM, PM, PWM or FSK. PWM needs a square wave or pulse.
+- SWEEP: from one frequency to another, in logarithmic or linear steps.
+- BURST: some whole cycles, then a pause.
+- OFF, below the screen, goes back to the plain wave.
+
+A sweep or burst starts by itself, or waits:
+
+| Trigger | Starts |
+|---|---|
+| INTERNAL | again and again |
+| EXTERNAL | when the input TRIG rises above 1.5 V |
+| MANUAL | when you press TRIGGER |
+| GATE | bursts only: runs as long as TRIG is high, in whole cycles |
+
+SETUP has the rest:
+
+- LOAD: choose 50 Ω if the circuit ends the line with 50 Ω, so that the voltages on the screen are right. HIGH-Z is for
+  all other circuits.
+- SYNC: the channel that the sync output follows. It is high for the first half of a cycle, of the modulation or of the
+  sweep, and during a burst. Trigger the oscilloscope with it.
+- ALIGN: starts both channels again at their phases.
+- COPY: gives the other channel the same settings.
+
+The example `function-generator` measures a filter with a sweep.
+
+### Bench supply and terminal
+
+The bench supply shows volts in red and amperes in green, with lamps for constant voltage and constant current.
+See [Bench supply](#bench-supply).
+
+The serial terminal shows green, amber or white text, set by its parameter `phosphor`.
+
+Old characters fade away as on a picture tube. Right click the window and choose Persistence to make the
+afterglow longer or shorter, or to turn it off.
+
+To join a terminal to the outside, right click it and choose a bridge:
+
+- "Serial port" joins it to the port in its properties, such as `/dev/ttyUSB0`, at the baud rate and format of
+  the terminal. Only the usual rates work.
+- "Pseudo terminal" makes a serial port for other programs, and a link to it: `ttyTheseus` in the project
+  folder by default. Use `picocom -b 115200 ttyTheseus`, a file transfer program or your own script.
+
+With a bridge:
+
+- What comes in also goes to the window. What you type in the window also goes out.
+- The link goes away when the run ends.
+- The computer side has no handshake, and bytes go out at the pace of the circuit. Run near real time for
+  programs that wait for answers.
+
+The terminal parameters `pause` (after each character) and `line_pause` (after each line) slow down pasted text.
+
+## Debugger
+
+Simulate > Debugger opens the window of a CPU while the circuit runs. It works with the Z80, the 8051 family,
+the PIC16F873, the PIC16F84A, the AVRs, the PIC18F4550 and the MSP430s.
+
+It shows the program around the current instruction, the registers (changed ones in another colour) and any
+memory of the circuit.
+
+- Double click a line for a breakpoint. Breakpoints stay while the window is open, from one run to the next.
+- Step (F11) runs one instruction.
+- Step over (F10) stops at the next line, also after a call.
+- Run to line (F4) stops at the line chosen.
+
+A chip that stops pauses the whole circuit.
+
+A Z80 or 8051 with its program in outside memory knows only the bytes it has read or written. Lines it has not
+seen show "?".
+
+## Programs
+
+Simulate > Programs lists the sources of a project and the tool that makes each into a HEX or binary file.
+
+To use a program:
+
+1. Add the source in Simulate > Programs and choose its tool.
+2. Give the output file to the `image` parameter of the chip.
+3. Press F5. Sources that changed are built again first, also when only an included file changed.
+
+If the tool reports an error, it appears in the messages, and the run does not start. The simulation never
+writes over the outputs of programs.
+
+The examples keep only their sources. Their programs are built the first time they run, so the tools they name
+must be installed.
+
+### Tools
+
+- gpasm, pasmo and z80asm;
+- the assemblers and C compilers of SDCC;
+- avr-gcc for the AVRs: C or assembler, with `#include <avr/io.h>`;
+- XC8 for the PIC18F4550: C with `#include <xc.h>`. It needs the device pack of MPLAB X;
+- TI's msp430-gcc for the MSP430s: C with `#include <msp430.h>`. It is found on the path or in
+  `~/ti/msp430-gcc`, with the support files in its `include` folder;
+- a command of your own, with `{source}`, `{output}` and `{stem}` in it.
+
+msp430-gcc is run with `-fno-tree-ter`, because version 9.3 at `-Os` loses the zero extension of some 8-bit
+results.
+
+### Programs over several chips
+
+One program can be spread over several EPROMs or flash chips. Each chip takes its part of the same file:
+
+- `offset` is the address in the file where the chip begins, such as 0x4000 for the second 27128.
+- `lanes` gives one chip the bytes at even addresses and the other the bytes at odd ones, for 16-bit buses.
+
+Such chips are never written back.
+
+## Chips
+
+The [list of devices](devices.md) names every part. This section tells what some of them do, and what is not
+simulated.
+
+### Memories
+
+- Flash memories understand the commands of their datasheets, with the times to program and erase.
+- Their contents are kept in the file of the `image` parameter, as are those of the 28C256.
+- Write protection and locked boot blocks last until the supply goes off.
+- What 12 V does on address pins is not simulated. The 28F020 needs 12 V on VPP.
+- The 29F010 erases in a typical one second, so give programs that wait for it time.
+- Dynamic memories warn when a row waits too long for its refresh.
+- Their bits stay for `holds` seconds, because real chips keep them far longer than the datasheet promises.
+  Then they get lost one after the other.
+
+### Z80
+
+The Z80 (Z84C00, grades 4 to 10 MHz) does each machine cycle as the Zilog user manual draws it:
+
+- fetch with refresh;
+- memory and I/O reads and writes with their wait states;
+- interrupt acknowledge in all three modes, NMI, HALT, BUSRQ and RESET;
+- the delays of the datasheet.
+
+It passes ZEXALL, undocumented flags and MEMPTR included. `producer` chooses what SCF and CCF put in the
+undocumented flags.
+
+Not simulated:
+
+- the special reset by a short RESET pulse;
+- the slip of LD A,I and LD A,R when an interrupt comes in the same instruction;
+- the flags of an interrupted block repeat;
+- IM 0 instructions longer than one byte. Their other bytes come from memory.
+
+### 8051 family
+
+The 80C31, 80C32 and 87C51 do each bus cycle as their datasheets draw it.
+
+- The 80C31 is the Philips one, with timer 2. Set `timer2` to false for others, such as Intel's.
+- Not simulated: the strong pull-up that helps ports 1 to 3 for two clocks, the ONCE mode and the protection of
+  the EPROM. The oscillator starts at once after power-down.
+
+The Atmel chips keep their program in flash, given as `image`:
+
+- The AT89C52 is a plain 8052 with 8K.
+- The AT89S52 adds the second data pointer at 84h, and the watchdog (WDTRST: 1Eh and then E1h start it).
+- The AT89C51RC2 has 32K and the counter array (PCA): capture, compare, toggling, 8-bit PWM and its watchdog,
+  at P1.2 to P1.7.
+- The AT89C51RC2 also has a watchdog with WDTPRG, and 1K of RAM inside that MOVX reaches (AUXR chooses how much).
+- In X2 mode, set by CKCON or by the parameter `x2`, a cycle has six clocks and all parts run twice as fast.
+
+Not simulated on the Atmel chips: the bits of CKCON that keep one part at the slower speed, the reset pulse that
+a watchdog puts out at RST, programming through the pins and the boot ROM.
+
+### PIC16F873 and PIC16F84A
+
+The PIC16F873 takes the HEX file of its assembler or compiler, with the configuration word and the contents of
+the EEPROM. Its `type` is 16F873A, with comparators, or 16F873 without them.
+
+It has:
+
+- all its timers and both PWM outputs;
+- the asynchronous USART, SPI, and I2C as master and as slave;
+- the A/D converter, the watchdog and sleep;
+- writes of a program into its own flash.
+
+The flash goes back to the HEX file at the next start. The EEPROM is kept.
+
+Not simulated: the synchronous USART, I2C slaves with 10-bit addresses, the reference voltage at RA2, code
+protection, programming through the pins, the debugger and brown-outs.
+
+The PIC16F84A is the same core with 1K words of flash, 68 bytes of RAM, 64 bytes of EEPROM, timer 0, the
+watchdog and sleep. Its EEPROM interrupt is EEIE in INTCON and EEIF in EECON1, as on the real chip.
+
+### ATmega328P and ATmega8515
+
+They run one cycle for each edge of their clock, with the cycles of the AVR instruction set manual. What an
+instruction writes to a port reaches the pin at the end of its last cycle.
+
+The `image` is the Intel HEX of `avr-objcopy -O ihex` on the ELF file:
+
+- the EEPROM comes with it, at 810000h;
+- the fuses that the program gives with `FUSES` come with it, at 820000h;
+- `lfuse`, `hfuse` and `efuse` override them, as avrdude would write them.
+
+A new chip runs from its internal oscillator divided by 8, at 1 MHz. The fuses choose a crystal, an external
+clock, CKDIV8, CKOUT, the start-up times, BOOTRST and the boot size, and WDTON.
+
+Both chips have:
+
+- the ports with pull-ups, and the external and pin change interrupts;
+- the timers with all their PWM modes and input capture;
+- the asynchronous USART, SPI as master and slave, and the analog comparator;
+- the EEPROM, the watchdog and the sleep modes.
+
+The 328P also has the ADC, timer 2 and the TWI as a master. The 8515 has the external memory bus with ALE, its
+wait states and the bus keeper.
+
+Not simulated: SPM, lock bits, the synchronous USART, TWI slaves, timer 2 with a watch crystal, the brown-out
+detector, debugWIRE, OSCCAL and an external RC oscillator. Pins are read without the delay of the synchronizer.
+
+### PIC18F4550
+
+The PIC18F4550, and the PIC18LF4550 with `type`, run four Q states for each instruction cycle. They have the full
+instruction set, and the extended one when XINST is set.
+
+The `image` is the Intel HEX of XC8 or gpasm: flash, the ID words, the configuration words at 300000h and the
+EEPROM at F00000h.
+
+The configuration chooses the clock:
+
+- a crystal or an external clock;
+- the PLL that makes 96 MHz from a 4 MHz input, with a warning when PLLDIV does not give 4 MHz;
+- the CPU dividers, the internal oscillator block, and timer 1 as clock;
+- two-speed start-up and the fail-safe monitor.
+
+The PLL locks 2 ms after the oscillator start-up timer.
+
+It has:
+
+- priority interrupts with the fast stack, and the 31-level stack with STVREN;
+- table reads and writes with flash erase and write, and the EEPROM;
+- timers 0 to 3;
+- CCP1 and CCP2 with capture, compare, the special event and PWM;
+- the enhanced PWM of CCP1: half and full bridge, dead band, auto-shutdown;
+- the 10-bit ADC with its acquisition time, the comparators with their voltage reference, and the HLVD;
+- the EUSART: asynchronous, with 16-bit baud rates, break and wake-up;
+- the MSSP as SPI master and slave, and as I2C master and 7-bit slave;
+- the watchdog, sleep and the idle modes.
+
+The F part warns when its supply is below 4.2 V.
+
+Not simulated: USB, the streaming parallel port, the synchronous EUSART, auto-baud, 10-bit I2C addresses, the
+brown-out reset, the CVREF output pin, OSCTUNE, code protection, writes to the configuration words and the
+in-circuit debugger. The SPI master samples in the middle of the bit, whatever SMP says.
+
+### MSP430
+
+The MSP430G2231, G2452, F1122, F1222, F2132 and F1612 share one core. Each edge of MCLK is one CPU cycle, with
+the cycle counts of the user guides.
+
+The `image` is the Intel HEX of `msp430-elf-objcopy -O ihex`, with the vectors at FFE0h and, if the program has
+it, information memory.
+
+Clocks:
+
+- the DCO, with its typical frequencies by RSEL, DCO and MOD;
+- the 12 kHz VLO of the G2 chips;
+- LFXT1 from what arrives at XIN: a watch crystal, a fast crystal on the F1 chips, or a digital clock;
+- XT2 on the F1612;
+- MCLK, SMCLK and ACLK with their dividers. The low power modes stop what they stop.
+
+The calibration bytes of the G2 chips and the F2132 come from the same DCO model: CALBC1_1MHZ, and also 8, 12
+and 16 MHz on the G2452 and F2132.
+
+All chips have the ports with edge interrupts, Timer_A with its modes, output units and capture inputs, the
+watchdog as watchdog and interval timer, and the flash controller with its keys, timing generator and segment
+A lock.
+
+By chip:
+
+- G2: pull resistors on the ports, and the USI as SPI and I2C master and slave.
+- G2231 and G2452: the ADC10 with both references, the temperature sensor and the data transfer controller.
+- G2452: Comparator_A+.
+- F1222: USART0 as a UART with its modulation, and as SPI master.
+- F2132: two Timer_A, USCI_A0 as a UART (with oversampling) or SPI master and slave, and USCI_B0 as SPI or I2C
+  master and slave.
+- F1612: USART0 and USART1, the hardware multiplier, Timer_B7 with its compare latches and counter lengths,
+  ports 4 to 6, and the RAM mirror at 200h.
+- F1612: the ADC12 with its sequences, triggers and reference on VREF+, and two DAC12s with real analog
+  outputs, grouping and timer triggers.
+- F1612: the DMA controller with all its modes and triggers.
+
+Not simulated:
+
+- the pin oscillators of the G2 ports, the external DCO resistor and the comparator filter;
+- the USART SPI slave and I2C mode;
+- the grouped compare latches and TBOUTH of Timer_B;
+- the settling time and offset of the DAC12. Its output is not held below AVCC; a warning tells;
+- DMA transfers in the middle of an instruction. They wait for its end;
+- ENNMI, the supply voltage supervisor and the oscillator fault interrupt (OFIFG is set);
+- the brown-out reset, JTAG and the bootstrap loader;
+- the USCI IrDA, automatic baud rate, multiprocessor modes, 10-bit I2C addresses and I2C multi-master mode.
+
+The F1122 and F1222 come in SOIC, the F2132 in TSSOP and the F1612 in LQFP-64. On a protoboard they sit on an
+adapter to a DIP.
+
+### Clocks
+
+The DS1287 and DS12C887 start with the time of your computer, or with that of their `time` parameter. They go
+on while the circuit has no supply.
+
+They start as chips that have been in use: running, with BCD and 24 hours.
+
+### LCDs
+
+`lcd-character` is the usual module with an HD44780, from 8x2 to 40x2 characters. The `size` parameter chooses.
+
+- Right click an LCD to choose its size or its colour: green with dark dots, blue with white dots, or grey.
+- The colour also changes while the circuit runs.
+- `lcd-128x64` has two KS0108. `lcd-5110` is the one of the Nokia 5110.
+
+As on real LCDs:
+
+- Contrast depends on the voltage between VDD and VO. Without a voltage near 0 V at VO nothing shows.
+- An LCD that no program has set up shows dark boxes in its first row.
+- Writes that come while the controller is busy are lost, with a warning.
+
+The dots have no inertia. All characters are those of the ROM with Japanese letters (A00). The 5x10 font is
+drawn as the 5x8 one.
+
+`lcd-i2c` is the same LCD behind the usual backpack with a PCF8574 at 27h, or 38h to 3Fh for a PCF8574A:
+
+- P0 is RS, P1 R/W, P2 E, P3 the backlight, and P4 to P7 the data.
+- The trimmer of the backpack is the parameter `contrast`. Turn it with the mouse wheel.
+
+`oled-128x32` is the small OLED with an SSD1306 at 3Ch.
+
+- Like the real one, it stays dark until a program switches on its charge pump.
+- Its memory starts with noise.
+- Scrolling is not simulated.
+
+Both I2C modules have pull-up resistors on SDA and SCL, as most boards do. Set `pullups` to false for one without.
+
+On protoboards the LCDs, the 5110 and the OLED plug in by their row of pins, and their boards lie above the
+others. The LCD with the backpack stands beside the boards and is wired to its four pins.
+
+## Example circuits
+
+The examples are in `circuits/examples`. Open one, press F5, then click switches and turn knobs.
+
+All the instruments:
+
+- `instruments`: every instrument, fed by the others. What you type in the terminal comes back to it, and shows on
+  the oscilloscope and the logic analyzer. A clock starts the bursts of the function generator, on a second
+  oscilloscope.
+
+- `function-generator`: a sweep through a filter, and bursts, on an oscilloscope.
+
+Analog and logic:
+
+- voltage dividers, a transistor astable, a Colpitts oscillator, a UJT oscillator;
+- an op-amp, a comparator, voltage regulators;
+- an LED chaser, a running light with an NE558, CMOS oscillators;
+- an address decoder inside an EPM7064S;
+- `keypad`: a 74C923 with 16 keys;
+- `lcd-counter`: a bare static LCD that counts at 2 Hz from 00 after an RC power-on reset. Two CD4543s drive it,
+  with the backplane on their phase inputs;
+- `phase-locked-loop`: two CD4046;
+- `sound-effects`: a siren with an SN76477;
+- `ltc1043-switch`: an LTC1043 as a changeover switch for analog signals, driven at COSC;
+- `speaker-booster`: a TL072 with an HA5002 inside its loop, to drive an 8 Ω speaker.
+
+Z80:
+
+- `z80-ctc-lamps`: a small Z80 computer with a CTC, an 82C55 and a ULN2003. Its program `lamps.asm` runs on
+  interrupts.
+- `circuits/z80-pio-leds`: a Z80 that moves a light over eight LEDs through a PIO. Its program is `leds.asm`.
+
+8051:
+
+- `87c51-lights`: an 87C51 alone, with its program `lights.asm` in its own EPROM.
+- `rc2-breathing`: five LEDs that the counter array of an AT89C51RC2 dims.
+- `dac1600-pwm`: an AT89S52 that writes and reads the registers of a DAC1600 from a terminal.
+
+PIC:
+
+- `pic-voltmeter`: a PIC16F873 that shows the voltage of a potentiometer with four digits.
+- `pic-clock`: a PIC16F873 with a character LCD.
+- `pic-scope`: a small oscilloscope on a graphic LCD.
+- `pic-i2c`: an LCD with a backpack and an OLED on one I2C bus.
+- `pic84-chaser`: a light chaser with a PIC16F84A.
+- `pic18-meter`: a voltmeter with a PIC18F4550 at 48 MHz, an I2C LCD and a terminal.
+
+AVR:
+
+- `avr-meter`: a voltmeter with an ATmega328P, an I2C LCD and PWM.
+- `rgb-tester`: a tester for a WS2812B chain and plain RGB LEDs.
+- `tft-sd`: the 1.8 inch TFT board with its SD card on an ATmega328P at 3.3 V, showing a picture from the card.
+- `relay-matrix`: see below.
+
+MSP430:
+
+- `msp430-meter`: a voltmeter with an MSP430G2452, an I2C OLED and PWM.
+
+### Relay matrix
+
+`relay-matrix` has 32 TQ2 relays that join 8 point pairs of a 7805 circuit to a bench supply, a voltmeter, an
+ammeter and a scope. An ATmega328P sets them through 74HC595s and ULN2003s.
+
+Its program `matrix.c` takes from a terminal the setup of the probe wires, the rails of the circuit and the
+instruments. It refuses every relay that would short a source or set two sources against each other.
+
+## Searle computers and BASIC-52
+
+These circuits need ROMs and files that are not part of Theseus. Download them as each section describes.
+
+### Searle Z80 with BASIC
+
+1. Download `sbc_NascomBasic.zip` from http://searle.x10host.com/z80/SimpleZ80.html.
+2. Put `ROM.HEX` in `local/searle/`.
+3. Put a copy named `U6.hex` in `circuits/searle-z80/memory/`.
+4. Open the board and press F5:
+
+   ```
+   build/theseus-gui circuits/searle-z80/searle-z80.theseus
+   ```
+
+5. Click the reset button SW1 on the sheet.
+
+On the command line (Ctrl-] quits):
+
+```
+build/theseus run circuits/searle-z80/circuit.json --press RESET=1ms --live
+```
+
+### Searle CP/M computer
+
+1. Download `z80sbcFiles.zip` from http://searle.x10host.com/cpm/index.html.
+2. Unpack it in `local/cpm/z80sbcFiles/`.
+3. Copy `hexFiles/ROM.HEX` to `circuits/searle-cpm/memory/U4.hex`.
+4. Open `circuits/searle-cpm/searle-cpm.theseus`, press F5 and click the cold reset button SW1.
+
+The card is empty. Format it and install CP/M as Searle's page describes, by pasting the HEX files into the
+terminal. Use the files for a 64 MB card.
+
+Or let the command line do it:
+
+```
+H=local/cpm/z80sbcFiles/hexFiles
+build/theseus run circuits/searle-cpm/circuit.json --press COLD=1ms --expect console --send " " \
+  --expect ">" --send-file $H/FORM64.HEX --expect "complete" --expect ">" --send "G5000\r" \
+  --expect "Formatting complete" --expect ">" --send-file $H/CPM22.HEX --expect "complete" --expect ">" \
+  --send-file $H/CBIOS64.HEX --expect "complete" --expect ">" --send-file $H/PUTSYS.HEX \
+  --expect "complete" --expect ">" --send "G5000\r" --expect "transfer complete" --expect ">" \
+  --save CF1=circuits/searle-cpm/memory/CF1.bin
+```
+
+Then type a space and `X` `Y` to start CP/M.
+
+- Files written to the card are kept when the simulation stops.
+- The command line keeps nothing unless `--save` tells it to.
+- The command line needs `--set CF1.image=FILE` to use a card.
+
+`tools/cpm_card.py` lists the files on a card image, and copies files to and from it. Stop the simulation first,
+because it writes the image when it ends.
+
+```
+tools/cpm_card.py circuits/searle-cpm/memory/CF1.bin put C ws/*
+```
+
+`circuits/searle-cpm-sio0` is the same computer with a Z80 SIO/0. The SIO/0 has RxDB on pin 28, and one clock
+pin, 27, for both directions of port B. The software needs no change.
+
+Theseus warns that TxC is too fast. Searle clocks the SIO with 7.3728 MHz, a cycle of 136 ns, while Zilog
+promises only 250 ns for the 8 MHz part. Such boards do work, but beyond the datasheet.
+
+### Searle CP/M with an SD card
+
+`circuits/searle-cpm-sd` is the SIO/0 computer with an SD card in place of the CompactFlash card.
+
+The card sits in the slot of the 1.8 inch ST7735 TFT board, with J1 open so that the board's regulator makes
+3.3 V. The board has 1K in series with each card line, so 5 V logic can drive them.
+
+The SPI port is made of five chips on free I/O ports of the 74LS138:
+
+- Writing port 10h loads U12 (74LS165), whose QH is MOSI.
+- Writing port 18h gives one SCK pulse through U11 (74HCT04). On its falling edge U12 shifts. The rising edge of
+  SCK_N copies what U13 (74HC595) took from MISO to its outputs.
+- Reading port 10h puts U13 on the data bus.
+- Bit 0 written to port 20h is CS, kept in U14 (74LS74), which a cold reset sets. D2 lights while the card is
+  selected.
+- U10 (74LS32) qualifies the decoder with IORD and IOWR.
+- Two gates of U11 bring MISO up to CMOS levels for U13. R11 pulls MISO up while the card does not drive it.
+
+The ROM (`rom.asm`) and the BIOS (`bios.asm`, with `sd.asm`) are written for Theseus. They are not Searle's,
+and the ROM has no monitor and no BASIC.
+
+- The ROM waits for a space on either port, starts the card, loads CCP and BDOS from its first blocks, copies
+  the BIOS to E600h and starts it.
+- The BIOS keeps Searle's disk layout: sixteen 8 MB drives, A: to P:, with 512-byte blocks.
+- `tools/cpm_card.py` works on these images too.
+
+To make the card:
+
+1. Download `z80sbcFiles.zip` as for the CP/M computer above.
+2. Run `theseus build`, or press F5. It makes `memory/card.img` with `mkimage.py` from CP/M and the programs in
+   z80sbcFiles.zip, when the image is not there yet.
+3. To start again from a clean card, remove the image.
+
+To copy the image to a real card:
+
+```
+dd if=memory/card.img of=/dev/sdX bs=512 conv=sparse
+```
+
+### BASIC-52
+
+`circuits/basic-52` is an 80C32 with the BASIC that Intel sold inside the 8052AH-BASIC. Intel later gave its
+source away.
+
+1. Assemble version 1.3, or get its HEX file, and copy it to `local/basic52/BASIC52.HEX`.
+2. Press F5 and wait a second.
+3. Type a space in the terminal. BASIC measures the length of that character to find the baud rate, and answers
+   with READY.
+
+BASIC clears all of its RAM after each line of a program. That takes 0.45 s, and what is typed meanwhile is
+lost. To paste programs, set the terminal parameters `pause` and `line_pause`. On a real board, set the same in
+the terminal program.
+
+To join a real terminal program, use a pseudo terminal bridge (see
+[Bench supply and terminal](#bench-supply-and-terminal)). From the command line:
+`--set TERM1.bridge=pty --speed 1`.
+
+## Symbol editor
+
+`build/theseus-symbols [MODULE]` shows and edits the symbol of a module.
+
+The window has three parts:
+
+- Left: the symbols that several modules share (`modules/symbols`, see [the module API](module-api.md)), the
+  primitives that gate chips are drawn from, and the modules by folder. Each shared symbol lists the modules
+  that use it. Modules without a symbol of their own are grey.
+- Middle: the KiCad text of the symbol.
+- Right: the drawing, as the schematic shows it. It follows the text as you type. Text that does not parse keeps
+  the last good drawing and says why.
+
+Below the drawing are the problems:
+
+- pins of module.json that are not drawn;
+- drawn pins that module.json does not have;
+- pins drawn twice;
+- pins off the 1.27 mm grid.
+
+Pins match by number. Grey notes name pins whose names differ from module.json, bars over names aside. That is
+allowed, since the drawing may follow the datasheet.
+
+Controls:
+
+- The mouse on a pin shows its number, name, place, direction and length, as the file writes them (millimetres,
+  y up). A click on it finds it in the text.
+- The wheel zooms, the right or middle button pans, F fits.
+- Unit picks one unit or all of them side by side.
+- Turn (Ctrl+R) and Mirror (Ctrl+M) show the placed part.
+- Box from module.json (Ctrl+B) starts a plain symbol from the pins: inputs on the left, the rest on the right,
+  supplies at the top and bottom.
+- Save (Ctrl+S) writes the file in the module's source folder, and its copy in `build/modules`, which Theseus
+  reads.
+- In Theseus, View > Reload symbols (Ctrl+Shift+L) shows the new symbol without opening the project again.
+- A file changed by another editor is read again, unless there are unsaved edits.
+
+The toolbar shows the generator that the file names:
+
+- `theseus_import_symbols`: copied from KiCad's libraries by `tools/import_symbols.py`;
+- `theseus_draw_symbols`: drawn by `tools/draw_symbols.py`;
+- `theseus_symbols`: made or edited by hand.
+
+Saving marks the file `theseus_symbols`, and asks first when the file was made by something else. The two
+scripts write only files that are new or that name them as generator, so they never overwrite a symbol made by
+hand. `--force` makes them do it anyway.
+
+`theseus-symbols --check [MODULE...]` prints the problems of the symbols, of all modules when none is named.
+
+## Command line
+
+`build/theseus` without arguments lists all commands and options.
+
+Running:
+
+- `theseus run PROJECT` runs a circuit. `--board` runs its protoboard, `--pcb` its printed circuit board.
+- `--live` connects the terminal to your console. Ctrl-] quits.
+- `--corner max` uses worst-case delays.
+- `--strict` corrupts data on timing violations.
+- `--set X1.frequency=12000000` changes any part.
+- `--set-live RV1.position=20` changes a part between steps of the run.
+- `--measure NET=TIME` prints the lowest, highest and mean voltage, and the frequency, of a net.
+- `--look DS1` prints what an LCD shows.
+- `--vcd FILE` records all signals for GTKWave. Analog nets are in the scope `volts` as real numbers, sampled
+  every microsecond (`--vcd-step` changes it) and written when they move by a millivolt.
+
+For example:
+
+```
+build/theseus run circuits/examples/ujt-oscillator/ujt-oscillator.theseus --run 50ms --measure B1=50ms
+```
+
+Building:
+
+- `theseus build PROJECT` builds the programs of a project. `theseus run` does it too, before it starts.
+- `theseus board PROJECT NEW_PROJECT` places and wires a schematic on protoboards.
+- `theseus pcb PROJECT NEW_PROJECT` places the parts on a printed circuit board.
+- `theseus arrange PROJECT NEW_PROJECT` arranges them. When the project has no board yet, or with `--grow`, the
+  board gets as big as they need.
+- `theseus route PROJECT NEW_PROJECT` routes them. `--seconds N` sets the router time.
+- `theseus gerber PROJECT FOLDER` writes the fabrication files.
+- `theseus kicad PROJECT FILE.kicad_pcb` writes the board for KiCad.
+- `theseus dsn PROJECT FILE.dsn` and `theseus ses PROJECT FILE.ses NEW_PROJECT` go to an outside router and back.
+
+The graphical program:
+
+- `theseus-gui --image FILE --run MS PROJECT` draws a sheet into a picture after running it for a while.
+- `theseus-gui --sheet FILE PROJECT` writes the build sheet of a protoboard.
+
+## Tests
+
+Run all tests with `ctest --test-dir build`.
+
+- `engine`: delays, edges, drive strengths, conflicts and wiring errors.
+- `design`: symbols, connections, protoboards, project files, and the drawn Searle board against its netlist.
+- `subcircuits`: shared and nested contents, pins that change, pinouts of the Altera chips, and random logic
+  that must do the same inside a chip as outside.
+- `analog`, `parts`: devices against calculated values, and typical circuits with every analog part.
+- `example-*`: the circuits in `circuits/examples` and the PIO board.
+- `wire-*`, `board-*`: some of these circuits on protoboards that Theseus has wired itself.
+- `pcb-*`: a divider that runs from the copper of its board, fabrication files, and the parts of the PIC18 meter
+  placed on a board that keeps the rules.
+- `gui`: draws and runs circuits in the real window, with mouse and keys, without a display.
+- `z80`: the clocks of the Z80 instructions on the pins, against the Zilog user manual.
+- `abuse`: random circuits, parts with open, shorted or reversed pins, random ROM contents.
+  `build/tests/test_abuse build/modules circuits 300 SEED` tries others.
+- `boards`: random protoboards and damaged project files. The GUI test also clicks and types at random; set
+  `MISCHIEF=60` for 60 rounds.
+
+Tests that need outside tools or files:
+
+- `avr-atmega328p`, `avr-atmega8515`: a program works out checksums of 8, 16 and 32-bit arithmetic, sorting and
+  strings, and the simulated computer must agree. Also the EEPROM, a timer interrupt and 1 kHz from timer 1.
+  `avr-periph` tries the USART, SPI, INT0, pin change, sleep, the watchdog and the comparator; `avr-xmem` the
+  external memory bus. They need avr-gcc.
+- `pic18f4550`: the same checksums (`tests/check/` is shared) on the PIC18F4550 at 48 MHz through the PLL, with
+  the EEPROM, floating point, interrupts of both priorities and 5 kHz PWM. Needs XC8 and the device pack of
+  MPLAB X.
+- `msp430*`: the same checksums and the peripherals of each MSP430: flash writes, low power modes, timers, PWM,
+  the ADCs, the DACs, the DMA, and serial ports talking to a 24C04 and to a second MSP430. They need TI's
+  msp430-gcc.
+- `z80-lockstep`: random code compared with RunCPM's Z80 after every instruction. Needs RunCPM next to this
+  project's parent folder, or `-DRUNCPM_DIR=...`.
+- `searle-basic-*`: boots BASIC with minimum, typical and maximum delays. Needs the ROM.
+- `searle-cpm-*`: formats a card, installs CP/M and boots it, with the SIO/2, and with the SIO/0 on both ports.
+  Needs the files from Searle's page.
+- `searle-cpm-sd-*`: makes an SD card image, boots CP/M from it and writes files, from the schematic and from
+  the protoboard. Needs the files from Searle's page.
+
+`build/tests/test_z80_zex build/modules ZEXALL.COM` runs the full instruction exerciser. It takes a long time on
+all cores, so it is not part of `ctest`.

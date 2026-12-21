@@ -1,0 +1,50 @@
+{
+  "api": 1,
+  "name": "dac1600",
+  "title": "Two 10-bit pulse width outputs, lamps and switches",
+  "drawer": "Interface",
+  "prefix": "U",
+  "kicad": {"footprint": "Package_DIP:DIP-40_W15.24mm"},
+  "logic": "nmos",
+  "behavior": {
+    "native": "module.so",
+    "internal": ["SINK"],
+    "analog": [
+      {"type": "resistor", "pins": ["VDD", "VO"], "ohms": 200000},
+      {"type": "switch", "pins": ["VO", "GND"], "ohms": 800, "off_ohms": 100000000000.0, "control": "SINK"}
+    ]
+  },
+  "pins": [
+    {"name": "IO[1..10]", "number": [35, 34, 33, 32, 31, 30, 29, 28, 27, 26], "type": "bidir"},
+    {"name": "FA1", "number": 18, "type": "in", "rests": "high"},
+    {"name": "FA2", "number": 22, "type": "in", "rests": "high"},
+    {"name": "FA3", "number": 23, "type": "in", "rests": "high"},
+    {"name": "CS", "number": 17, "type": "in", "rests": "high"},
+    {"name": "IS", "number": 24, "type": "in", "rests": "high"},
+    {"name": "MI", "number": 8, "type": "in", "logic": {"threshold": 2.2, "low_max": 0.4, "high_min": 4.0}},
+    {"name": "CM1", "number": 5, "type": "in", "logic": {"threshold": 2.2, "low_max": 0.4, "high_min": 4.0}},
+    {"name": "CM2", "number": 6, "type": "in", "logic": {"threshold": 2.2, "low_max": 0.4, "high_min": 4.0}},
+    {"name": "CM3", "number": 7, "type": "in", "logic": {"threshold": 2.2, "low_max": 0.4, "high_min": 4.0}},
+    {"name": "UP1", "number": 12, "type": "in", "logic": {"threshold": 2.2, "low_max": 0.4, "high_min": 4.0}},
+    {"name": "DN1", "number": 11, "type": "in", "logic": {"threshold": 2.2, "low_max": 0.4, "high_min": 4.0}},
+    {"name": "SW1", "number": 21, "type": "in", "rests": "high"},
+    {"name": "SW2", "number": 20, "type": "in", "rests": "high"},
+    {"name": "SW3", "number": 19, "type": "in", "rests": "high"},
+    {"name": "SW4", "number": 15, "type": "in", "logic": {"threshold": 2.2, "low_max": 0.4, "high_min": 4.0}},
+    {"name": "SW5", "number": 4, "type": "in", "logic": {"threshold": 2.2, "low_max": 0.4, "high_min": 4.0}},
+    {"name": "SW6", "number": 3, "type": "in", "logic": {"threshold": 2.2, "low_max": 0.4, "high_min": 4.0}},
+    {"name": "SD", "number": 16, "type": "in", "rests": "high"},
+    {"name": "CC", "number": 39, "type": "bidir", "logic": {"threshold": 3, "hysteresis": 1, "low_max": 0.8, "high_min": 4.0, "low_ohms": 300}},
+    {"name": "LD1", "number": 1, "type": "out", "logic": {"low_ohms": 1300, "high_ohms": 100, "max_low": 0.0003, "max_high": 0.01}},
+    {"name": "LD2", "number": 40, "type": "out", "logic": {"low_ohms": 1300, "high_ohms": 100, "max_low": 0.0003, "max_high": 0.01}},
+    {"name": "LD3", "number": 2, "type": "out", "logic": {"low_ohms": 1300, "high_ohms": 100, "max_low": 0.0003, "max_high": 0.01}},
+    {"name": "MB1", "number": 9, "type": "out", "logic": {"low_ohms": 1300, "high_ohms": 100, "max_low": 0.0003, "max_high": 0.01}},
+    {"name": "MB2", "number": 10, "type": "out", "logic": {"low_ohms": 1300, "high_ohms": 100, "max_low": 0.0003, "max_high": 0.01}},
+    {"name": "MO", "number": 13, "type": "out", "logic": {"low_ohms": 1300, "high_ohms": 100, "max_low": 0.0003, "max_high": 0.01}},
+    {"name": "VO", "number": 36, "type": "passive"},
+    {"name": "SP", "number": 37, "type": "out", "logic": {"low_ohms": 1300, "high_ohms": 100, "max_low": 0.0003, "max_high": 0.01}},
+    {"name": "VCC", "number": 38, "type": "power", "volts": [4.75, 5.25]},
+    {"name": "VDD", "number": 14, "type": "power", "volts": [11.4, 12.6]},
+    {"name": "GND", "number": 25, "type": "ground"}
+  ]
+}

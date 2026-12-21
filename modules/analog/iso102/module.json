@@ -1,0 +1,43 @@
+{
+  "api": 1,
+  "name": "iso102",
+  "title": "Isolation amplifier with a gain of one",
+  "drawer": "Amplifiers",
+  "prefix": "U",
+  "kicad": {"footprint": "Package_DIP:DIP-24_W15.24mm"},
+  "behavior": {
+    "analog": [
+      {"type": "resistor", "pins": ["VIN", "GADJ"], "ohms": 2500},
+      {"type": "resistor", "pins": ["GADJ", "sum"], "ohms": 97500},
+      {"type": "resistor", "pins": ["OFS", "OADJ"], "ohms": 500},
+      {"type": "resistor", "pins": ["OADJ", "sum"], "ohms": 24500},
+      {"type": "transfer", "pins": ["sum", "COM1", "stage", "COM2"], "gain": 15.0, "volts": -20, "ohms": 10},
+      {"type": "resistor", "pins": ["sum", "COM1"], "ohms": 10000},
+      {"type": "transfer", "pins": ["COM1", "COM1", "REF1", "COM1"], "gain": 0, "volts": 5, "ohms": 0.4},
+      {"type": "transfer", "pins": ["COM2", "COM2", "REF2", "COM2"], "gain": 0, "volts": 5, "ohms": 0.4},
+      {"type": "resistor", "pins": ["stage", "C2"], "ohms": 37500},
+      {"type": "resistor", "pins": ["C2", "C1"], "ohms": 37500},
+      {"type": "capacitor", "pins": ["C1", "COM2"], "farads": 1.2e-11},
+      {"type": "capacitor", "pins": ["C2", "VOUT"], "farads": 1.5e-10},
+      {"type": "opamp", "pins": ["C1", "VOUT", "VOUT", "VCC2", "VEE2"], "gain": 100000, "bandwidth": 5000000.0, "slew": 500000, "low_swing": 2.5, "high_swing": 2.5, "ohms": 1, "max_amperes": 0.02, "offset": 0.015, "bias": 1e-09, "input_ohms": 10000000000.0, "supply": 0.015, "least": 18}
+    ]
+  },
+  "pins": [
+    {"name": "VIN", "number": 2, "type": "passive"},
+    {"name": "GADJ", "number": 3, "type": "passive"},
+    {"name": "OADJ", "number": 23, "type": "passive"},
+    {"name": "OFS", "number": 22, "type": "passive"},
+    {"name": "REF1", "number": 21, "type": "passive"},
+    {"name": "COM1", "number": 4, "type": "ground"},
+    {"name": "VCC1", "number": 24, "type": "power", "volts": [10, 20], "amperes": 0.011},
+    {"name": "VEE1", "number": 1, "type": "passive"},
+    {"name": "C1", "number": 9, "type": "passive", "isolated": true},
+    {"name": "COM2", "number": 10, "type": "passive", "isolated": true},
+    {"name": "REF2", "number": 11, "type": "passive", "isolated": true},
+    {"name": "VCC2", "number": 12, "type": "passive", "isolated": true},
+    {"name": "VEE2", "number": 13, "type": "passive", "isolated": true},
+    {"name": "VOUT", "number": 14, "type": "passive", "isolated": true},
+    {"name": "C2", "number": 15, "type": "passive", "isolated": true},
+    {"name": "DCOM", "number": 16, "type": "passive", "isolated": true}
+  ]
+}

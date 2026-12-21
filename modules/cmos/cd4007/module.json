@@ -1,0 +1,49 @@
+{
+  "api": 1,
+  "name": "cd4007",
+  "title": "Three pairs of MOS transistors, an N and a P each",
+  "drawer": "CMOS 4000",
+  "prefix": "U",
+  "kicad": {"footprint": "Package_DIP:DIP-14_W7.62mm"},
+  "packages": [{"footprint": "Package_SO:SOIC-14_3.9x8.7mm_P1.27mm"}],
+  // Everything inside is an analog device. The diodes are those of the inputs and of the wells to VDD and VSS.
+  "behavior": {
+    "analog": [
+      {"type": "pmos", "pins": ["P1D", "G1", "VDD"], "vto": 1.5, "kp": 0.0007, "cgs": 1.5e-12, "cgd": 6e-13, "max_amperes": 0.01, "max_gate": 20, "lambda": 0.06, "is": 0},
+      {"type": "nmos", "pins": ["N1D", "G1", "VSS"], "vto": 1.5, "kp": 0.0007, "cgs": 1.5e-12, "cgd": 6e-13, "max_amperes": 0.01, "max_gate": 20, "lambda": 0.06, "is": 0},
+      {"type": "pmos", "pins": ["P2D", "G2", "P2S"], "vto": 1.5, "kp": 0.0007, "cgs": 1.5e-12, "cgd": 6e-13, "max_amperes": 0.01, "max_gate": 20, "lambda": 0.06, "is": 0},
+      {"type": "nmos", "pins": ["N2D", "G2", "N2S"], "vto": 1.5, "kp": 0.0007, "cgs": 1.5e-12, "cgd": 6e-13, "max_amperes": 0.01, "max_gate": 20, "lambda": 0.06, "is": 0},
+      {"type": "pmos", "pins": ["D3", "G3", "P3S"], "vto": 1.5, "kp": 0.0007, "cgs": 1.5e-12, "cgd": 6e-13, "max_amperes": 0.01, "max_gate": 20, "lambda": 0.06, "is": 0},
+      {"type": "nmos", "pins": ["D3", "G3", "N3S"], "vto": 1.5, "kp": 0.0007, "cgs": 1.5e-12, "cgd": 6e-13, "max_amperes": 0.01, "max_gate": 20, "lambda": 0.06, "is": 0},
+      {"type": "clamps", "pins": ["G1", "VSS", "VDD"]},
+      {"type": "clamps", "pins": ["G2", "VSS", "VDD"]},
+      {"type": "clamps", "pins": ["G3", "VSS", "VDD"]},
+      {"type": "diode", "pins": ["P1D", "VDD"], "volts": 0.8, "amperes": 0.01, "rs": 20, "max_amperes": 0.02},
+      {"type": "diode", "pins": ["P2D", "VDD"], "volts": 0.8, "amperes": 0.01, "rs": 20, "max_amperes": 0.02},
+      {"type": "diode", "pins": ["P2S", "VDD"], "volts": 0.8, "amperes": 0.01, "rs": 20, "max_amperes": 0.02},
+      {"type": "diode", "pins": ["P3S", "VDD"], "volts": 0.8, "amperes": 0.01, "rs": 20, "max_amperes": 0.02},
+      {"type": "diode", "pins": ["VSS", "N1D"], "volts": 0.8, "amperes": 0.01, "rs": 20, "max_amperes": 0.02},
+      {"type": "diode", "pins": ["VSS", "N2D"], "volts": 0.8, "amperes": 0.01, "rs": 20, "max_amperes": 0.02},
+      {"type": "diode", "pins": ["VSS", "N2S"], "volts": 0.8, "amperes": 0.01, "rs": 20, "max_amperes": 0.02},
+      {"type": "diode", "pins": ["VSS", "N3S"], "volts": 0.8, "amperes": 0.01, "rs": 20, "max_amperes": 0.02},
+      {"type": "diode", "pins": ["D3", "VDD"], "volts": 0.8, "amperes": 0.01, "rs": 20, "max_amperes": 0.02},
+      {"type": "diode", "pins": ["VSS", "D3"], "volts": 0.8, "amperes": 0.01, "rs": 20, "max_amperes": 0.02}
+    ]
+  },
+  "pins": [
+    {"name": "P2D", "number": 1, "type": "passive"},
+    {"name": "P2S", "number": 2, "type": "passive"},
+    {"name": "G2", "number": 3, "type": "passive"},
+    {"name": "N2S", "number": 4, "type": "passive"},
+    {"name": "N2D", "number": 5, "type": "passive"},
+    {"name": "G1", "number": 6, "type": "passive"},
+    {"name": "VSS", "number": 7, "type": "passive"},
+    {"name": "N1D", "number": 8, "type": "passive"},
+    {"name": "N3S", "number": 9, "type": "passive"},
+    {"name": "G3", "number": 10, "type": "passive"},
+    {"name": "P3S", "number": 11, "type": "passive"},
+    {"name": "D3", "number": 12, "type": "passive"},
+    {"name": "P1D", "number": 13, "type": "passive"},
+    {"name": "VDD", "number": 14, "type": "passive"}
+  ]
+}

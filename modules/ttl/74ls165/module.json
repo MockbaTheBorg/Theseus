@@ -1,0 +1,29 @@
+{
+  "api": 1,
+  "name": "74ls165",
+  "title": "8-bit shift register with parallel load and serial outputs",
+  "drawer": "TTL 74xx",
+  "prefix": "U",
+  "kicad": {"symbol": "74xx:74LS165", "footprint": "Package_DIP:DIP-16_W7.62mm", "names": "ours"},
+  "packages": [{"footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"}],
+  "logic": "ls",
+  "behavior": {"native": "module.so"},
+  "pins": [
+    {"name": "SH/LD", "number": 1, "type": "in"},
+    {"name": "CLK", "number": 2, "type": "in"},
+    {"name": "CLKINH", "number": 15, "type": "in"},
+    {"name": "SER", "number": 10, "type": "in"},
+    {"name": "A", "number": 11, "type": "in"},
+    {"name": "B", "number": 12, "type": "in"},
+    {"name": "C", "number": 13, "type": "in"},
+    {"name": "D", "number": 14, "type": "in"},
+    {"name": "E", "number": 3, "type": "in"},
+    {"name": "F", "number": 4, "type": "in"},
+    {"name": "G", "number": 5, "type": "in"},
+    {"name": "H", "number": 6, "type": "in"},
+    {"name": "QH", "number": 9, "type": "out"},
+    {"name": "QHN", "number": 7, "type": "out"},
+    {"name": "VCC", "number": 16, "type": "power", "volts": [4.75, 5.25], "amperes": 0.036},
+    {"name": "GND", "number": 8, "type": "ground"}
+  ]
+}

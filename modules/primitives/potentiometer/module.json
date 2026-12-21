@@ -1,0 +1,23 @@
+{
+  "api": 1,
+  "name": "potentiometer",
+  "title": "Potentiometer. Turn it with the mouse wheel while the circuit runs",
+  "drawer": "Resistors",
+  "prefix": "RV",
+  "kicad": {"symbol": "Device:R_Potentiometer", "footprint": "Potentiometer_THT:Potentiometer_Bourns_3386P_Vertical"},
+  "behavior": {
+    "wheel": {"param": "position", "step": 2, "min": 0, "max": 100},
+    "analog": [
+      {"type": "potentiometer", "pins": ["1", "W", "3"], "ohms": "$ohms", "position": "$position"}
+    ]
+  },
+  "params": {
+    "ohms": {"default": "10k", "min": "1", "max": "100M", "unit": "Ω", "help": "Resistance between the ends"},
+    "position": {"default": 50, "min": "0", "max": "100", "unit": "%", "help": "Where the wiper is: 0 at pin 3, 100 at pin 1"}
+  },
+  "pins": [
+    {"name": "1", "number": 1, "type": "passive"},
+    {"name": "W", "number": 2, "type": "passive"},
+    {"name": "3", "number": 3, "type": "passive"}
+  ]
+}

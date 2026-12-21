@@ -1,0 +1,46 @@
+{
+  "api": 1,
+  "name": "75c189",
+  "title": "Four receivers for RS-232, inverting, the same as MC1489",
+  "drawer": "Interface",
+  "prefix": "U",
+  "kicad": {"footprint": "Package_DIP:DIP-14_W7.62mm"},
+  "logic": {"family": "cmos", "low_ohms": 80, "high_ohms": 400, "high_drop": 0.6, "max_low": 0.0032, "max_high": 0.0032},
+  "behavior": {
+    "native": "module.so",
+    "internal": ["HIGH1", "HIGH2", "HIGH3", "HIGH4"],
+    "analog": [
+      {"type": "resistor", "pins": ["1A", "1CONT"], "ohms": 3400},
+      {"type": "resistor", "pins": ["1CONT", "GND"], "ohms": 3600},
+      {"type": "compare", "pins": ["1CONT", "GND"], "out": "HIGH1", "volts": {"by": "type", "189": 0.576, "189A": 0.7637}, "hysteresis": {"by": "type", "189": 0.0849, "189A": 0.2494}},
+      {"type": "resistor", "pins": ["2A", "2CONT"], "ohms": 3400},
+      {"type": "resistor", "pins": ["2CONT", "GND"], "ohms": 3600},
+      {"type": "compare", "pins": ["2CONT", "GND"], "out": "HIGH2", "volts": {"by": "type", "189": 0.576, "189A": 0.7637}, "hysteresis": {"by": "type", "189": 0.0849, "189A": 0.2494}},
+      {"type": "resistor", "pins": ["3A", "3CONT"], "ohms": 3400},
+      {"type": "resistor", "pins": ["3CONT", "GND"], "ohms": 3600},
+      {"type": "compare", "pins": ["3CONT", "GND"], "out": "HIGH3", "volts": {"by": "type", "189": 0.576, "189A": 0.7637}, "hysteresis": {"by": "type", "189": 0.0849, "189A": 0.2494}},
+      {"type": "resistor", "pins": ["4A", "4CONT"], "ohms": 3400},
+      {"type": "resistor", "pins": ["4CONT", "GND"], "ohms": 3600},
+      {"type": "compare", "pins": ["4CONT", "GND"], "out": "HIGH4", "volts": {"by": "type", "189": 0.576, "189A": 0.7637}, "hysteresis": {"by": "type", "189": 0.0849, "189A": 0.2494}}
+    ]
+  },
+  "params": {
+    "type": {"default": "189A", "values": ["189", "189A"], "help": "189: switches at 1.3 V up and 0.95 V down. 189A: at 2 V and 1 V"}
+  },
+  "pins": [
+    {"name": "1A", "number": 1, "type": "passive"},
+    {"name": "1CONT", "number": 2, "type": "passive"},
+    {"name": "1Y", "number": 3, "type": "out"},
+    {"name": "2A", "number": 4, "type": "passive"},
+    {"name": "2CONT", "number": 5, "type": "passive"},
+    {"name": "2Y", "number": 6, "type": "out"},
+    {"name": "3A", "number": 10, "type": "passive"},
+    {"name": "3CONT", "number": 9, "type": "passive"},
+    {"name": "3Y", "number": 8, "type": "out"},
+    {"name": "4A", "number": 13, "type": "passive"},
+    {"name": "4CONT", "number": 12, "type": "passive"},
+    {"name": "4Y", "number": 11, "type": "out"},
+    {"name": "VCC", "number": 14, "type": "power", "volts": [4.5, 6], "amperes": 0.00042},
+    {"name": "GND", "number": 7, "type": "ground"}
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "api": 1,
+  "name": "tca0372",
+  "title": "Two power operational amplifiers of 1 A",
+  "drawer": "Amplifiers",
+  "prefix": "U",
+  "symbol": {"use": "opamp", "power_use": "opamp-power", "units": [["7", "8", "1"], ["6", "5", "3"]], "power": ["2", "4"]},
+  "kicad": {"symbol": "Amplifier_Operational:LM2904"},
+  "packages": [{"footprint": "Package_DIP:DIP-16_W7.62mm", "numbers": {"1+": 7, "1-": 8, "1OUT": 1, "2+": 6, "2-": 5, "2OUT": 3, "V+": 2, "V-": 4}}, {"footprint": "Package_DIP:DIP-8_W7.62mm"}, {"footprint": "Package_SO:SOIC-16W_7.5x10.3mm_P1.27mm", "numbers": {"1OUT": 16, "V+": 1, "2OUT": 2, "V-": 4, "2-": 7, "2+": 8, "1+": 9, "1-": 10}}],
+  "behavior": {
+    "models": {"amplifier": {"gain": 100000.0, "bandwidth": 1400000.0, "slew": 1400000.0, "low_swing": 0.8, "high_swing": 0.8, "ohms": 1, "max_amperes": 1.5, "offset": 0.001, "bias": -1e-07, "input_ohms": 1000000.0, "supply": 0.0025, "low_input": 0, "high_input": 1.0}},
+    "analog": [
+      {"type": "opamp", "pins": ["1+", "1-", "1OUT", "V+", "V-"], "model": "amplifier"},
+      {"type": "opamp", "pins": ["2+", "2-", "2OUT", "V+", "V-"], "model": "amplifier"}
+    ]
+  },
+  "pins": [
+    {"name": "1+", "number": 7, "type": "passive"},
+    {"name": "1-", "number": 8, "type": "passive"},
+    {"name": "1OUT", "number": 1, "type": "passive"},
+    {"name": "2+", "number": 6, "type": "passive"},
+    {"name": "2-", "number": 5, "type": "passive"},
+    {"name": "2OUT", "number": 3, "type": "passive"},
+    {"name": "V+", "number": 2, "type": "power", "volts": [5, 40]},
+    {"name": "V-", "number": 4, "type": "ground"}
+  ]
+}

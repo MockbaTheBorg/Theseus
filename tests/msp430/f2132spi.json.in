@@ -1,0 +1,25 @@
+{
+  "name": "MSP430F2132 check, SPI",
+  "components": {
+    "VCC1": { "module": "vcc", "params": { "net": "3V3", "volts": 3.3 } }, "GND1": { "module": "gnd" },
+    "U1": { "module": "msp430f2132", "params": { "image": "@MSP430_DIR@/f2132.hex" } },
+    "U2": { "module": "msp430f2132", "params": { "image": "@MSP430_DIR@/f2132s.hex" } },
+    "R1": { "module": "resistor", "params": { "ohms": 47000 } },
+    "R2": { "module": "resistor", "params": { "ohms": 47000 } },
+    "R5": { "module": "resistor", "params": { "ohms": 20000 } },
+    "R6": { "module": "resistor", "params": { "ohms": 10000 } },
+    "TERM": { "module": "serial-terminal", "params": { "baud": 9600 } }
+  },
+  "nets": {
+    "3V3": ["VCC1.1", "U1.DVCC", "U2.DVCC", "R1.1", "R2.1", "R5.1"],
+    "GND": ["GND1.1", "U1.DVSS", "U1.TEST", "U1.P1.0", "U2.DVSS", "U2.TEST", "U2.P1.0", "TERM.CTS", "R6.2"],
+    "RST1": ["R1.2", "U1.RST"],
+    "RST2": ["R2.2", "U2.RST"],
+    "CLK": ["U1.P3.3", "U2.P3.0"],
+    "MOSI": ["U1.P3.1", "U2.P3.4"],
+    "MISO": ["U1.P3.2", "U2.P3.5"],
+    "A0": ["R5.2", "R6.1", "U1.P2.0"],
+    "TX": ["U1.P3.4", "TERM.RX"],
+    "RX": ["U1.P3.5", "TERM.TX"]
+  }
+}

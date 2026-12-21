@@ -1,0 +1,21 @@
+{
+  "api": 1,
+  "name": "vcc",
+  "title": "Positive supply",
+  "drawer": "Power",
+  "prefix": "#PWR",
+  "behavior": {
+    "primitive": "vcc"
+  },
+  "kicad": {
+    "symbol": "power:VCC"
+  },
+  "params": {
+    "net": {"default": "VCC", "help": "Name of the supply, such as VCC, +15V or 3V3"},
+    "volts": {"default": "auto", "min": "-100", "max": "100", "help": "Voltage. auto: as the name says, or 5 V"},
+    "ground": {"default": "GND", "help": "Name of the ground this voltage is measured from"}
+  },
+  "pins": [
+    {"name": "1", "number": 1, "type": "supply"}
+  ]
+}

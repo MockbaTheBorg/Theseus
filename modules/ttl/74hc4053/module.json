@@ -1,0 +1,43 @@
+{
+  "api": 1,
+  "name": "74hc4053",
+  "title": "Three analog switches, one of two",
+  "drawer": "TTL 74xx",
+  "prefix": "U",
+  "kicad": {"symbol": "4xxx:4053", "footprint": "Package_DIP:DIP-16_W7.62mm", "names": "ours"},
+  "packages": [{"footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"}],
+  "logic": {"family": "hc", "low_ohms": 25, "high_ohms": 32, "max_low": 0.006, "max_high": 0.006},
+  "behavior": {
+    "native": "module.so",
+    "internal": ["W0", "W1", "W2", "W3", "W4", "W5"],
+    "analog": [
+      {"type": "switch", "pins": ["X", "X0"], "ohms": "$ohms", "off_ohms": 100000000000.0, "control": "W0"},
+      {"type": "switch", "pins": ["X", "X1"], "ohms": "$ohms", "off_ohms": 100000000000.0, "control": "W1"},
+      {"type": "switch", "pins": ["Y", "Y0"], "ohms": "$ohms", "off_ohms": 100000000000.0, "control": "W2"},
+      {"type": "switch", "pins": ["Y", "Y1"], "ohms": "$ohms", "off_ohms": 100000000000.0, "control": "W3"},
+      {"type": "switch", "pins": ["Z", "Z0"], "ohms": "$ohms", "off_ohms": 100000000000.0, "control": "W4"},
+      {"type": "switch", "pins": ["Z", "Z1"], "ohms": "$ohms", "off_ohms": 100000000000.0, "control": "W5"}
+    ]
+  },
+  "params": {
+    "ohms": {"default": 90, "min": "1", "max": "10k", "unit": "Ω", "help": "Resistance of a closed switch: about 90 at 4.5 V, 70 at 6 V and 60 at 9 V"}
+  },
+  "pins": [
+    {"name": "X0", "number": 12, "type": "passive"},
+    {"name": "X1", "number": 13, "type": "passive"},
+    {"name": "Y0", "number": 2, "type": "passive"},
+    {"name": "Y1", "number": 1, "type": "passive"},
+    {"name": "Z0", "number": 5, "type": "passive"},
+    {"name": "Z1", "number": 3, "type": "passive"},
+    {"name": "X", "number": 14, "type": "passive"},
+    {"name": "Y", "number": 15, "type": "passive"},
+    {"name": "Z", "number": 4, "type": "passive"},
+    {"name": "A", "number": 11, "type": "in"},
+    {"name": "B", "number": 10, "type": "in"},
+    {"name": "C", "number": 9, "type": "in"},
+    {"name": "E", "number": 6, "type": "in"},
+    {"name": "VCC", "number": 16, "type": "power", "volts": [2, 10], "amperes": 8e-05},
+    {"name": "GND", "number": 8, "type": "ground"},
+    {"name": "VEE", "number": 7, "type": "passive"}
+  ]
+}

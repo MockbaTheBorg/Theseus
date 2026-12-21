@@ -1,0 +1,43 @@
+(kicad_symbol_lib
+	(version 20241209)
+	(generator "theseus_import_symbols")
+	(symbol "analog-switch-power"
+		(pin_names (offset 0.254))
+		(property "Reference" "U" (at 1.27 11.43 0) (effects (font (size 1.27 1.27))))
+		(property "Value" "analog-switch-power" (at 1.27 -11.43 0) (effects (font (size 1.27 1.27))))
+		(symbol "analog-switch-power_1_0"
+			(pin power_in line
+				(at 0 12.7 270)
+				(length 2.54)
+				(name "V+" (effects (font (size 1.27 1.27))))
+				(number "1" (effects (font (size 1.27 1.27))))
+			)
+			(pin power_in line
+				(at 0 -12.7 90)
+				(length 2.54)
+				(name "GND" (effects (font (size 1.27 1.27))))
+				(number "3" (effects (font (size 1.27 1.27))))
+			)
+			(pin power_in line
+				(at 2.54 12.7 270)
+				(length 2.54)
+				(name "VL" (effects (font (size 1.27 1.27))))
+				(number "2" (effects (font (size 1.27 1.27))))
+			)
+			(pin power_in line
+				(at 2.54 -12.7 90)
+				(length 2.54)
+				(name "V-" (effects (font (size 1.27 1.27))))
+				(number "4" (effects (font (size 1.27 1.27))))
+			)
+		)
+		(symbol "analog-switch-power_1_1"
+			(rectangle
+				(start -3.81 10.16)
+				(end 6.35 -10.16)
+				(stroke (width 0.254) (type default))
+				(fill (type background))
+			)
+		)
+	)
+)

@@ -1,0 +1,45 @@
+{
+  "api": 1,
+  "name": "mc34063",
+  "title": "Switching regulator controller, up, down and inverting",
+  "drawer": "Regulators",
+  "prefix": "U",
+  "kicad": {"symbol": "Regulator_Switching:MC34063AP", "footprint": "Package_DIP:DIP-8_W7.62mm", "names": "ours"},
+  "packages": [{"footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"}],
+  "behavior": {
+    "native": "module.so",
+    "internal": ["LIMIT", "FULL", "ABOVE", "ENOUGH", "CHARGE", "DISCHARGE", "PULL", "ON", "OFF"],
+    "analog": [
+      {"type": "current", "pins": ["VCC", "up"], "amperes": 3.5e-05, "needs": 0.3},
+      {"type": "switch", "pins": ["up", "TC"], "ohms": 100, "off_ohms": 10000000000.0, "control": "CHARGE"},
+      {"type": "current", "pins": ["dn", "GND"], "amperes": 0.00022, "needs": 0.1},
+      {"type": "switch", "pins": ["TC", "dn"], "ohms": 100, "off_ohms": 10000000000.0, "control": "DISCHARGE"},
+      {"type": "switch", "pins": ["VCC", "pull"], "ohms": 1, "off_ohms": 10000000000.0, "control": "PULL"},
+      {"type": "resistor", "pins": ["pull", "TC"], "ohms": 500},
+      {"type": "capacitor", "pins": ["TC", "GND"], "farads": 1e-11},
+      {"type": "compare", "pins": ["VCC", "IPK"], "out": "LIMIT", "volts": 0.3, "hysteresis": 0.001},
+      {"type": "compare", "pins": ["TC", "GND"], "out": "FULL", "volts": 1.25, "hysteresis": 0.001},
+      {"type": "compare", "pins": ["TC", "GND"], "out": "ABOVE", "volts": 0.35, "hysteresis": 0.001},
+      {"type": "compare", "pins": ["FB", "GND"], "out": "ENOUGH", "volts": 1.25, "hysteresis": 0.001},
+      {"type": "current", "pins": ["VCC", "drive"], "amperes": 0.002, "needs": 0.3},
+      {"type": "switch", "pins": ["drive", "b2"], "ohms": 1, "off_ohms": 10000000000.0, "control": "ON"},
+      {"type": "switch", "pins": ["b2", "GND"], "ohms": 200, "off_ohms": 10000000000.0, "control": "OFF"},
+      {"type": "capacitor", "pins": ["b2", "GND"], "farads": 1e-11},
+      {"type": "npn", "pins": ["DRC", "b2", "b1"], "is": 1e-14, "bf": 75, "ikf": 0.5, "max_amperes": 0.3},
+      {"type": "resistor", "pins": ["b1", "SWE"], "ohms": 100},
+      {"type": "resistor", "pins": ["SWC", "c"], "ohms": 0.2},
+      {"type": "npn", "pins": ["c", "b1", "SWE"], "is": 1e-13, "bf": 90, "ikf": 3, "max_amperes": 1.5, "watts": 1.25},
+      {"type": "resistor", "pins": ["FB", "GND"], "ohms": 60000000.0}
+    ]
+  },
+  "pins": [
+    {"name": "SWC", "number": 1, "type": "passive"},
+    {"name": "SWE", "number": 2, "type": "passive"},
+    {"name": "TC", "number": 3, "type": "passive"},
+    {"name": "GND", "number": 4, "type": "ground"},
+    {"name": "FB", "number": 5, "type": "passive"},
+    {"name": "VCC", "number": 6, "type": "power", "volts": [3, 40], "amperes": 0.002},
+    {"name": "IPK", "number": 7, "type": "passive"},
+    {"name": "DRC", "number": 8, "type": "passive"}
+  ]
+}

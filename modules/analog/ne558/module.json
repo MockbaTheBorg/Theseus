@@ -1,0 +1,47 @@
+{
+  "api": 1,
+  "name": "ne558",
+  "title": "Four timers for single pulses",
+  "drawer": "Timers",
+  "prefix": "U",
+  "kicad": {"footprint": "Package_DIP:DIP-16_W7.62mm"},
+  "logic": {"family": "cmos", "threshold": 1.5, "low_max": 0.8, "high_min": 2.4},
+  "behavior": {
+    "native": "module.so",
+    "internal": ["FULLA", "FULLB", "FULLC", "FULLD", "EMPTYA", "EMPTYB", "EMPTYC", "EMPTYD"],
+    "analog": [
+      {"type": "resistor", "pins": ["VCC", "CV"], "ohms": 3700},
+      {"type": "resistor", "pins": ["CV", "GND"], "ohms": 6300},
+      {"type": "switch", "pins": ["TIMA", "GND"], "ohms": 15, "off_ohms": 10000000000.0, "control": "EMPTYA"},
+      {"type": "compare", "pins": ["TIMA", "CV"], "out": "FULLA", "volts": 0, "hysteresis": 0.001},
+      {"type": "resistor", "pins": ["TIMA", "GND"], "ohms": 1000000000.0},
+      {"type": "switch", "pins": ["TIMB", "GND"], "ohms": 15, "off_ohms": 10000000000.0, "control": "EMPTYB"},
+      {"type": "compare", "pins": ["TIMB", "CV"], "out": "FULLB", "volts": 0, "hysteresis": 0.001},
+      {"type": "resistor", "pins": ["TIMB", "GND"], "ohms": 1000000000.0},
+      {"type": "switch", "pins": ["TIMC", "GND"], "ohms": 15, "off_ohms": 10000000000.0, "control": "EMPTYC"},
+      {"type": "compare", "pins": ["TIMC", "CV"], "out": "FULLC", "volts": 0, "hysteresis": 0.001},
+      {"type": "resistor", "pins": ["TIMC", "GND"], "ohms": 1000000000.0},
+      {"type": "switch", "pins": ["TIMD", "GND"], "ohms": 15, "off_ohms": 10000000000.0, "control": "EMPTYD"},
+      {"type": "compare", "pins": ["TIMD", "CV"], "out": "FULLD", "volts": 0, "hysteresis": 0.001},
+      {"type": "resistor", "pins": ["TIMD", "GND"], "ohms": 1000000000.0}
+    ]
+  },
+  "pins": [
+    {"name": "TRA", "number": 3, "type": "in"},
+    {"name": "TRB", "number": 6, "type": "in"},
+    {"name": "TRC", "number": 11, "type": "in"},
+    {"name": "TRD", "number": 14, "type": "in"},
+    {"name": "OUTA", "number": 1, "type": "open_collector", "logic": {"low_volts": 0.05, "low_ohms": 9, "max_low": 0.1}},
+    {"name": "OUTB", "number": 8, "type": "open_collector", "logic": {"low_volts": 0.05, "low_ohms": 9, "max_low": 0.1}},
+    {"name": "OUTC", "number": 9, "type": "open_collector", "logic": {"low_volts": 0.05, "low_ohms": 9, "max_low": 0.1}},
+    {"name": "OUTD", "number": 16, "type": "open_collector", "logic": {"low_volts": 0.05, "low_ohms": 9, "max_low": 0.1}},
+    {"name": "TIMA", "number": 2, "type": "passive"},
+    {"name": "TIMB", "number": 7, "type": "passive"},
+    {"name": "TIMC", "number": 10, "type": "passive"},
+    {"name": "TIMD", "number": 15, "type": "passive"},
+    {"name": "RESET", "number": 13, "type": "in"},
+    {"name": "CV", "number": 4, "type": "passive"},
+    {"name": "VCC", "number": 5, "type": "power", "volts": [4.5, 16], "amperes": 0.016},
+    {"name": "GND", "number": 12, "type": "ground"}
+  ]
+}

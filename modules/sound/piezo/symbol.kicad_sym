@@ -1,0 +1,65 @@
+(kicad_symbol_lib
+	(version 20241209)
+	(generator "theseus_import_symbols")
+	(symbol "Speaker_Crystal"
+		(pin_names (offset 0) (hide yes))
+		(property "Reference" "LS" (at 0.635 5.715 0) (effects (font (size 1.27 1.27)) (justify right)))
+		(property "Value" "Speaker_Crystal"
+			(at 0.635 3.81 0)
+			(effects (font (size 1.27 1.27)) (justify right))
+		)
+		(symbol "Speaker_Crystal_0_0"
+			(rectangle
+				(start -2.54 1.27)
+				(end 1.143 -3.81)
+				(stroke (width 0.254) (type default))
+				(fill (type none))
+			)
+			(rectangle
+				(start -2.032 -0.635)
+				(end 0.635 -1.905)
+				(stroke (width 0.254) (type default))
+				(fill (type none))
+			)
+			(polyline
+				(pts (xy -1.651 -0.254) (xy 0.381 -0.254))
+				(stroke (width 0) (type default))
+				(fill (type none))
+			)
+			(polyline
+				(pts (xy -1.651 -2.286) (xy 0.381 -2.286))
+				(stroke (width 0) (type default))
+				(fill (type none))
+			)
+			(polyline
+				(pts (xy -0.635 -0.254) (xy -0.635 0.508))
+				(stroke (width 0) (type default))
+				(fill (type none))
+			)
+			(polyline
+				(pts (xy -0.635 -2.286) (xy -0.635 -3.048))
+				(stroke (width 0) (type default))
+				(fill (type none))
+			)
+			(polyline
+				(pts (xy 1.143 1.27) (xy 3.683 3.81) (xy 3.683 -6.35) (xy 1.143 -3.81))
+				(stroke (width 0.254) (type default))
+				(fill (type none))
+			)
+		)
+		(symbol "Speaker_Crystal_1_1"
+			(pin input line
+				(at -5.08 0 0)
+				(length 2.54)
+				(name "+" (effects (font (size 1.27 1.27))))
+				(number "1" (effects (font (size 1.27 1.27))))
+			)
+			(pin input line
+				(at -5.08 -2.54 0)
+				(length 2.54)
+				(name "-" (effects (font (size 1.27 1.27))))
+				(number "2" (effects (font (size 1.27 1.27))))
+			)
+		)
+	)
+)

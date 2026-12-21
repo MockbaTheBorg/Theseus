@@ -1,0 +1,37 @@
+{
+  "api": 1,
+  "name": "7400",
+  "title": "Quad 2-input NAND gate, standard TTL",
+  "drawer": "TTL 74xx",
+  "prefix": "U",
+  "symbol": {"use": "nand2"},
+  "kicad": {"symbol": "74xx:7400", "footprint": "Package_DIP:DIP-14_W7.62mm"},
+  "logic": "ttl",
+  "behavior": {
+    "tplh": [4, 11, 22],
+    "tphl": [3, 7, 15],
+    "floating": "high",
+    "gates": [
+      {"op": "nand", "in": ["1A", "1B"], "out": "1Y"},
+      {"op": "nand", "in": ["2A", "2B"], "out": "2Y"},
+      {"op": "nand", "in": ["3A", "3B"], "out": "3Y"},
+      {"op": "nand", "in": ["4A", "4B"], "out": "4Y"}
+    ]
+  },
+  "pins": [
+    {"name": "1A", "number": 1, "type": "in"},
+    {"name": "1B", "number": 2, "type": "in"},
+    {"name": "1Y", "number": 3, "type": "out"},
+    {"name": "2A", "number": 4, "type": "in"},
+    {"name": "2B", "number": 5, "type": "in"},
+    {"name": "2Y", "number": 6, "type": "out"},
+    {"name": "3A", "number": 9, "type": "in"},
+    {"name": "3B", "number": 10, "type": "in"},
+    {"name": "3Y", "number": 8, "type": "out"},
+    {"name": "4A", "number": 12, "type": "in"},
+    {"name": "4B", "number": 13, "type": "in"},
+    {"name": "4Y", "number": 11, "type": "out"},
+    {"name": "VCC", "number": 14, "type": "power", "volts": [4.75, 5.25]},
+    {"name": "GND", "number": 7, "type": "ground"}
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "api": 1,
+  "name": "tcet1102",
+  "title": "Optocoupler with transistor output, current ratio 63 to 125 %",
+  "drawer": "Optocouplers",
+  "prefix": "U",
+  "behavior": {
+    // Current ratio in the middle of its rank; the delay is that of a load of a few hundred ohms.
+    "analog": [{"type": "coupler", "pins": ["A", "K", "C", "E"], "volts": 1.25, "amperes": 0.05, "n": 1.3, "rs": 2, "cj": 3e-11, "max_amperes": 0.05, "ratio": 0.9, "delay": 6e-6}]
+  },
+  "kicad": {"symbol": "Isolator:PC817", "footprint": "Package_DIP:DIP-4_W7.62mm"},
+  "pins": [
+    {"name": "A", "number": 1, "type": "passive", "isolated": true},
+    {"name": "K", "number": 2, "type": "passive", "isolated": true},
+    {"name": "E", "number": 3, "type": "passive"},
+    {"name": "C", "number": 4, "type": "passive"}
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "api": 1,
+  "name": "led-rgb-anode",
+  "title": "RGB LED of 5 mm with four legs, common anode",
+  "drawer": "Discrete",
+  "prefix": "D",
+  "kicad": {"symbol": "Device:LED_RAGB", "footprint": "LED_THT:LED_D5.0mm-4_RGB", "names": "ours"},
+  "behavior": {
+    // The legs of most of them: red, the longest one in common, green, blue.
+    "display": {"type": "rgb", "area": [-250, -250, 250, 250]},
+    "protoboard": {"pins": [1, 2, 3, 4], "board": {"size": [9.5, 8], "pin1": [0.94, 7], "window": [1.5, 0.5, 8, 5.5]}},
+    "analog": [
+      {"type": "diode", "pins": ["A", "R"], "light": true, "n": 2, "rs": 6, "cj": 3e-11, "max_amperes": 0.03, "amperes": 0.01, "volts": 1.95},
+      {"type": "diode", "pins": ["A", "G"], "light": true, "n": 2, "rs": 8, "cj": 3e-11, "max_amperes": 0.03, "amperes": 0.01, "volts": 2.9},
+      {"type": "diode", "pins": ["A", "B"], "light": true, "n": 2, "rs": 8, "cj": 3e-11, "max_amperes": 0.03, "amperes": 0.01, "volts": 3.0}
+    ]
+  },
+  "pins": [
+    {"name": "R", "number": 1, "type": "passive"},
+    {"name": "A", "number": 2, "type": "passive"},
+    {"name": "G", "number": 3, "type": "passive"},
+    {"name": "B", "number": 4, "type": "passive"}
+  ]
+}

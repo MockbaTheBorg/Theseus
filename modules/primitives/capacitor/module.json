@@ -1,0 +1,27 @@
+{
+  "api": 1,
+  "name": "capacitor",
+  "title": "Capacitor",
+  "drawer": "Capacitors",
+  "prefix": "C",
+  "behavior": {
+    "analog": [{"type": "capacitor", "pins": ["1", "2"], "farads": "$farads", "volts": 50}]
+  },
+  "kicad": {
+    "symbol": "Device:C",
+    "footprint": "Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm"
+  },
+  "packages": [{"footprint": "Capacitor_SMD:C_0805_2012Metric"}],
+  "params": {
+    "farads": {
+      "default": "100n", "min": "0.1p", "max": "1",
+      "unit": "F",
+      "series": "E6",
+      "help": "Capacitance"
+    }
+  },
+  "pins": [
+    {"name": "1", "number": 1, "type": "passive"},
+    {"name": "2", "number": 2, "type": "passive"}
+  ]
+}

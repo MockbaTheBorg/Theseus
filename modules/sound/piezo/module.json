@@ -1,0 +1,26 @@
+{
+  "api": 1,
+  "name": "piezo",
+  "title": "Piezo disc, heard through this computer",
+  "drawer": "Sound",
+  "prefix": "LS",
+  "kicad": {"symbol": "Device:Speaker_Crystal", "names": "ours"},
+  "behavior": {
+    "native": "module.so",
+    "wheel": {"param": "loud", "factor": 1.2, "min": 0.01, "max": 50},
+    "sound": true,
+    "analog": [
+      {"type": "resistor", "pins": ["+", "disc"], "ohms": 100},
+      {"type": "capacitor", "pins": ["disc", "-"], "farads": "$farads"},
+      {"type": "resistor", "pins": ["disc", "-"], "ohms": 10000000}
+    ]
+  },
+  "params": {
+    "farads": {"default": "20n", "min": "100p", "max": "1u", "unit": "F"},
+    "loud": {"default": "5", "min": "0.01", "max": "50", "unit": "V", "help": "The voltage that this computer plays at full volume. Turn it with the mouse wheel while the circuit runs"}
+  },
+  "pins": [
+    {"name": "+", "number": 1, "type": "sense"},
+    {"name": "-", "number": 2, "type": "sense"}
+  ]
+}

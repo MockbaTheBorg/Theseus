@@ -1,0 +1,29 @@
+{
+  "api": 1,
+  "name": "lcd-i2c",
+  "title": "Character LCD with an I2C backpack (PCF8574)",
+  "drawer": "Displays",
+  "prefix": "DS",
+  "kicad": {"footprint": "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical"},
+  "logic": {"family": "cmos", "threshold_of_supply": 0.5, "low_max": 0, "low_max_of_supply": 0.3, "high_min": 0, "high_min_of_supply": 0.7, "max_low": 0.003, "low_ohms": 100},
+  "behavior": {
+    "native": "module.so",
+    "display": {"type": "dots", "area": [-1450, -450, 1450, 500]},
+    "wheel": {"param": "contrast", "step": 2, "min": 0, "max": 100}
+  },
+  "params": {
+    "size": {"default": "16x2", "values": ["8x2", "16x1", "16x2", "20x2", "20x4", "40x2"], "menu": true, "help": "Characters and rows"},
+    "colour": {"default": "blue", "values": ["green", "blue", "grey"], "labels": ["Green with dark dots", "Blue with white dots", "Grey with dark dots"], "menu": true, "looks": true, "help": "Dark dots on yellow-green, white dots on blue, or dark dots on grey"},
+    "address": {"default": "0x27", "values": ["0x20", "0x21", "0x22", "0x23", "0x24", "0x25", "0x26", "0x27", "0x38", "0x39", "0x3A", "0x3B", "0x3C", "0x3D", "0x3E", "0x3F"],
+                "help": "0x20 to 0x27 for a PCF8574 (0x27 with no jumper bridged), 0x38 to 0x3F for a PCF8574A"},
+    "contrast": {"default": "90", "min": "0", "max": "100", "unit": "%", "help": "The trimmer on the backpack. Turn it with the mouse wheel"},
+    "jumper": {"default": "true", "help": "The jumper of the backlight is in place"},
+    "pullups": {"default": "true", "help": "The module has pull-up resistors on SDA and SCL"}
+  },
+  "pins": [
+    {"name": "GND", "number": 1, "type": "ground"},
+    {"name": "VCC", "number": 2, "type": "power", "volts": [4.5, 5.5], "amperes": 0.002},
+    {"name": "SDA", "number": 3, "type": "bidir"},
+    {"name": "SCL", "number": 4, "type": "bidir"}
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "theseus": 1,
+  "design": "schematic",
+  "name": "Function generator",
+  "corner": "typ",
+  "strict": false,
+  "parts": [
+    {"at":[0,0],"module":"function-generator","params":{"amplitude_1":"4","amplitude_2":"3","hertz_2":"2k","modulation_1":"sweep from=100 to=10000 seconds=0.02 spacing=log trigger=internal","modulation_2":"burst cycles=5 period=0.005 trigger=internal"},"ref":"FG1"},
+    {"at":[1270,1016],"module":"gnd","ref":"#PWR"},
+    {"at":[2540,-2032],"module":"resistor","params":{"ohms":"1k"},"ref":"R1"},
+    {"at":[2540,-1270],"module":"capacitor","params":{"farads":"100n"},"ref":"C1"},
+    {"at":[2540,-889],"module":"gnd","ref":"#PWR"},
+    {"at":[2540,1016],"module":"button","ref":"SW1"},
+    {"at":[3302,762],"module":"vcc","ref":"#PWR"},
+    {"at":[6096,0],"module":"oscilloscope","params":{"time_div":"2m","trigger":"CH4"},"ref":"SCOPE1"},
+    {"at":[5080,762],"module":"gnd","ref":"#PWR"}
+  ],
+  "wires": [
+    [762,508,1270,508],
+    [1270,508,1270,1016],
+    [762,-508,1270,-508],
+    [762,-254,1270,-254],
+    [762,0,1270,0],
+    [762,254,1778,254],
+    [1778,254,1778,1016],
+    [1778,1016,2032,1016],
+    [3048,1016,3302,1016],
+    [3302,1016,3302,762],
+    [2540,-2413,2032,-2413],
+    [2540,-1651,3048,-1651],
+    [5334,-508,4826,-508],
+    [5334,-254,4826,-254],
+    [5334,0,4826,0],
+    [5334,254,4826,254],
+    [5334,508,5080,508],
+    [5080,508,5080,762]
+  ],
+  "labels": [
+    {"at":[1270,-508],"text":"SWEEP"},
+    {"at":[1270,-254],"text":"BURST"},
+    {"at":[1270,0],"text":"SYNC"},
+    {"at":[2032,-2413],"rotation":2,"text":"SWEEP"},
+    {"at":[3048,-1651],"text":"FILTER"},
+    {"at":[4826,-508],"rotation":2,"text":"SWEEP"},
+    {"at":[4826,-254],"rotation":2,"text":"FILTER"},
+    {"at":[4826,0],"rotation":2,"text":"BURST"},
+    {"at":[4826,254],"rotation":2,"text":"SYNC"}
+  ],
+  "notes": [
+    {"at":[-762,-4064],"size":254,"text":"Function generator"},
+    {"at":[-762,-3556],"size":127,"text":"Channel 1 sweeps from 100 Hz to 10 kHz through a filter for 1.6 kHz, so the scope shows its frequency response."},
+    {"at":[-762,-3302],"size":127,"text":"Channel 2 sends bursts. Set its trigger to EXTERNAL, and SW1 starts each one."}
+  ],
+  "no_connects": []
+}

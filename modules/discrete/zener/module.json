@@ -1,0 +1,22 @@
+{
+  "api": 1,
+  "name": "zener",
+  "title": "Zener diode",
+  "drawer": "Discrete",
+  "prefix": "D",
+  "kicad": {"symbol": "Device:D_Zener", "footprint": "Diode_THT:D_DO-41_SOD81_P10.16mm_Horizontal"},
+  "packages": [{"footprint": "Diode_SMD:D_SOD-123"}],
+  "behavior": {
+    "analog": [
+      {"type": "diode", "pins": ["A", "K"], "is": 1e-14, "n": 1, "rs": 1, "cj": 5e-11, "tt": 5e-09, "breakdown": "$volts", "max_amperes": 0.5, "watts": "$watts"}
+    ]
+  },
+  "params": {
+    "volts": {"default": 5.1, "unit": "V", "values": [2.4, 2.7, 3.0, 3.3, 3.6, 3.9, 4.3, 4.7, 5.1, 5.6, 6.2, 6.8, 7.5, 8.2, 9.1, 10, 12, 15, 18, 24], "help": "Voltage at which it conducts backwards"},
+    "watts": {"default": 0.5, "values": [0.5, 1.3, 5], "help": "Power it stands"}
+  },
+  "pins": [
+    {"name": "K", "number": 1, "type": "passive"},
+    {"name": "A", "number": 2, "type": "passive"}
+  ]
+}

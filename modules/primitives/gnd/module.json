@@ -1,0 +1,19 @@
+{
+  "api": 1,
+  "name": "gnd",
+  "title": "Ground",
+  "drawer": "Power",
+  "prefix": "#PWR",
+  "behavior": {
+    "primitive": "gnd"
+  },
+  "kicad": {
+    "symbol": "power:GND"
+  },
+  "params": {
+    "net": {"default": "GND", "help": "Name of the ground. Grounds with different names are isolated unless you connect them"}
+  },
+  "pins": [
+    {"name": "1", "number": 1, "type": "supply"}
+  ]
+}

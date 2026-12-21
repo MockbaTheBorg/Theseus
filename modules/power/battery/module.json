@@ -1,0 +1,16 @@
+{
+  "api": 1,
+  "name": "battery",
+  "title": "Battery",
+  "drawer": "Power",
+  "prefix": "BT",
+  "behavior": {"sources": [{"plus": "+", "minus": "-", "volts": "volts"}]},
+  "kicad": {"symbol": "Device:Battery"},
+  "params": {
+    "volts": {"default": 9, "min": "0.1", "max": "100", "unit": "V", "help": "Voltage. It never runs down"}
+  },
+  "pins": [
+    {"name": "+", "number": 1, "type": "supply"},
+    {"name": "-", "number": 2, "type": "supply"}
+  ]
+}

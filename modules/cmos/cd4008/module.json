@@ -1,0 +1,31 @@
+{
+  "api": 1,
+  "name": "cd4008",
+  "title": "4-bit full adder",
+  "drawer": "CMOS 4000",
+  "prefix": "U",
+  "kicad": {"footprint": "Package_DIP:DIP-16_W7.62mm"},
+  "packages": [{"footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"}],
+  "logic": "cd4000",
+  "behavior": {
+    "native": "module.so"
+  },
+  "pins": [
+    {"name": "A1", "number": 7, "type": "in"},
+    {"name": "A2", "number": 5, "type": "in"},
+    {"name": "A3", "number": 3, "type": "in"},
+    {"name": "A4", "number": 1, "type": "in"},
+    {"name": "B1", "number": 6, "type": "in"},
+    {"name": "B2", "number": 4, "type": "in"},
+    {"name": "B3", "number": 2, "type": "in"},
+    {"name": "B4", "number": 15, "type": "in"},
+    {"name": "CIN", "number": 9, "type": "in"},
+    {"name": "S1", "number": 10, "type": "out"},
+    {"name": "S2", "number": 11, "type": "out"},
+    {"name": "S3", "number": 12, "type": "out"},
+    {"name": "S4", "number": 13, "type": "out"},
+    {"name": "COUT", "number": 14, "type": "out"},
+    {"name": "VDD", "number": 16, "type": "power", "volts": [3, 18], "amperes": 1e-05},
+    {"name": "VSS", "number": 8, "type": "ground"}
+  ]
+}

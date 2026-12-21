@@ -1,0 +1,26 @@
+{
+  "api": 1,
+  "name": "op270",
+  "title": "Two precise operational amplifiers with very low noise",
+  "drawer": "Amplifiers",
+  "prefix": "U",
+  "symbol": {"use": "opamp", "power_use": "opamp-power", "units": [["3", "2", "1"], ["5", "6", "7"]], "power": ["8", "4"]},
+  "kicad": {"symbol": "Amplifier_Operational:LM2904", "footprint": "Package_DIP:DIP-8_W7.62mm"},
+  "behavior": {
+    "models": {"amplifier": {"gain": 1700000.0, "bandwidth": 5000000.0, "slew": 2400000.0, "low_swing": 1.5, "high_swing": 1.5, "ohms": 60, "max_amperes": 0.025, "offset": 5e-05, "bias": 1.5e-08, "input_ohms": 400000.0, "supply": 0.002, "low_input": 2.5, "high_input": 2.5}},
+    "analog": [
+      {"type": "opamp", "pins": ["1+", "1-", "1OUT", "V+", "V-"], "model": "amplifier"},
+      {"type": "opamp", "pins": ["2+", "2-", "2OUT", "V+", "V-"], "model": "amplifier"}
+    ]
+  },
+  "pins": [
+    {"name": "1+", "number": 3, "type": "passive"},
+    {"name": "1-", "number": 2, "type": "passive"},
+    {"name": "1OUT", "number": 1, "type": "passive"},
+    {"name": "2+", "number": 5, "type": "passive"},
+    {"name": "2-", "number": 6, "type": "passive"},
+    {"name": "2OUT", "number": 7, "type": "passive"},
+    {"name": "V+", "number": 8, "type": "power", "volts": [9, 36]},
+    {"name": "V-", "number": 4, "type": "ground"}
+  ]
+}

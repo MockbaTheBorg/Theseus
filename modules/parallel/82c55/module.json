@@ -1,0 +1,28 @@
+{
+  "api": 1,
+  "name": "82c55",
+  "title": "82C55A and 8255A parallel interface, 24 lines",
+  "drawer": "Interface",
+  "prefix": "U",
+  "behavior": {"native": "module.so"},
+  "logic": {"by": "variant", "cmos": {"family": "cmos", "max_low": 0.0025}, "nmos": {"family": "nmos"}},
+  "params": {
+    "variant": {"default": "cmos", "values": ["cmos", "nmos"], "help": "82C55A or 8255A-5"},
+    "grade": {"default": "2", "values": ["2", "10"], "help": "Speed grade of the CMOS chip: 82C55A-2 or the faster 82C55A-10"}
+  },
+  "kicad": {"symbol": "Interface:82C55A", "footprint": "Package_DIP:DIP-40_W15.24mm"},
+  "pins": [
+    {"name": "D[0..7]", "number": [34, 33, 32, 31, 30, 29, 28, 27], "type": "bidir"},
+    {"name": "A0", "number": 9, "type": "in"},
+    {"name": "A1", "number": 8, "type": "in"},
+    {"name": "CS", "number": 6, "type": "in"},
+    {"name": "RD", "number": 5, "type": "in"},
+    {"name": "WR", "number": 36, "type": "in"},
+    {"name": "RESET", "number": 35, "type": "in"},
+    {"name": "PA[0..7]", "number": [4, 3, 2, 1, 40, 39, 38, 37], "type": "bidir"},
+    {"name": "PB[0..7]", "number": [18, 19, 20, 21, 22, 23, 24, 25], "type": "bidir"},
+    {"name": "PC[0..7]", "number": [14, 15, 16, 17, 13, 12, 11, 10], "type": "bidir"},
+    {"name": "VCC", "number": 26, "type": "power"},
+    {"name": "GND", "number": 7, "type": "ground"}
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "api": 1,
+  "name": "cd4040",
+  "title": "12-stage binary counter",
+  "drawer": "CMOS 4000",
+  "prefix": "U",
+  "kicad": {"symbol": "4xxx:4040", "footprint": "Package_DIP:DIP-16_W7.62mm", "names": "ours", "shapes": {"10": "inverted_clock"}},
+  "packages": [{"footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"}],
+  "logic": "cd4000",
+  "behavior": {
+    "native": "module.so"
+  },
+  "pins": [
+    {"name": "CLK", "number": 10, "type": "in", "logic": {"hysteresis_of_supply": 0.1}},
+    {"name": "RESET", "number": 11, "type": "in"},
+    {"name": "Q1", "number": 9, "type": "out"},
+    {"name": "Q2", "number": 7, "type": "out"},
+    {"name": "Q3", "number": 6, "type": "out"},
+    {"name": "Q4", "number": 5, "type": "out"},
+    {"name": "Q5", "number": 3, "type": "out"},
+    {"name": "Q6", "number": 2, "type": "out"},
+    {"name": "Q7", "number": 4, "type": "out"},
+    {"name": "Q8", "number": 13, "type": "out"},
+    {"name": "Q9", "number": 12, "type": "out"},
+    {"name": "Q10", "number": 14, "type": "out"},
+    {"name": "Q11", "number": 15, "type": "out"},
+    {"name": "Q12", "number": 1, "type": "out"},
+    {"name": "VDD", "number": 16, "type": "power", "volts": [3, 18], "amperes": 1e-05},
+    {"name": "VSS", "number": 8, "type": "ground"}
+  ]
+}

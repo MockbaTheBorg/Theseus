@@ -1,0 +1,19 @@
+{
+  "api": 1,
+  "name": "6n137",
+  "title": "Fast optocoupler with logic output, 10 Mbit/s",
+  "drawer": "Optocouplers",
+  "prefix": "U",
+  "behavior": {"native": "module.so"},
+  "kicad": {"symbol": "Isolator:6N137", "footprint": "Package_DIP:DIP-8_W7.62mm"},
+  "pins": [
+    {"name": "A", "number": 2, "type": "in", "isolated": true},
+    {"name": "K", "number": 3, "type": "in", "isolated": true},
+    {"name": "NC1", "number": 1, "type": "nc"},
+    {"name": "NC4", "number": 4, "type": "nc"},
+    {"name": "VO", "number": 6, "type": "open_collector"},
+    {"name": "EN", "number": 7, "type": "passive"},
+    {"name": "VCC", "number": 8, "type": "power"},
+    {"name": "GND", "number": 5, "type": "ground"}
+  ]
+}

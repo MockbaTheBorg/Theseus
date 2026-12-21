@@ -1,0 +1,41 @@
+{
+  "api": 1,
+  "name": "cd4069",
+  "title": "Hex inverter without buffers, also an amplifier",
+  "drawer": "CMOS 4000",
+  "prefix": "U",
+  "symbol": {"use": "not"},
+  "kicad": {"symbol": "4xxx:4069", "footprint": "Package_DIP:DIP-14_W7.62mm"},
+  "packages": [{"footprint": "Package_SO:SOIC-14_3.9x8.7mm_P1.27mm"}],
+  "logic": "cd4000",
+  "behavior": {
+    "tplh": [20, 50, 90],
+    "tphl": [20, 50, 90],
+    "floating": "x",
+    "unbuffered": {"inverters": [{"in": "1A", "out": "1Y", "plus": "VDD", "minus": "VSS"}, {"in": "2A", "out": "2Y", "plus": "VDD", "minus": "VSS"}, {"in": "3A", "out": "3Y", "plus": "VDD", "minus": "VSS"}, {"in": "4A", "out": "4Y", "plus": "VDD", "minus": "VSS"}, {"in": "5A", "out": "5Y", "plus": "VDD", "minus": "VSS"}, {"in": "6A", "out": "6Y", "plus": "VDD", "minus": "VSS"}], "vto": 1.5, "kp_n": 0.0007, "kp_p": 0.0007, "lambda": 0.06, "cgs": 1.5e-12, "cgd": 6e-13, "load": 4e-11},
+    "gates": [
+      {"op": "not", "in": ["1A"], "out": "1Y"},
+      {"op": "not", "in": ["2A"], "out": "2Y"},
+      {"op": "not", "in": ["3A"], "out": "3Y"},
+      {"op": "not", "in": ["4A"], "out": "4Y"},
+      {"op": "not", "in": ["5A"], "out": "5Y"},
+      {"op": "not", "in": ["6A"], "out": "6Y"}
+    ]
+  },
+  "pins": [
+    {"name": "1A", "number": 1, "type": "in"},
+    {"name": "1Y", "number": 2, "type": "out"},
+    {"name": "2A", "number": 3, "type": "in"},
+    {"name": "2Y", "number": 4, "type": "out"},
+    {"name": "3A", "number": 5, "type": "in"},
+    {"name": "3Y", "number": 6, "type": "out"},
+    {"name": "4A", "number": 9, "type": "in"},
+    {"name": "4Y", "number": 8, "type": "out"},
+    {"name": "5A", "number": 11, "type": "in"},
+    {"name": "5Y", "number": 10, "type": "out"},
+    {"name": "6A", "number": 13, "type": "in"},
+    {"name": "6Y", "number": 12, "type": "out"},
+    {"name": "VDD", "number": 14, "type": "power", "volts": [3, 18], "amperes": 1e-05},
+    {"name": "VSS", "number": 7, "type": "ground"}
+  ]
+}

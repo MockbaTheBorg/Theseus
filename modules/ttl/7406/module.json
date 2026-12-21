@@ -1,0 +1,40 @@
+{
+  "api": 1,
+  "name": "7406",
+  "title": "Hex inverter, open collector outputs up to 30 V and 40 mA",
+  "drawer": "TTL 74xx",
+  "prefix": "U",
+  "symbol": {"use": "not"},
+  "kicad": {"symbol": "74xx:74LS06", "footprint": "Package_DIP:DIP-14_W7.62mm"},
+  "packages": [{"footprint": "Package_SO:SOIC-14_3.9x8.7mm_P1.27mm"}],
+  "logic": {"family": "ttl", "low_volts": 0.1, "low_ohms": 10, "max_low": 0.04},
+  "behavior": {
+    "tplh": [3, 10, 15],
+    "tphl": [5, 15, 23],
+    "floating": "high",
+    "gates": [
+      {"op": "not", "in": ["1A"], "out": "1Y", "open_collector": true},
+      {"op": "not", "in": ["2A"], "out": "2Y", "open_collector": true},
+      {"op": "not", "in": ["3A"], "out": "3Y", "open_collector": true},
+      {"op": "not", "in": ["4A"], "out": "4Y", "open_collector": true},
+      {"op": "not", "in": ["5A"], "out": "5Y", "open_collector": true},
+      {"op": "not", "in": ["6A"], "out": "6Y", "open_collector": true}
+    ]
+  },
+  "pins": [
+    {"name": "1A", "number": 1, "type": "in"},
+    {"name": "1Y", "number": 2, "type": "open_collector"},
+    {"name": "2A", "number": 3, "type": "in"},
+    {"name": "2Y", "number": 4, "type": "open_collector"},
+    {"name": "3A", "number": 5, "type": "in"},
+    {"name": "3Y", "number": 6, "type": "open_collector"},
+    {"name": "4Y", "number": 8, "type": "open_collector"},
+    {"name": "4A", "number": 9, "type": "in"},
+    {"name": "5Y", "number": 10, "type": "open_collector"},
+    {"name": "5A", "number": 11, "type": "in"},
+    {"name": "6Y", "number": 12, "type": "open_collector"},
+    {"name": "6A", "number": 13, "type": "in"},
+    {"name": "VCC", "number": 14, "type": "power", "volts": [4.75, 5.25]},
+    {"name": "GND", "number": 7, "type": "ground"}
+  ]
+}

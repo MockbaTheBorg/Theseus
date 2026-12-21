@@ -1,0 +1,35 @@
+{
+  "api": 1,
+  "name": "lp339",
+  "title": "Four comparators with open collectors, very low power",
+  "drawer": "Amplifiers",
+  "prefix": "U",
+  "symbol": {"use": "comparator", "power_use": "comparator-power", "units": [["5", "4", "2"], ["7", "6", "1"], ["11", "10", "13"], ["9", "8", "14"]], "power": ["3", "12"]},
+  "kicad": {"symbol": "Comparator:LM339", "footprint": "Package_DIP:DIP-14_W7.62mm"},
+  "packages": [{"footprint": "Package_SO:SOIC-14_3.9x8.7mm_P1.27mm"}],
+  "behavior": {
+    "models": {"amplifier": {"offset": 0.002, "bias": 2.5e-09, "response": 8e-06, "max_amperes": 0.016, "ohms": 60, "supply": 1.5e-05, "high_input": 1.5}},
+    "analog": [
+      {"type": "comparator", "pins": ["1+", "1-", "1OUT", "V+", "V-"], "model": "amplifier"},
+      {"type": "comparator", "pins": ["2+", "2-", "2OUT", "V+", "V-"], "model": "amplifier"},
+      {"type": "comparator", "pins": ["3+", "3-", "3OUT", "V+", "V-"], "model": "amplifier"},
+      {"type": "comparator", "pins": ["4+", "4-", "4OUT", "V+", "V-"], "model": "amplifier"}
+    ]
+  },
+  "pins": [
+    {"name": "1+", "number": 5, "type": "passive"},
+    {"name": "1-", "number": 4, "type": "passive"},
+    {"name": "1OUT", "number": 2, "type": "passive"},
+    {"name": "2+", "number": 7, "type": "passive"},
+    {"name": "2-", "number": 6, "type": "passive"},
+    {"name": "2OUT", "number": 1, "type": "passive"},
+    {"name": "3+", "number": 11, "type": "passive"},
+    {"name": "3-", "number": 10, "type": "passive"},
+    {"name": "3OUT", "number": 13, "type": "passive"},
+    {"name": "4+", "number": 9, "type": "passive"},
+    {"name": "4-", "number": 8, "type": "passive"},
+    {"name": "4OUT", "number": 14, "type": "passive"},
+    {"name": "V+", "number": 3, "type": "power", "volts": [2, 36]},
+    {"name": "V-", "number": 12, "type": "ground"}
+  ]
+}

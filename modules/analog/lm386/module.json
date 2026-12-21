@@ -1,0 +1,46 @@
+{
+  "api": 1,
+  "name": "lm386",
+  "title": "Audio power amplifier",
+  "drawer": "Amplifiers",
+  "prefix": "U",
+  "symbol": "lm386",
+  "kicad": {"footprint": "Package_DIP:DIP-8_W7.62mm"},
+  "packages": [{"footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"}],
+  "behavior": {
+    "models": {"p": {"is": 1e-15, "bf": 90, "vaf": 60}, "n": {"is": 1e-15, "bf": 400, "vaf": 80}, "big": {"is": 2e-14, "bf": 200, "vaf": 60, "ikf": 1.5, "max_amperes": 1.2}},
+    "analog": [
+      {"type": "resistor", "pins": ["-", "GND"], "ohms": 50000.0},
+      {"type": "resistor", "pins": ["+", "GND"], "ohms": 50000.0},
+      {"type": "pnp", "pins": ["GND", "-", "e1"], "model": "p"},
+      {"type": "pnp", "pins": ["GND", "+", "e2"], "model": "p"},
+      {"type": "pnp", "pins": ["m", "e1", "x"], "model": "p"},
+      {"type": "pnp", "pins": ["d", "e2", "GAIN1"], "model": "p"},
+      {"type": "resistor", "pins": ["V+", "BYPASS"], "ohms": 15000.0},
+      {"type": "resistor", "pins": ["BYPASS", "x"], "ohms": 15000.0},
+      {"type": "resistor", "pins": ["x", "GAIN8"], "ohms": 150},
+      {"type": "resistor", "pins": ["GAIN8", "GAIN1"], "ohms": 1350},
+      {"type": "resistor", "pins": ["GAIN1", "OUT"], "ohms": 15000.0},
+      {"type": "npn", "pins": ["m", "m", "GND"], "model": "n"},
+      {"type": "npn", "pins": ["d", "m", "GND"], "model": "n"},
+      {"type": "npn", "pins": ["low", "d", "GND"], "model": "n"},
+      {"type": "capacitor", "pins": ["d", "low"], "farads": 1.5e-11},
+      {"type": "current", "pins": ["V+", "top"], "amperes": 0.0035, "needs": 0.4},
+      {"type": "diode", "pins": ["top", "half"], "is": 2e-14, "n": 1, "rs": 1},
+      {"type": "diode", "pins": ["half", "low"], "is": 2e-14, "n": 1, "rs": 1},
+      {"type": "npn", "pins": ["V+", "top", "OUT"], "model": "big"},
+      {"type": "pnp", "pins": ["b", "low", "OUT"], "model": "p"},
+      {"type": "npn", "pins": ["OUT", "b", "GND"], "model": "big"}
+    ]
+  },
+  "pins": [
+    {"name": "GAIN1", "number": 1, "type": "passive"},
+    {"name": "-", "number": 2, "type": "passive"},
+    {"name": "+", "number": 3, "type": "passive"},
+    {"name": "GND", "number": 4, "type": "ground"},
+    {"name": "OUT", "number": 5, "type": "passive"},
+    {"name": "V+", "number": 6, "type": "power", "volts": [4, 15]},
+    {"name": "BYPASS", "number": 7, "type": "passive"},
+    {"name": "GAIN8", "number": 8, "type": "passive"}
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "api": 1,
+  "name": "2n3055",
+  "title": "NPN power transistor, 60 V, 15 A, on a heat sink",
+  "drawer": "Transistors",
+  "prefix": "Q",
+  "symbol": {"use": "npn", "units": [["1", "3", "2"]], "power": []},
+  "kicad": {"symbol": "Transistor_BJT:2N3055", "footprint": "Package_TO_SOT_THT:TO-3"},
+  "behavior": {
+    "analog": [
+      {"type": "npn", "pins": ["C", "B", "E"], "is": 9.7e-13, "bf": 99, "br": 2.9, "vaf": 50, "ikf": 4, "ise": 9e-13, "ne": 1.4, "cje": 8e-10, "cjc": 2.8e-10, "tf": 4e-08, "tr": 1e-06, "breakdown": 7, "max_amperes": 15, "watts": 60}
+    ]
+  },
+  "pins": [
+    {"name": "B", "number": 1, "type": "passive"},
+    {"name": "C", "number": 3, "type": "passive"},
+    {"name": "E", "number": 2, "type": "passive"}
+  ]
+}

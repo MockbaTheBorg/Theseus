@@ -1,0 +1,40 @@
+{
+  "api": 1,
+  "name": "pic16f84a",
+  "title": "8-bit microcontroller with 1K of flash and 64 bytes of EEPROM, in 18 pins",
+  "drawer": "CPUs",
+  "prefix": "U",
+  "kicad": {"symbol": "MCU_Microchip_PIC16:PIC16F84A-XXP", "names": "ours", "footprint": "Package_DIP:DIP-18_W7.62mm"},
+  "logic": {"family": "cmos", "hysteresis_of_supply": 0.2, "low_ohms": 30, "high_ohms": 70, "max_low": 0.025, "max_high": 0.025},
+  "behavior": {
+    "native": "module.so",
+    "writes_back": "eeprom",
+    "oscillators": [{"in": "OSC1", "out": "OSC2", "biased": true}],
+    "internal": ["RA5", "RC0", "RC1", "RC2", "RC3", "RC4", "RC5", "RC6", "RC7", "VSS2"]
+  },
+  "params": {
+    "image": {"default": "", "file": true, "help": "HEX file with the program, its configuration word and the first contents of the EEPROM"},
+    "eeprom": {"default": "", "file": true, "help": "Contents of the EEPROM, kept when the simulation stops; empty: those of the HEX file"},
+    "grade": {"default": "4", "values": ["4", "20"], "help": "Speed grade in MHz: 04 or 20 in the name of the chip"}
+  },
+  "pins": [
+    {"name": "RA0", "number": 17, "type": "bidir", "logic": {"threshold": 1.4, "low_max": 0.8, "high_min": 2.0, "hysteresis": 0.2}},
+    {"name": "RA1", "number": 18, "type": "bidir", "logic": {"threshold": 1.4, "low_max": 0.8, "high_min": 2.0, "hysteresis": 0.2}},
+    {"name": "RA2", "number": 1, "type": "bidir", "logic": {"threshold": 1.4, "low_max": 0.8, "high_min": 2.0, "hysteresis": 0.2}},
+    {"name": "RA3", "number": 2, "type": "bidir", "logic": {"threshold": 1.4, "low_max": 0.8, "high_min": 2.0, "hysteresis": 0.2}},
+    {"name": "RA4", "number": 3, "type": "open_collector", "stands": 8.5},
+    {"name": "RB0", "number": 6, "type": "bidir", "logic": {"threshold": 1.4, "low_max": 0.8, "high_min": 2.0, "hysteresis": 0.2}},
+    {"name": "RB1", "number": 7, "type": "bidir", "logic": {"threshold": 1.4, "low_max": 0.8, "high_min": 2.0, "hysteresis": 0.2}},
+    {"name": "RB2", "number": 8, "type": "bidir", "logic": {"threshold": 1.4, "low_max": 0.8, "high_min": 2.0, "hysteresis": 0.2}},
+    {"name": "RB3", "number": 9, "type": "bidir", "logic": {"threshold": 1.4, "low_max": 0.8, "high_min": 2.0, "hysteresis": 0.2}},
+    {"name": "RB4", "number": 10, "type": "bidir", "logic": {"threshold": 1.4, "low_max": 0.8, "high_min": 2.0, "hysteresis": 0.2}},
+    {"name": "RB5", "number": 11, "type": "bidir", "logic": {"threshold": 1.4, "low_max": 0.8, "high_min": 2.0, "hysteresis": 0.2}},
+    {"name": "RB6", "number": 12, "type": "bidir", "logic": {"threshold": 1.4, "low_max": 0.8, "high_min": 2.0, "hysteresis": 0.2}},
+    {"name": "RB7", "number": 13, "type": "bidir", "logic": {"threshold": 1.4, "low_max": 0.8, "high_min": 2.0, "hysteresis": 0.2}},
+    {"name": "MCLR", "number": 4, "type": "in"},
+    {"name": "OSC1", "number": 16, "type": "bidir", "logic": {"threshold": 0, "threshold_of_supply": 0.65, "low_max": 0.9, "high_min": 0, "high_min_of_supply": 0.8, "hysteresis_of_supply": 0.2, "low_ohms": 40}},
+    {"name": "OSC2", "number": 15, "type": "out"},
+    {"name": "VDD", "number": 14, "type": "power", "volts": [4.0, 5.5], "amperes": 0.002},
+    {"name": "VSS", "number": 5, "type": "ground"}
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "api": 1,
+  "name": "74ls123",
+  "title": "Two retriggerable monostable multivibrators with clear",
+  "drawer": "TTL 74xx",
+  "prefix": "U",
+  "kicad": {"symbol": "74xx:74LS123", "footprint": "Package_DIP:DIP-16_W7.62mm", "names": "ours"},
+  "packages": [{"footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"}],
+  "logic": "ls",
+  "behavior": {
+    "native": "module.so",
+    "internal": ["1DIS", "2DIS", "1LOW", "2LOW", "1END", "2END"],
+    "analog": [
+      {"type": "resistor", "pins": ["1CEXT", "GND"], "ohms": 1},
+      {"type": "capacitor", "pins": ["1REXT/CEXT", "1CEXT"], "farads": 1e-11},
+      {"type": "switch", "pins": ["1REXT/CEXT", "1CEXT"], "ohms": 30, "off_ohms": 10000000000.0, "control": "1DIS"},
+      {"type": "compare", "pins": ["1REXT/CEXT", "GND"], "out": "1LOW", "volts": 0.3, "hysteresis": 0.01},
+      {"type": "compare", "pins": ["1REXT/CEXT", "GND"], "out": "1END", "volts": 1.75, "hysteresis": 0.01},
+      {"type": "resistor", "pins": ["2CEXT", "GND"], "ohms": 1},
+      {"type": "capacitor", "pins": ["2REXT/CEXT", "2CEXT"], "farads": 1e-11},
+      {"type": "switch", "pins": ["2REXT/CEXT", "2CEXT"], "ohms": 30, "off_ohms": 10000000000.0, "control": "2DIS"},
+      {"type": "compare", "pins": ["2REXT/CEXT", "GND"], "out": "2LOW", "volts": 0.3, "hysteresis": 0.01},
+      {"type": "compare", "pins": ["2REXT/CEXT", "GND"], "out": "2END", "volts": 1.75, "hysteresis": 0.01}
+    ]
+  },
+  "pins": [
+    {"name": "1A", "number": 1, "type": "in"},
+    {"name": "1B", "number": 2, "type": "in"},
+    {"name": "1CLR", "number": 3, "type": "in"},
+    {"name": "1Q", "number": 13, "type": "out"},
+    {"name": "1QN", "number": 4, "type": "out"},
+    {"name": "1CEXT", "number": 14, "type": "passive"},
+    {"name": "1REXT/CEXT", "number": 15, "type": "passive"},
+    {"name": "2A", "number": 9, "type": "in"},
+    {"name": "2B", "number": 10, "type": "in"},
+    {"name": "2CLR", "number": 11, "type": "in"},
+    {"name": "2Q", "number": 5, "type": "out"},
+    {"name": "2QN", "number": 12, "type": "out"},
+    {"name": "2CEXT", "number": 6, "type": "passive"},
+    {"name": "2REXT/CEXT", "number": 7, "type": "passive"},
+    {"name": "VCC", "number": 16, "type": "power", "volts": [4.75, 5.25], "amperes": 0.012},
+    {"name": "GND", "number": 8, "type": "ground"}
+  ]
+}

@@ -1,0 +1,826 @@
+{
+ "theseus": 1,
+ "design": "schematic",
+ "name": "Running light with an NE558",
+ "corner": "typ",
+ "strict": false,
+ "parts": [
+  {
+   "at": [
+    3810,
+    3048
+   ],
+   "module": "ne558",
+   "ref": "U1"
+  },
+  {
+   "at": [
+    3810,
+    508
+   ],
+   "module": "vcc",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    3810,
+    5842
+   ],
+   "module": "gnd",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    7366,
+    762
+   ],
+   "module": "resistor",
+   "ref": "R1",
+   "params": {
+    "ohms": "220k"
+   }
+  },
+  {
+   "at": [
+    7366,
+    381
+   ],
+   "module": "vcc",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    7366,
+    2286
+   ],
+   "module": "electrolytic",
+   "ref": "C1",
+   "params": {
+    "farads": "1u"
+   }
+  },
+  {
+   "at": [
+    7366,
+    2667
+   ],
+   "module": "gnd",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    7366,
+    4064
+   ],
+   "module": "resistor",
+   "ref": "R5",
+   "params": {
+    "ohms": "330"
+   }
+  },
+  {
+   "at": [
+    7366,
+    3683
+   ],
+   "module": "vcc",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    7366,
+    5588
+   ],
+   "module": "resistor",
+   "ref": "R11",
+   "params": {
+    "ohms": "330"
+   }
+  },
+  {
+   "at": [
+    7366,
+    6858
+   ],
+   "module": "led",
+   "ref": "D1",
+   "params": {
+    "colour": "red"
+   },
+   "rotation": 1
+  },
+  {
+   "at": [
+    7366,
+    7239
+   ],
+   "module": "gnd",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    9398,
+    762
+   ],
+   "module": "resistor",
+   "ref": "R2",
+   "params": {
+    "ohms": "150k"
+   }
+  },
+  {
+   "at": [
+    9398,
+    381
+   ],
+   "module": "vcc",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    9398,
+    2286
+   ],
+   "module": "electrolytic",
+   "ref": "C2",
+   "params": {
+    "farads": "1u"
+   }
+  },
+  {
+   "at": [
+    9398,
+    2667
+   ],
+   "module": "gnd",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    9398,
+    4064
+   ],
+   "module": "resistor",
+   "ref": "R6",
+   "params": {
+    "ohms": "330"
+   }
+  },
+  {
+   "at": [
+    9398,
+    3683
+   ],
+   "module": "vcc",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    9398,
+    5588
+   ],
+   "module": "resistor",
+   "ref": "R12",
+   "params": {
+    "ohms": "330"
+   }
+  },
+  {
+   "at": [
+    9398,
+    6858
+   ],
+   "module": "led",
+   "ref": "D2",
+   "params": {
+    "colour": "yellow"
+   },
+   "rotation": 1
+  },
+  {
+   "at": [
+    9398,
+    7239
+   ],
+   "module": "gnd",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    11430,
+    762
+   ],
+   "module": "resistor",
+   "ref": "R3",
+   "params": {
+    "ohms": "220k"
+   }
+  },
+  {
+   "at": [
+    11430,
+    381
+   ],
+   "module": "vcc",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    11430,
+    2286
+   ],
+   "module": "electrolytic",
+   "ref": "C3",
+   "params": {
+    "farads": "1u"
+   }
+  },
+  {
+   "at": [
+    11430,
+    2667
+   ],
+   "module": "gnd",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    11430,
+    4064
+   ],
+   "module": "resistor",
+   "ref": "R7",
+   "params": {
+    "ohms": "330"
+   }
+  },
+  {
+   "at": [
+    11430,
+    3683
+   ],
+   "module": "vcc",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    11430,
+    5588
+   ],
+   "module": "resistor",
+   "ref": "R13",
+   "params": {
+    "ohms": "330"
+   }
+  },
+  {
+   "at": [
+    11430,
+    6858
+   ],
+   "module": "led",
+   "ref": "D3",
+   "params": {
+    "colour": "green"
+   },
+   "rotation": 1
+  },
+  {
+   "at": [
+    11430,
+    7239
+   ],
+   "module": "gnd",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    13462,
+    762
+   ],
+   "module": "resistor",
+   "ref": "R4",
+   "params": {
+    "ohms": "150k"
+   }
+  },
+  {
+   "at": [
+    13462,
+    381
+   ],
+   "module": "vcc",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    13462,
+    2286
+   ],
+   "module": "electrolytic",
+   "ref": "C4",
+   "params": {
+    "farads": "1u"
+   }
+  },
+  {
+   "at": [
+    13462,
+    2667
+   ],
+   "module": "gnd",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    13462,
+    4064
+   ],
+   "module": "resistor",
+   "ref": "R8",
+   "params": {
+    "ohms": "330"
+   }
+  },
+  {
+   "at": [
+    13462,
+    3683
+   ],
+   "module": "vcc",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    13462,
+    5588
+   ],
+   "module": "resistor",
+   "ref": "R14",
+   "params": {
+    "ohms": "330"
+   }
+  },
+  {
+   "at": [
+    13462,
+    6858
+   ],
+   "module": "led",
+   "ref": "D4",
+   "params": {
+    "colour": "blue"
+   },
+   "rotation": 1
+  },
+  {
+   "at": [
+    13462,
+    7239
+   ],
+   "module": "gnd",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    2286,
+    6604
+   ],
+   "module": "button",
+   "ref": "SW1"
+  },
+  {
+   "at": [
+    1778,
+    6604
+   ],
+   "module": "vcc",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    4572,
+    6604
+   ],
+   "module": "resistor",
+   "ref": "R9",
+   "params": {
+    "ohms": "10k"
+   }
+  },
+  {
+   "at": [
+    15748,
+    762
+   ],
+   "module": "resistor",
+   "ref": "R10",
+   "params": {
+    "ohms": "10k"
+   }
+  },
+  {
+   "at": [
+    15748,
+    381
+   ],
+   "module": "vcc",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    15748,
+    2286
+   ],
+   "module": "capacitor",
+   "ref": "C5",
+   "params": {
+    "farads": "1u"
+   }
+  },
+  {
+   "at": [
+    15748,
+    2667
+   ],
+   "module": "gnd",
+   "ref": "#PWR"
+  }
+ ],
+ "wires": [
+  [
+   1397,
+   4572,
+   2286,
+   4572
+  ],
+  [
+   1778,
+   1524,
+   2286,
+   1524
+  ],
+  [
+   1778,
+   1778,
+   2286,
+   1778
+  ],
+  [
+   1778,
+   2286,
+   2286,
+   2286
+  ],
+  [
+   1778,
+   2540,
+   2286,
+   2540
+  ],
+  [
+   1778,
+   3048,
+   2286,
+   3048
+  ],
+  [
+   1778,
+   3302,
+   2286,
+   3302
+  ],
+  [
+   1778,
+   3810,
+   2286,
+   3810
+  ],
+  [
+   1778,
+   4064,
+   2286,
+   4064
+  ]
+ ],
+ "labels": [
+  {
+   "at": [
+    1397,
+    4572
+   ],
+   "text": "RESET_N"
+  },
+  {
+   "at": [
+    1778,
+    1524
+   ],
+   "text": "START"
+  },
+  {
+   "at": [
+    5334,
+    1524
+   ],
+   "text": "OUT1"
+  },
+  {
+   "at": [
+    1778,
+    1778
+   ],
+   "text": "TIME1"
+  },
+  {
+   "at": [
+    1778,
+    2286
+   ],
+   "text": "OUT1"
+  },
+  {
+   "at": [
+    5334,
+    2286
+   ],
+   "text": "OUT2"
+  },
+  {
+   "at": [
+    1778,
+    2540
+   ],
+   "text": "TIME2"
+  },
+  {
+   "at": [
+    1778,
+    3048
+   ],
+   "text": "OUT2"
+  },
+  {
+   "at": [
+    5334,
+    3048
+   ],
+   "text": "OUT3"
+  },
+  {
+   "at": [
+    1778,
+    3302
+   ],
+   "text": "TIME3"
+  },
+  {
+   "at": [
+    1778,
+    3810
+   ],
+   "text": "OUT3"
+  },
+  {
+   "at": [
+    5334,
+    3810
+   ],
+   "text": "OUT4"
+  },
+  {
+   "at": [
+    1778,
+    4064
+   ],
+   "text": "TIME4"
+  },
+  {
+   "at": [
+    7366,
+    1143
+   ],
+   "text": "TIME1"
+  },
+  {
+   "at": [
+    7366,
+    1905
+   ],
+   "text": "TIME1"
+  },
+  {
+   "at": [
+    7366,
+    4445
+   ],
+   "text": "OUT1"
+  },
+  {
+   "at": [
+    7366,
+    5207
+   ],
+   "text": "OUT1"
+  },
+  {
+   "at": [
+    7366,
+    5969
+   ],
+   "text": "LAMP1"
+  },
+  {
+   "at": [
+    7366,
+    6477
+   ],
+   "text": "LAMP1"
+  },
+  {
+   "at": [
+    9398,
+    1143
+   ],
+   "text": "TIME2"
+  },
+  {
+   "at": [
+    9398,
+    1905
+   ],
+   "text": "TIME2"
+  },
+  {
+   "at": [
+    9398,
+    4445
+   ],
+   "text": "OUT2"
+  },
+  {
+   "at": [
+    9398,
+    5207
+   ],
+   "text": "OUT2"
+  },
+  {
+   "at": [
+    9398,
+    5969
+   ],
+   "text": "LAMP2"
+  },
+  {
+   "at": [
+    9398,
+    6477
+   ],
+   "text": "LAMP2"
+  },
+  {
+   "at": [
+    11430,
+    1143
+   ],
+   "text": "TIME3"
+  },
+  {
+   "at": [
+    11430,
+    1905
+   ],
+   "text": "TIME3"
+  },
+  {
+   "at": [
+    11430,
+    4445
+   ],
+   "text": "OUT3"
+  },
+  {
+   "at": [
+    11430,
+    5207
+   ],
+   "text": "OUT3"
+  },
+  {
+   "at": [
+    11430,
+    5969
+   ],
+   "text": "LAMP3"
+  },
+  {
+   "at": [
+    11430,
+    6477
+   ],
+   "text": "LAMP3"
+  },
+  {
+   "at": [
+    13462,
+    1143
+   ],
+   "text": "TIME4"
+  },
+  {
+   "at": [
+    13462,
+    1905
+   ],
+   "text": "TIME4"
+  },
+  {
+   "at": [
+    13462,
+    4445
+   ],
+   "text": "OUT4"
+  },
+  {
+   "at": [
+    13462,
+    5207
+   ],
+   "text": "OUT4"
+  },
+  {
+   "at": [
+    13462,
+    5969
+   ],
+   "text": "LAMP4"
+  },
+  {
+   "at": [
+    13462,
+    6477
+   ],
+   "text": "LAMP4"
+  },
+  {
+   "at": [
+    2794,
+    6604
+   ],
+   "text": "START"
+  },
+  {
+   "at": [
+    4572,
+    6223
+   ],
+   "text": "START"
+  },
+  {
+   "at": [
+    4572,
+    6985
+   ],
+   "text": "OUT4"
+  },
+  {
+   "at": [
+    15748,
+    1143
+   ],
+   "text": "RESET_N"
+  },
+  {
+   "at": [
+    15748,
+    1905
+   ],
+   "text": "RESET_N"
+  }
+ ],
+ "notes": [
+  {
+   "at": [
+    0,
+    -1270
+   ],
+   "size": 254,
+   "text": "Running light with an NE558"
+  },
+  {
+   "at": [
+    0,
+    -762
+   ],
+   "size": 127,
+   "text": "Press the button once. Each timer starts the next one when its pulse ends, and the last one starts the first."
+  }
+ ],
+ "no_connects": [
+  [
+   2286,
+   4826
+  ]
+ ]
+}

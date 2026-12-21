@@ -1,0 +1,40 @@
+{
+  "api": 1,
+  "name": "lcd-character",
+  "title": "Character LCD with HD44780",
+  "drawer": "Displays",
+  "prefix": "DS",
+  "kicad": {"footprint": "Display:WC1602A"},
+  "logic": {"family": "cmos", "threshold": 1.5, "low_max": 0.6, "high_min": 2.2, "low_ohms": 250, "high_ohms": 700, "max_low": 0.005, "max_high": 0.005},
+  "behavior": {
+    "protoboard": {"pins": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], "param": "size", "boards": {"8x2": {"size": [58, 32], "pin1": [7, 2.5], "window": [10, 8, 48, 24]}, "16x1": {"size": [80, 36], "pin1": [8, 2.5], "window": [7.75, 10, 72.25, 26]}, "16x2": {"size": [80, 36], "pin1": [8, 2.5], "window": [7.75, 9.8, 72.25, 26.2]}, "20x2": {"size": [116, 37], "pin1": [10, 2.5], "window": [16.5, 9.2, 99.5, 27.8]}, "20x4": {"size": [98, 60], "pin1": [10, 2.5], "window": [11, 17.4, 87, 42.6]}, "40x2": {"size": [182, 33.5], "pin1": [8, 2.5], "window": [13.8, 8.8, 168.2, 24.6]}}},
+    "native": "module.so",
+    "display": {"type": "dots", "area": [-1450, -450, 1450, 500]},
+    "analog": [
+      {"type": "resistor", "pins": ["VDD", "VO"], "ohms": 12000},
+      {"type": "diode", "pins": ["LEDA", "LEDK"], "n": 2, "rs": 100, "cj": 1e-10, "max_amperes": 0.04, "amperes": 0.015, "volts": 4.4}
+    ]
+  },
+  "params": {
+    "size": {"default": "16x2", "values": ["8x2", "16x1", "16x2", "20x2", "20x4", "40x2"], "menu": true, "help": "Characters and rows. 16x1 has the second half of its row at address 40"},
+    "colour": {"default": "green", "values": ["green", "blue", "grey"], "labels": ["Green with dark dots", "Blue with white dots", "Grey with dark dots"], "menu": true, "looks": true, "help": "Dark dots on yellow-green, white dots on blue, or dark dots on grey"}
+  },
+  "pins": [
+    {"name": "D0", "number": 7, "type": "bidir", "rests": "high"},
+    {"name": "D1", "number": 8, "type": "bidir", "rests": "high"},
+    {"name": "D2", "number": 9, "type": "bidir", "rests": "high"},
+    {"name": "D3", "number": 10, "type": "bidir", "rests": "high"},
+    {"name": "D4", "number": 11, "type": "bidir", "rests": "high"},
+    {"name": "D5", "number": 12, "type": "bidir", "rests": "high"},
+    {"name": "D6", "number": 13, "type": "bidir", "rests": "high"},
+    {"name": "D7", "number": 14, "type": "bidir", "rests": "high"},
+    {"name": "RS", "number": 4, "type": "in", "rests": "high"},
+    {"name": "R/W", "number": 5, "type": "in", "rests": "high"},
+    {"name": "E", "number": 6, "type": "in"},
+    {"name": "VDD", "number": 2, "type": "power", "volts": [4.5, 5.5], "amperes": 0.001},
+    {"name": "VSS", "number": 1, "type": "ground"},
+    {"name": "VO", "number": 3, "type": "sense"},
+    {"name": "LEDA", "number": 15, "type": "sense"},
+    {"name": "LEDK", "number": 16, "type": "sense"}
+  ]
+}

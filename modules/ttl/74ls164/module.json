@@ -1,0 +1,27 @@
+{
+  "api": 1,
+  "name": "74ls164",
+  "title": "8-bit shift register with serial input and parallel outputs",
+  "drawer": "TTL 74xx",
+  "prefix": "U",
+  "kicad": {"footprint": "Package_DIP:DIP-14_W7.62mm"},
+  "packages": [{"footprint": "Package_SO:SOIC-14_3.9x8.7mm_P1.27mm"}],
+  "logic": "ls",
+  "behavior": {"native": "module.so"},
+  "pins": [
+    {"name": "A", "number": 1, "type": "in"},
+    {"name": "B", "number": 2, "type": "in"},
+    {"name": "CLK", "number": 8, "type": "in"},
+    {"name": "CLR", "number": 9, "type": "in"},
+    {"name": "QA", "number": 3, "type": "out"},
+    {"name": "QB", "number": 4, "type": "out"},
+    {"name": "QC", "number": 5, "type": "out"},
+    {"name": "QD", "number": 6, "type": "out"},
+    {"name": "QE", "number": 10, "type": "out"},
+    {"name": "QF", "number": 11, "type": "out"},
+    {"name": "QG", "number": 12, "type": "out"},
+    {"name": "QH", "number": 13, "type": "out"},
+    {"name": "VCC", "number": 14, "type": "power", "volts": [4.75, 5.25], "amperes": 0.027},
+    {"name": "GND", "number": 7, "type": "ground"}
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "api": 1,
+  "name": "nvt2008",
+  "title": "Eight-bit bidirectional level translator of pass transistors, for open drain and push-pull",
+  "drawer": "Interface",
+  "prefix": "U",
+  "kicad": {"footprint": "Package_DIP:DIP-20_W15.24mm"},
+  "packages": [{"footprint": "Package_SO:TSSOP-20_4.4x6.5mm_P0.65mm"}],
+  "behavior": {
+    // NXP NVT2008, with the pin numbers of the TSSOP20 on a wide DIP adapter. EN is the gate of all the
+    // transistors, whose bodies are at GND, so there is no diode from source to drain. Tied to VREFB, with
+    // 200 kΩ from VREFB to the high supply, EN rests a threshold above VREFA, so that the A side never rises
+    // above VREFA. EN low cuts every channel.
+    "models": {"pass": {"vto": 0.6, "kp": 0.3, "cgs": 4e-12, "cgd": 4e-12, "is": 0, "max_amperes": 0.064, "max_gate": 6}},
+    "analog": [
+      {"type": "nmos", "pins": ["VREFB", "EN", "VREFA"], "model": "pass"},
+      {"type": "nmos", "pins": ["B1", "EN", "A1"], "model": "pass"},
+      {"type": "nmos", "pins": ["B2", "EN", "A2"], "model": "pass"},
+      {"type": "nmos", "pins": ["B3", "EN", "A3"], "model": "pass"},
+      {"type": "nmos", "pins": ["B4", "EN", "A4"], "model": "pass"},
+      {"type": "nmos", "pins": ["B5", "EN", "A5"], "model": "pass"},
+      {"type": "nmos", "pins": ["B6", "EN", "A6"], "model": "pass"},
+      {"type": "nmos", "pins": ["B7", "EN", "A7"], "model": "pass"},
+      {"type": "nmos", "pins": ["B8", "EN", "A8"], "model": "pass"},
+      {"type": "resistor", "pins": ["EN", "GND"], "ohms": 10000000000.0}
+    ]
+  },
+  "pins": [
+    {"name": "GND", "number": 1, "type": "passive"},
+    {"name": "VREFA", "number": 2, "type": "passive"},
+    {"name": "A1", "number": 3, "type": "passive"},
+    {"name": "A2", "number": 4, "type": "passive"},
+    {"name": "A3", "number": 5, "type": "passive"},
+    {"name": "A4", "number": 6, "type": "passive"},
+    {"name": "A5", "number": 7, "type": "passive"},
+    {"name": "A6", "number": 8, "type": "passive"},
+    {"name": "A7", "number": 9, "type": "passive"},
+    {"name": "A8", "number": 10, "type": "passive"},
+    {"name": "B8", "number": 11, "type": "passive"},
+    {"name": "B7", "number": 12, "type": "passive"},
+    {"name": "B6", "number": 13, "type": "passive"},
+    {"name": "B5", "number": 14, "type": "passive"},
+    {"name": "B4", "number": 15, "type": "passive"},
+    {"name": "B3", "number": 16, "type": "passive"},
+    {"name": "B2", "number": 17, "type": "passive"},
+    {"name": "B1", "number": 18, "type": "passive"},
+    {"name": "VREFB", "number": 19, "type": "passive"},
+    {"name": "EN", "number": 20, "type": "passive"}
+  ]
+}

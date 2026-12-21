@@ -1,0 +1,18 @@
+{
+  "api": 1,
+  "name": "78st105",
+  "title": "Switching regulator module, 5 V, 1.5 A, with the pins of a 7805",
+  "drawer": "Regulators",
+  "prefix": "U",
+  "kicad": {"footprint": "Package_TO_SOT_THT:TO-220-3_Vertical"},
+  "behavior": {
+    "analog": [
+      {"type": "regulator", "pins": ["VIN", "VOUT", "GND"], "volts": 5, "dropout": 2, "ohms": 0.005, "max_amperes": 3.5, "common_amperes": 0.005, "efficiency": 0.85, "max_input": 33, "watts": 3}
+    ]
+  },
+  "pins": [
+    {"name": "VIN", "number": 1, "type": "passive"},
+    {"name": "GND", "number": 2, "type": "passive"},
+    {"name": "VOUT", "number": 3, "type": "passive"}
+  ]
+}

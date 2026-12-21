@@ -1,0 +1,40 @@
+{
+  "api": 1,
+  "name": "cd4050",
+  "title": "Hex buffer without input clamp to VDD, also a level shifter. Delays are those at 5 V",
+  "drawer": "CMOS 4000",
+  "prefix": "U",
+  "symbol": {"use": "buffer"},
+  "kicad": {"symbol": "4xxx:4050", "footprint": "Package_DIP:DIP-16_W7.62mm"},
+  "packages": [{"footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"}],
+  "logic": {"family": "cd4000", "low_ohms": 60, "high_ohms": 200, "max_low": 0.04, "max_high": 0.01, "clamps": 0},
+  "behavior": {
+    "tplh": [25, 70, 140],
+    "tphl": [20, 55, 110],
+    "floating": "x",
+    "gates": [
+      {"op": "buf", "in": ["1A"], "out": "1Y"},
+      {"op": "buf", "in": ["2A"], "out": "2Y"},
+      {"op": "buf", "in": ["3A"], "out": "3Y"},
+      {"op": "buf", "in": ["4A"], "out": "4Y"},
+      {"op": "buf", "in": ["5A"], "out": "5Y"},
+      {"op": "buf", "in": ["6A"], "out": "6Y"}
+    ]
+  },
+  "pins": [
+    {"name": "1A", "number": 3, "type": "in"},
+    {"name": "1Y", "number": 2, "type": "out"},
+    {"name": "2A", "number": 5, "type": "in"},
+    {"name": "2Y", "number": 4, "type": "out"},
+    {"name": "3A", "number": 7, "type": "in"},
+    {"name": "3Y", "number": 6, "type": "out"},
+    {"name": "4A", "number": 9, "type": "in"},
+    {"name": "4Y", "number": 10, "type": "out"},
+    {"name": "5A", "number": 11, "type": "in"},
+    {"name": "5Y", "number": 12, "type": "out"},
+    {"name": "6A", "number": 14, "type": "in"},
+    {"name": "6Y", "number": 15, "type": "out"},
+    {"name": "VDD", "number": 1, "type": "power", "volts": [3, 18], "amperes": 1e-05},
+    {"name": "VSS", "number": 8, "type": "ground"}
+  ]
+}

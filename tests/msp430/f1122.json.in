@@ -1,0 +1,21 @@
+{
+  "name": "MSP430F1122 check",
+  "components": {
+    "VCC1": { "module": "vcc", "params": { "net": "3V3", "volts": 3.3 } }, "GND1": { "module": "gnd" },
+    "U1": { "module": "msp430f1122", "params": { "image": "@MSP430_DIR@/f1122.hex" } },
+    "R1": { "module": "resistor", "params": { "ohms": 47000 } },
+    "Y1": { "module": "crystal", "params": { "frequency": 32768 } },
+    "G1": { "module": "signal-generator", "params": { "shape": "square", "hertz": 100, "amplitude": 1.65, "offset": 1.65 } },
+    "TERM": { "module": "serial-terminal", "params": { "baud": 9600 } }
+  },
+  "nets": {
+    "3V3": ["VCC1.1", "U1.VCC", "R1.1"],
+    "GND": ["GND1.1", "U1.VSS", "U1.TEST", "TERM.CTS", "G1.-"],
+    "RST": ["R1.2", "U1.RST"],
+    "XA": ["Y1.1", "U1.XIN"],
+    "XB": ["Y1.2", "U1.XOUT"],
+    "SQUARE": ["G1.+", "U1.P2.1"],
+    "TX": ["U1.P1.5", "TERM.RX"],
+    "PWM": ["U1.P1.6"]
+  }
+}

@@ -1,0 +1,107 @@
+{
+  // Netlist of Grant Searle's Z80 CP/M computer (CPMSchematic1.2),
+  // http://searle.x10host.com/cpm/index.html
+  //
+  // Differences from the schematic:
+  //  - an ideal clock feeds U7:B in place of the crystal, R5, R6, C5 and C6
+  //  - the terminals connect at TTL level, so U3 (MAX232), J3 and C1 to C4 and C7 are missing
+  //  - the card has its own pins instead of J1, with the connections of CFConnPinout.jpg; of the
+  //    four 1K resistors drawn there, R7, R8 and R10 remain, and WE goes to VCC in place of R9, as
+  //    the IDE adapter of the board ties it high
+  //  - power pins are connected, and the inputs of the unused gate U6:B are grounded
+  //
+  // The ROM is not part of Theseus. Download z80sbcFiles.zip from the page above and unpack it in
+  // local/cpm/z80sbcFiles/.
+  "name": "Grant Searle Z80 CP/M computer",
+  "components": {
+    "VCC1": { "module": "vcc" },
+    "GND1": { "module": "gnd" },
+    "X1": { "module": "clock", "params": { "frequency": 7372800 } },
+    "U1": { "module": "z80", "params": { "grade": "8" } },
+    "U2": { "module": "z80-sio2", "params": { "grade": "8" } },
+    "U4": { "module": "27128", "params": { "image": "../../local/cpm/z80sbcFiles/hexFiles/ROM.HEX" } },
+    "U5": { "module": "74ls138" },
+    "U6": { "module": "74ls32" },
+    "U7": { "module": "74hct00" },
+    "U8": { "module": "74ls32" },
+    "U9": { "module": "628128" },
+    "CF1": { "module": "compactflash", "params": { "size_mb": 64 } },
+    "D1": { "module": "1n4148" },
+    "D2": { "module": "led" },
+    "R1": { "module": "resistor", "params": { "ohms": 4700 } },
+    "R2": { "module": "resistor", "params": { "ohms": 4700 } },
+    "R3": { "module": "resistor", "params": { "ohms": 4700 } },
+    "R4": { "module": "resistor", "params": { "ohms": 680 } },
+    "R7": { "module": "resistor", "params": { "ohms": 1000 } },
+    "R8": { "module": "resistor", "params": { "ohms": 1000 } },
+    "R10": { "module": "resistor", "params": { "ohms": 1000 } },
+    "COLD": { "module": "button" },
+    "WARM": { "module": "button" },
+    "TERM1": { "module": "serial-terminal", "params": { "baud": 115200 } },
+    "TERM2": { "module": "serial-terminal", "params": { "baud": 115200 } }
+  },
+  "nets": {
+    "VCC": ["VCC1.1", "R1.1", "R2.1", "R3.1", "R4.1", "R7.1", "R8.1", "CF1.WE", "R10.1", "U1.VCC", "U1.WAIT",
+            "U1.NMI", "U1.BUSRQ", "U2.VCC", "U2.IEI", "U4.VCC", "U4.VPP", "U4.PGM", "U5.VCC", "U5.G1", "U6.VCC",
+            "U7.VCC", "U8.VCC", "U9.VCC", "CF1.VCC1", "CF1.VCC2"],
+    "GND": ["GND1.1", "COLD.2", "WARM.2", "U1.GND", "U2.GND", "U2.DCDA", "U2.DCDB", "U2.CTSB", "U4.GND", "U5.GND",
+            "U6.GND", "U6.2A", "U6.2B", "U7.GND", "U8.GND", "U9.GND", "U9.A16", "U9.CS1", "CF1.GND1", "CF1.GND2",
+            "CF1.A3", "CF1.A4", "CF1.A5", "CF1.A6", "CF1.A7", "CF1.A8", "CF1.A9", "CF1.A10", "CF1.ATASEL",
+            "CF1.CSEL"],
+
+    "OSC": ["X1.OUT", "U7.2A", "U7.2B"],
+    "OSC_N": ["U7.2Y", "U7.1A", "U7.1B"],
+    "CLK": ["U7.1Y", "U1.CLK", "U2.CLK", "U2.RXCA", "U2.TXCA", "U2.RXCB", "U2.TXCB"],
+    "COLD_RESET_N": ["R1.2", "COLD.1", "D1.K", "U2.RESET", "U7.4B", "CF1.RESET"],
+    "RESET_N": ["R2.2", "WARM.1", "D1.A", "U1.RESET"],
+
+    "A[0..15]": ["U1.A[0..15]", "U9.A[0..15]"],
+    "A[0..13]": ["U4.A[0..13]"],
+    "A[0..2]": ["CF1.A[0..2]"],
+    "D[0..7]": ["U1.D[0..7]", "U2.D[0..7]", "U4.D[0..7]", "U9.D[0..7]", "CF1.D[0..7]"],
+
+    "M1_N": ["U1.M1", "U2.M1"],
+    "IORQ_N": ["U1.IORQ", "U2.IORQ", "U8.3A", "U8.4B"],
+    "MREQ_N": ["U1.MREQ", "U8.1B", "U8.2B"],
+    "RD_N": ["U1.RD", "U2.RD", "U8.4A", "U8.2A"],
+    "WR_N": ["U1.WR", "U8.3B", "U8.1A"],
+    "INT_N": ["U2.INT", "U1.INT", "R3.2"],
+    "IOWR_N": ["U8.3Y", "U6.1A", "CF1.IOWR"],
+    "IORD_N": ["U8.4Y", "CF1.IORD"],
+    "MEMWR_N": ["U8.1Y", "U9.WE"],
+    "MEMRD_N": ["U8.2Y", "U9.OE", "U4.OE"],
+
+    "A0": ["U2.B/A"],
+    "A1": ["U2.C/D"],
+    "A3": ["U5.A"],
+    "A4": ["U5.B"],
+    "A5": ["U5.C"],
+    "A6": ["U5.G2A"],
+    "A7": ["U5.G2B"],
+    "SIO_CS_N": ["U5.Y0", "U2.CE"],
+    "CF_CS_N": ["U5.Y2", "CF1.CS0"],
+    "PORT_38_N": ["U5.Y7", "U6.1B"],
+
+    "DISABLE_ROM_N": ["U6.1Y", "U7.3A"],
+    "ROM_ENABLED": ["U7.4Y", "U7.3B"],
+    "ROM_DISABLED": ["U7.3Y", "U7.4A", "U6.4A"],
+    "A14": ["U6.3A"],
+    "A15": ["U6.3B"],
+    "BOTTOM_16K_N": ["U6.3Y", "U6.4B"],
+    "ROM_CE_N": ["U6.4Y", "U4.CE", "U9.CS2"],
+
+    "CF_PDIAG": ["R7.2", "CF1.PDIAG"],
+    "CF_DMACK": ["R8.2", "CF1.DMACK"],
+    "CF_CS1": ["R10.2", "CF1.CS1"],
+    "BUSY_N": ["CF1.DASP", "D2.K"],
+    "BUSY_LED": ["R4.2", "D2.A"],
+
+    "TXA": ["U2.TXDA", "TERM1.RX"],
+    "RXA": ["TERM1.TX", "U2.RXDA"],
+    "RTSA_N": ["U2.RTSA", "TERM1.CTS"],
+    "CTSA_N": ["TERM1.RTS", "U2.CTSA"],
+    "TXB": ["U2.TXDB", "TERM2.RX"],
+    "RXB": ["TERM2.TX", "U2.RXDB"],
+    "RTSB_N": ["U2.RTSB", "TERM2.CTS"]
+  }
+}

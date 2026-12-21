@@ -1,0 +1,959 @@
+// Memories, timers, interfaces and clocks, each alone on the bench with its pins driven by hand.
+// SPDX-License-Identifier: AGPL-3.0-or-later
+#include <cstdio>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "circuit.h"
+
+using namespace theseus;
+
+namespace {
+
+int failures = 0;
+#define CHECK(x) ((x) ? (void)0 : (void)(failures++, std::printf("line %d: %s\n", __LINE__, #x)))
+
+Library *lib;
+
+struct Rig {
+    struct Hand : Module {
+        void start() override {}
+        using Module::drive;
+        using Module::drive_bus;
+        using Module::fill_bus;
+        using Module::bus;
+        using Module::in;
+    };
+    Simulator sim;
+    const ModuleInfo &info;
+    Hand *hand;
+
+    // `high` names the inputs that rest at a high level.
+    Rig(const char *module, const std::vector<std::string> &high, theseus::Json params = theseus::Json::object(),
+        Corner corner = Corner::Max, double vpp = 12)
+        : sim({.corner = corner}), info(lib->info(module)) {
+        theseus::Json c{{"theseus", 1}};
+        c["components"] = {{"B", {{"module", "battery"}, {"params", {{"volts", "5"}}}}},
+                           {"V", {{"module", "battery"}, {"params", {{"volts", std::to_string(vpp)}}}}},
+                           {"G", {{"module", "gnd"}}},
+                           {"U1", {{"module", module}, {"params", params}}}};
+        c["nets"] = {{"VCC", {"B.+"}}, {"VPP", {"V.+"}}, {"GND", {"B.-", "V.-", "G.1"}}};
+        for (const PinInfo &p : info.pins)
+            c["nets"][p.type == "power" ? p.min_volts > 6 ? "VPP" : "VCC" : p.type == "ground" ? "GND" : p.name == "VPP" ? "VPP" : "N_" + p.name]
+                .push_back("U1." + p.name);
+        load_circuit(c, "", *lib, {}, sim);
+        auto own = std::make_unique<Hand>();
+        hand = own.get();
+        const int id = sim.add_module("HAND", std::move(own), static_cast<int>(info.pins.size()));
+        for (std::size_t i = 0; i < info.pins.size(); i++)
+            if (const std::string &t = info.pins[i].type; t != "power" && t != "ground" && t != "passive")
+                sim.connect(id, static_cast<int>(i), sim.find_net("N_" + info.pins[i].name));
+        sim.start();
+        for (const PinInfo &p : info.pins)
+            if (p.type == "in")
+                set(p.name, std::find(high.begin(), high.end(), p.name) != high.end());
+        wait(2000);
+    }
+    void wait(double nanoseconds) { sim.run_until(sim.now() + ns(nanoseconds)); }
+    void milli(double t) { wait(t * 1e6); }
+    int pin(const std::string &name) const { return info.find_pin(name); }
+    void set(const std::string &name, bool v) { hand->drive(pin(name), v, 0); }
+    void put(const std::string &name, bool v, double t = 200) { set(name, v), wait(t); }
+    void bits(const std::string &first, int count, unsigned v) { hand->drive_bus(pin(first), count, v, 0); }
+    void open(const std::string &first, int count) { hand->fill_bus(pin(first), count, Level::Z, 0); }
+    unsigned see(const std::string &first, int count) const {
+        return static_cast<unsigned>(hand->bus(pin(first), count));
+    }
+    char at(const std::string &name) const {
+        const Level l = hand->in(pin(name));
+        return l == Level::Low ? '0' : l == Level::High ? '1' : l == Level::Z ? 'z' : 'x';
+    }
+    int count(const std::string &code) {
+        int n = 0;
+        for (const Warning &w : sim.warnings())
+            n += w.code == code;
+        return n;
+    }
+    void quiet(std::initializer_list<const char *> expected = {}) {
+        for (const Warning &w : sim.warnings()) {
+            if (std::any_of(expected.begin(), expected.end(), [&](const char *e) { return w.code == e; }))
+                continue;
+            failures++;
+            std::printf("%s: %s %s\n", info.name.c_str(), w.code.c_str(), w.message.c_str());
+        }
+    }
+};
+
+void latches() {
+    for (const char *name : {"74hc573", "74ls373"}) {
+        Rig r(name, {"LE"});
+        r.bits("D0", 8, 0xa5), r.wait(60);
+        CHECK(r.see("Q0", 8) == 0xa5); // transparent
+        r.bits("D0", 8, 0x3c), r.wait(60);
+        CHECK(r.see("Q0", 8) == 0x3c);
+        r.put("LE", 0), r.bits("D0", 8, 0xff), r.wait(60);
+        CHECK(r.see("Q0", 8) == 0x3c);
+        r.put("OE", 1);
+        CHECK(r.at("Q3") == 'z');
+        r.put("OE", 0);
+        CHECK(r.see("Q0", 8) == 0x3c);
+        r.put("LE", 1);
+        CHECK(r.see("Q0", 8) == 0xff);
+        r.quiet();
+    }
+}
+
+// ---- memories
+
+struct MemoryRig : Rig {
+    int address_bits, data_bits;
+    std::string select;
+    bool enable;
+    MemoryRig(const char *module, int a, theseus::Json params = theseus::Json::object(), Corner corner = Corner::Max)
+        : Rig(module, {"CE", "CS", "OE", "WE", "RESET"}, params, corner), address_bits(a),
+          data_bits(info.find_pin("D7") < 0 ? 4 : 8), select(info.find_pin("CE") < 0 ? "CS" : "CE"),
+          enable(info.find_pin("OE") >= 0) {}
+    void write(unsigned a, unsigned v) {
+        bits("A0", address_bits, a), bits("D0", data_bits, v);
+        wait(20);
+        set(select, 0), put("WE", 0, 150);
+        put("WE", 1, 10);
+        set(select, 1), open("D0", data_bits), wait(100);
+    }
+    unsigned read(unsigned a) {
+        bits("A0", address_bits, a);
+        set(select, 0);
+        if (enable)
+            set("OE", 0);
+        wait(300);
+        const unsigned v = see("D0", data_bits);
+        if (enable)
+            set("OE", 1);
+        set(select, 1), wait(100);
+        return v;
+    }
+    void unlock(unsigned v, unsigned a = 0x5555, unsigned b = 0x2aaa) { write(a, 0xaa), write(b, 0x55), write(a, v); }
+    void unlock_twice(unsigned at, unsigned v, unsigned a = 0x5555, unsigned b = 0x2aaa) {
+        unlock(0x80, a, b), write(a, 0xaa), write(b, 0x55), write(at, v);
+    }
+};
+
+void rams() {
+    for (const auto &[name, bits] : {std::pair("62256", 15), std::pair("2114", 10)}) {
+        MemoryRig r(name, bits);
+        const unsigned mask = (1u << r.data_bits) - 1;
+        for (unsigned a = 0; a < 1u << bits; a = a * 2 + 1)
+            r.write(a, (a * 7 + 3) & mask);
+        for (unsigned a = 0; a < 1u << bits; a = a * 2 + 1)
+            CHECK(r.read(a) == ((a * 7 + 3) & mask));
+        CHECK(r.at("D0") == 'z');
+        r.quiet();
+    }
+}
+
+void flashes() {
+    {
+        MemoryRig r("39sf010", 17);
+        CHECK(r.read(0x1ffff) == 0xff);
+        r.unlock(0xa0), r.write(0x12345, 0x5a);
+        const unsigned a = r.read(0x12345), b = r.read(0x12345);
+        CHECK((a & 0x80) == 0x80 && ((a ^ b) & 0x40)); // D7 is the complement, D6 toggles
+        r.wait(20e3);
+        CHECK(r.read(0x12345) == 0x5a && r.read(0x12344) == 0xff);
+        r.write(0x12344, 0); // without a command
+        CHECK(r.read(0x12344) == 0xff && r.count("command") == 1);
+        r.unlock(0x90);
+        CHECK(r.read(0) == 0xbf && r.read(1) == 0xb5);
+        r.write(0, 0xf0);
+        r.unlock(0xa0), r.write(0x13000, 0x11), r.wait(20e3);
+        r.unlock_twice(0x12fff, 0x30);
+        CHECK(!(r.read(0x12345) & 0x80));
+        r.milli(10);
+        CHECK(r.read(0x12345) == 0xff && r.read(0x13000) == 0x11);
+        r.unlock_twice(0x5555, 0x10), r.milli(20);
+        CHECK(r.read(0x13000) == 0xff);
+        r.quiet({"command"});
+    }
+    {
+        MemoryRig r("29f010", 17, {}, Corner::Typ);
+        r.unlock(0xa0, 0x555, 0x2aa), r.write(0x4000, 0x0f), r.wait(10e3);
+        r.unlock(0xa0, 0x555, 0x2aa), r.write(0x8000, 0x77), r.wait(10e3);
+        r.unlock(0xa0, 0x555, 0x2aa), r.write(0x4000, 0xf0); // needs an erase
+        r.wait(400e3);
+        CHECK((r.read(0x4000) & 0x20) && r.count("not-erased") == 1);
+        r.write(0, 0xf0);
+        CHECK(r.read(0x4000) == 0);
+        r.unlock_twice(0x4000, 0x30, 0x555, 0x2aa);
+        r.write(0xc000, 0x30); // another sector within the time allowed
+        CHECK(!(r.read(0x4000) & 8));
+        r.milli(500);
+        CHECK((r.read(0x4000) & 0x88) == 8);
+        r.write(0, 0xb0); // suspend
+        CHECK(r.read(0x8000) == 0x77 && r.read(0x4000) == 0x80);
+        r.write(0, 0x30);
+        CHECK(!(r.read(0x8000) & 0x80));
+        r.milli(1600);
+        CHECK(r.read(0x4000) == 0xff && r.read(0x8000) == 0x77);
+        r.unlock(0x90, 0x555, 0x2aa);
+        CHECK(r.read(0) == 1 && r.read(1) == 0x20 && r.read(2) == 0);
+        r.quiet({"not-erased"});
+    }
+    {
+        MemoryRig r("49f002", 18);
+        for (unsigned a : {0x3c000u, 0x3a000u, 0x1ffffu}) {
+            r.unlock(0xa0), r.write(a, 0x42), r.wait(50e3);
+            CHECK(r.read(a) == 0x42);
+        }
+        r.unlock_twice(0x5555, 0x40); // lock the boot block
+        r.unlock(0x90);
+        CHECK(r.read(0) == 0xda && r.read(1) == 0x0b && r.read(2) == 1);
+        r.unlock(0xf0);
+        r.unlock_twice(0x3a123, 0x30), r.milli(200);
+        CHECK(r.read(0x3a000) == 0xff && r.read(0x1ffff) == 0x42);
+        r.unlock_twice(0x5555, 0x10), r.milli(200);
+        CHECK(r.read(0x3c000) == 0x42 && r.read(0x1ffff) == 0xff);
+        r.unlock_twice(0, 0x30), r.put("RESET", 0);
+        CHECK(r.count("aborted") == 1);
+        r.put("RESET", 1);
+        CHECK(r.read(0x3c000) == 0x42);
+        r.quiet({"aborted"});
+    }
+    {
+        MemoryRig r("29c51002", 18);
+        r.unlock(0xa0), r.write(0x3ffff, 0x99), r.wait(20e3);
+        CHECK(r.read(0x3ffff) == 0x99);
+        r.unlock_twice(0x3fe00, 0x30), r.milli(10);
+        CHECK(r.read(0x3ffff) == 0xff);
+        r.quiet();
+    }
+    for (const auto &[name, maker, device, page_time] :
+         {std::tuple("29c010", 0x1fu, 0xd5u, 10.2), std::tuple("29ee010", 0xbfu, 0x07u, 10.3)}) {
+        MemoryRig r(name, 17);
+        for (unsigned i = 0; i < 128; i++)
+            r.write(0x1080 + i, i);
+        CHECK((r.read(0x10ff) & 0x80) == 0x80);
+        r.milli(page_time);
+        CHECK(r.read(0x1080) == 0 && r.read(0x10ff) == 127);
+        r.unlock(0xa0), r.write(0x1081, 0x44), r.milli(page_time); // the rest of the page is lost
+        CHECK(r.read(0x1081) == 0x44 && r.read(0x1082) == 0xff);
+        r.write(0x1081, 0), r.milli(page_time); // protected now
+        CHECK(r.read(0x1081) == 0x44 && r.count("protected") == 1);
+        r.unlock(0x90), r.milli(page_time);
+        CHECK(r.read(0) == maker && r.read(1) == device);
+        r.unlock(0xf0), r.milli(page_time);
+        r.unlock_twice(0x5555, 0x10), r.milli(20.3);
+        CHECK(r.read(0x1081) == 0xff);
+        r.quiet({"protected"});
+    }
+    {
+        MemoryRig r("28f020", 18);
+        r.write(0, 0x90);
+        CHECK(r.read(0) == 1 && r.read(1) == 0x2a);
+        r.write(0, 0x40), r.write(0x2aaaa, 0x3c), r.wait(10e3), r.write(0, 0xc0);
+        CHECK(r.read(0) == 0x3c);
+        r.write(0, 0);
+        CHECK(r.read(0x2aaaa) == 0x3c);
+        r.write(0, 0x20), r.write(0, 0x20), r.milli(10), r.write(0x2aaaa, 0xa0);
+        CHECK(r.read(0) == 0xff);
+        r.quiet({"over-erase"});
+    }
+    {
+        Rig r("28f020", {"CE", "OE", "WE"}, {}, Corner::Max, 5); // VPP at 5 V
+        r.set("CE", 0), r.put("WE", 0), r.put("WE", 1);
+        CHECK(r.count("vpp") == 1);
+    }
+}
+
+// ---- 82C54
+
+struct TimerRig : Rig {
+    TimerRig() : Rig("82c54", {"CS", "RD", "WR", "GATE0", "GATE1", "GATE2"}) {}
+    void write(unsigned a, unsigned v) {
+        bits("A0", 2, a), bits("D0", 8, v), set("CS", 0), wait(20);
+        put("WR", 0), put("WR", 1), set("CS", 1), open("D0", 8), wait(200);
+    }
+    unsigned read(unsigned a) {
+        bits("A0", 2, a), set("CS", 0), wait(40), put("RD", 0);
+        const unsigned v = see("D0", 8);
+        put("RD", 1), set("CS", 1), wait(200);
+        return v;
+    }
+    void clock(int i, int n = 1) {
+        for (const std::string c = "CLK" + std::to_string(i); n--;)
+            put(c, 1), put(c, 0);
+    }
+    // The output after each of the next clocks.
+    std::string wave(int i, int n) {
+        std::string s;
+        while (n--)
+            clock(i), s += at("OUT" + std::to_string(i));
+        return s;
+    }
+};
+
+void timer() {
+    TimerRig r;
+    r.write(3, 0x10), r.write(0, 4); // counter 0, mode 0, low byte
+    CHECK(r.wave(0, 7) == "0000111");
+    r.write(0, 2), r.clock(0);
+    r.put("GATE0", 0);
+    CHECK(r.wave(0, 3) == "000");
+    r.put("GATE0", 1);
+    CHECK(r.wave(0, 3) == "011");
+
+    r.write(3, 0x52), r.write(1, 3); // counter 1, mode 1
+    CHECK(r.wave(1, 2) == "11");
+    r.put("GATE1", 0), r.put("GATE1", 1);
+    CHECK(r.wave(1, 5) == "00011");
+    r.put("GATE1", 0), r.put("GATE1", 1), r.clock(1, 2);
+    r.put("GATE1", 0), r.put("GATE1", 1); // again
+    CHECK(r.wave(1, 5) == "00011");
+
+    r.write(3, 0x14), r.write(0, 3); // mode 2
+    CHECK(r.wave(0, 9) == "110110110");
+    r.put("GATE0", 0);
+    CHECK(r.at("OUT0") == '1');
+    r.clock(0, 2), r.put("GATE0", 1);
+    CHECK(r.wave(0, 4) == "1101");
+
+    r.write(3, 0x16), r.write(0, 4); // mode 3
+    CHECK(r.wave(0, 9) == "110011001");
+    r.write(3, 0x16), r.write(0, 5);
+    CHECK(r.wave(0, 11) == "11100111001");
+
+    r.write(3, 0x98), r.write(2, 3); // counter 2, mode 4
+    CHECK(r.wave(2, 6) == "111011");
+    r.write(3, 0x9a), r.write(2, 2); // mode 5
+    CHECK(r.wave(2, 3) == "111");
+    r.put("GATE2", 0), r.put("GATE2", 1);
+    CHECK(r.wave(2, 5) == "11011");
+
+    r.write(3, 0x34), r.write(0, 0x34), r.write(0, 0x12); // sixteen bits
+    r.clock(0, 5);
+    r.write(3, 0); // latch
+    r.clock(0, 3);
+    CHECK(r.read(0) == 0x30 && r.read(0) == 0x12);
+    CHECK(r.read(0) == 0x2d && r.read(0) == 0x12);
+    r.write(3, 0xc2); // read back count and status
+    CHECK(r.read(0) == 0xb4 && r.read(0) == 0x2d && r.read(0) == 0x12);
+
+    r.write(3, 0x31), r.write(0, 0), r.write(0, 1); // BCD
+    r.clock(0, 2);
+    CHECK(r.read(0) == 0x99 && r.read(0) == 0);
+    r.quiet();
+}
+
+// ---- 82C55
+
+struct PortRig : Rig {
+    PortRig() : Rig("82c55", {"CS", "RD", "WR", "RESET"}) { put("RESET", 0); }
+    void write(unsigned a, unsigned v) {
+        bits("A0", 2, a), bits("D0", 8, v), set("CS", 0), wait(20);
+        put("WR", 0), put("WR", 1), set("CS", 1), open("D0", 8), wait(600);
+    }
+    unsigned read(unsigned a) {
+        bits("A0", 2, a), set("CS", 0), wait(20), put("RD", 0);
+        const unsigned v = see("D0", 8);
+        put("RD", 1), set("CS", 1), wait(500);
+        return v;
+    }
+};
+
+void ports() {
+    PortRig r;
+    CHECK(r.at("PA0") == 'z' && r.at("PB7") == 'z' && r.at("PC3") == 'z');
+    r.write(3, 0x88); // A and B out, upper C in, lower C out
+    r.write(0, 0x5a), r.write(1, 0xc3), r.write(2, 0xff);
+    CHECK(r.see("PA0", 8) == 0x5a && r.see("PB0", 8) == 0xc3 && r.see("PC0", 4) == 15 && r.at("PC4") == 'z');
+    CHECK(r.read(0) == 0x5a);
+    r.write(3, 0x04), r.write(3, 0x0f); // clear bit 2; bit 7 is an input
+    r.bits("PC4", 4, 6), r.wait(100);
+    CHECK(r.see("PC0", 4) == 11 && r.read(2) == 0x6b);
+    r.open("PC4", 4);
+
+    r.write(3, 0xb4); // mode 1: A in, B out
+    CHECK(r.at("PC5") == '0' && r.at("PC1") == '1' && r.at("PC3") == '0');
+    r.hand->drive(r.pin("PC4"), true, 0), r.hand->drive(r.pin("PC2"), true, 0);
+    r.wait(100);
+    r.write(3, 0x09), r.write(3, 0x05); // both interrupts on
+    CHECK(r.at("PC0") == '1' && r.at("PC3") == '0');
+    r.bits("PA0", 8, 0x77);
+    r.put("PC4", 0, 500);
+    CHECK(r.at("PC5") == '1' && r.at("PC3") == '0');
+    r.put("PC4", 1, 500);
+    r.bits("PA0", 8, 0), r.wait(10);
+    CHECK(r.at("PC3") == '1' && (r.read(2) & 0x3f) == 0x3f);
+    CHECK(r.read(0) == 0x77);
+    CHECK(r.at("PC5") == '0' && r.at("PC3") == '0');
+    r.open("PA0", 8);
+    r.write(1, 0x21);
+    CHECK(r.see("PB0", 8) == 0x21 && r.at("PC1") == '0' && r.at("PC0") == '0');
+    r.put("PC2", 0, 500);
+    CHECK(r.at("PC1") == '1' && r.at("PC0") == '0');
+    r.put("PC2", 1, 500);
+    CHECK(r.at("PC0") == '1');
+
+    r.open("PC0", 8);
+    r.write(3, 0xc0); // mode 2
+    r.hand->drive(r.pin("PC4"), true, 0), r.hand->drive(r.pin("PC6"), true, 0);
+    r.write(0, 0x3c);
+    CHECK(r.at("PA0") == 'z' && r.at("PC7") == '0');
+    r.put("PC6", 0, 500);
+    CHECK(r.see("PA0", 8) == 0x3c && r.at("PC7") == '1');
+    r.put("PC6", 1, 500);
+    CHECK(r.at("PA0") == 'z');
+    r.quiet();
+}
+
+// ---- chips on the bus of a Z80
+
+struct Z80Rig : Rig {
+    explicit Z80Rig(const char *module) : Rig(module, {"CE", "M1", "IORQ", "RD", "IEI"}) {
+        ticks(4);
+        set("RESET", 1), ticks(2);
+    }
+    void tick() { put("CLK", 1, 125), put("CLK", 0, 125); } // 4 MHz
+    void ticks(int n) {
+        while (n--)
+            tick();
+    }
+    // The address pins have to be set. The chip sees IORQ on the second edge.
+    unsigned transfer(int data) {
+        set("CE", 0);
+        if (data >= 0)
+            bits("D0", 8, static_cast<unsigned>(data));
+        wait(60), tick();
+        set("IORQ", 0), set("RD", data >= 0), tick(), tick();
+        const unsigned v = see("D0", 8);
+        set("IORQ", 1), set("RD", 1), wait(100);
+        set("CE", 1), open("D0", 8), tick();
+        return v;
+    }
+    void fetch(unsigned opcode) {
+        put("M1", 0, 50), put("RD", 0, 50);
+        bits("D0", 8, opcode), tick(), tick();
+        set("RD", 1), set("M1", 1), wait(50), open("D0", 8), tick();
+    }
+    void return_from_interrupt() { fetch(0xed), fetch(0x4d); }
+    unsigned acknowledge() {
+        set("M1", 0), ticks(2), set("IORQ", 0), ticks(2);
+        const unsigned v = see("D0", 8);
+        set("IORQ", 1), set("M1", 1), tick();
+        return v;
+    }
+};
+
+struct CtcRig : Z80Rig {
+    CtcRig() : Z80Rig("z80-ctc") {}
+    void write(unsigned channel, int v) { bits("CS0", 2, channel), transfer(v); }
+    unsigned read(unsigned channel) { return bits("CS0", 2, channel), transfer(-1); }
+    void trigger(int i) {
+        const std::string name = "CLK/TRG" + std::to_string(i);
+        set(name, 1), ticks(3), set(name, 0), ticks(3);
+    }
+};
+
+void ctc() {
+    CtcRig r;
+    CHECK(r.at("INT") == 'z' && r.at("IEO") == '1' && r.at("ZC/TO0") == '0');
+    r.write(0, 0x50); // vector
+    r.write(0, 0xd5), r.write(0, 3); // counter, rising edge, interrupts
+    CHECK(r.read(0) == 3);
+    r.trigger(0), r.trigger(0);
+    CHECK(r.read(0) == 1 && r.at("INT") == 'z');
+    r.trigger(0);
+    CHECK(r.read(0) == 3 && r.at("INT") == '0' && r.at("IEO") == '0');
+
+    // A timer on channel 2: 16 * 5 clocks, with a pulse of one and a half.
+    r.write(2, 0x85), r.write(2, 5);
+    int high = 0, rises = 0, between = 0;
+    bool was = false;
+    for (int i = 0; i < 800; i++) { // half clocks
+        r.put("CLK", i % 2 == 0, 125);
+        const bool now = r.at("ZC/TO2") == '1';
+        rises += now && !was;
+        high += now && rises == 1;
+        between += rises == 1;
+        was = now;
+    }
+    CHECK((rises == 4 || rises == 5) && high == 3 && between == 160);
+
+    CHECK(r.acknowledge() == 0x50); // channel 0 first
+    CHECK(r.at("INT") == 'z'); // channel 2 has to wait
+    r.fetch(0), r.return_from_interrupt();
+    CHECK(r.at("INT") == '0' && r.acknowledge() == 0x54);
+    r.write(2, 0x03); // stop it
+    r.return_from_interrupt();
+    CHECK(r.at("INT") == 'z' && r.at("IEO") == '1');
+
+    r.write(1, 0x1d), r.write(1, 2); // a timer that waits for its trigger
+    r.ticks(100);
+    CHECK(r.read(1) == 2);
+    r.set("CLK/TRG1", 1), r.ticks(20);
+    CHECK(r.read(1) == 1);
+    r.quiet();
+}
+
+void dart() {
+    Z80Rig r("z80-dart");
+    auto write = [&](bool channel_b, bool control, int v) {
+        r.set("B/A", channel_b), r.set("C/D", control), r.transfer(v);
+    };
+    auto read = [&](bool channel_b, bool control) {
+        return r.set("B/A", channel_b), r.set("C/D", control), r.transfer(-1);
+    };
+    for (const char *p : {"RXDA", "RXDB", "RIA", "RIB", "CTSA", "DCDA"})
+        r.set(p, 1);
+    r.ticks(2);
+    write(false, true, 0x18);
+    for (int v : {4, 0x04, 3, 0xc1, 5, 0xea, 1, 1}) // x1 clock, 8 bits, external interrupts
+        write(false, true, v);
+    CHECK((read(false, true) & 0x1c) == 0x04);
+    r.set("RIA", 0), r.ticks(4); // it rings
+    CHECK(r.at("INT") == '0' && (read(false, true) & 0x10));
+    write(false, true, 0x10), r.ticks(4);
+    CHECK(r.at("INT") == 'z');
+    write(false, false, 0x65);
+    std::string sent;
+    for (int i = 0; i < 14; i++) {
+        r.set("RXCA", 1), r.set("TXCA", 1), r.ticks(2);
+        r.set("RXCA", 0), r.set("TXCA", 0), r.ticks(2);
+        sent += r.at("TXDA");
+        r.set("RXDA", r.at("TXDA") == '1'), r.wait(50); // back into its receiver
+    }
+    CHECK(sent.find("0101001101") != std::string::npos);
+    CHECK((read(false, true) & 1) && read(false, false) == 0x65);
+    r.quiet();
+}
+
+// ---- real time clocks
+
+struct ClockRig : Rig {
+    ClockRig(const char *module, const char *time, bool motorola = false)
+        : Rig(module, motorola ? std::vector<std::string>{"CS", "MOT", "RESET"}
+                               : std::vector<std::string>{"CS", "R/W", "DS", "RESET"}, {{"time", time}}) {}
+    void address(unsigned a) {
+        set("CS", 0), set("AS", 1), bits("AD0", 8, a), wait(100);
+        put("AS", 0, 30), open("AD0", 8), wait(30);
+    }
+    void write(unsigned a, unsigned v) {
+        address(a), bits("AD0", 8, v), put("R/W", 0), put("R/W", 1, 20);
+        open("AD0", 8), put("CS", 1);
+    }
+    unsigned read(unsigned a) {
+        address(a), put("DS", 0);
+        const unsigned v = see("AD0", 8);
+        put("DS", 1), put("CS", 1);
+        return v;
+    }
+};
+
+void clocks() {
+    ClockRig r("ds12c887", "2027-12-31 23:59:58");
+    CHECK(r.read(0) == 0x58 && r.read(4) == 0x23 && r.read(6) == 6 && r.read(9) == 0x27 && r.read(50) == 0x20);
+    r.milli(2100);
+    CHECK(r.read(0) == 0 && r.read(2) == 0 && r.read(4) == 0 && r.read(6) == 7 && r.read(7) == 1 && r.read(8) == 1 &&
+          r.read(9) == 0x28);
+    r.write(0x7f, 0xa5);
+    CHECK(r.read(0x7f) == 0xa5);
+
+    r.write(11, 0x86); // stop, binary, 24 hours
+    for (const auto &[a, v] : {std::pair(0, 59), {2, 59}, {4, 12}, {6, 3}, {7, 28}, {8, 2}, {9, 27}, {1, 0}, {3, 0xff}, {5, 0xff}})
+        r.write(static_cast<unsigned>(a), static_cast<unsigned>(v));
+    r.read(12);
+    r.write(11, 0x24); // run, with the alarm, 12 hours
+    r.write(4, 0x8c); // 12 PM
+    r.milli(1000);
+    CHECK(r.read(0) == 0 && r.read(4) == 0x81 && r.read(7) == 28 && r.at("IRQ") == '0');
+    CHECK((r.read(12) & 0xf0) == 0xf0 && (r.wait(3000), r.at("IRQ") == 'z'));
+
+    r.write(10, 0x2f), r.write(11, 0x4c); // 2 Hz on the pin and as an interrupt
+    r.read(12), r.wait(3000);
+    int rises = 0, requests = 0;
+    for (int i = 0; i < 200; i++) {
+        const bool was = r.at("SQW") == '1';
+        r.milli(10);
+        rises += !was && r.at("SQW") == '1';
+        if (r.at("IRQ") == '0')
+            requests++, r.read(12), r.wait(3000);
+    }
+    CHECK(rises == 4 && requests == 4);
+    r.put("RESET", 0, 10e3);
+    CHECK(r.at("SQW") == '0');
+    r.quiet();
+
+    ClockRig m("ds1287", "2026-06-01 08:30:00", true);
+    m.address(4), m.put("R/W", 1, 60), m.put("DS", 1);
+    CHECK(m.see("AD0", 8) == 8);
+    m.put("DS", 0), m.put("CS", 1);
+    m.quiet();
+}
+
+// ---- dynamic memories
+
+struct DramRig : Rig {
+    int lines;
+    DramRig(const char *module, int lines, theseus::Json params = theseus::Json::object(), Corner corner = Corner::Max)
+        : Rig(module, {"RAS", "CAS", "W"}, params, corner), lines(lines) {
+        wait(100e3);
+        for (int i = 0; i < 8; i++)
+            refresh(i);
+    }
+    void refresh(unsigned row) {
+        bits("A0", lines, row), put("RAS", 0, 200), put("RAS", 1, 150);
+    }
+    void open_row(unsigned row) { bits("A0", lines, row), wait(5), put("RAS", 0, 30); }
+    void write(unsigned row, unsigned column, bool v) {
+        open_row(row);
+        bits("A0", lines, column), set("D", v), put("W", 0, 10), put("CAS", 0, 100);
+        CHECK(at("Q") == 'z'); // an early write leaves the output alone
+        set("W", 1), set("CAS", 1), put("RAS", 1, 150);
+    }
+    char read(unsigned row, unsigned column) {
+        open_row(row);
+        bits("A0", lines, column), wait(10), put("CAS", 0, 200);
+        const char c = at("Q");
+        set("CAS", 1), put("RAS", 1, 150);
+        CHECK(at("Q") == 'z');
+        return c;
+    }
+};
+
+void drams() {
+    for (const auto &[name, lines] : {std::pair{"4164", 8}, {"41256", 9}, {"hm50256", 9}, {"m511000", 10}}) {
+        for (Corner c : {Corner::Min, Corner::Typ, Corner::Max}) {
+            DramRig r(name, lines, {}, c);
+            const unsigned top = (1u << lines) - 1;
+            const std::pair<unsigned, unsigned> places[] = {{0, 0}, {top, 0}, {0, top}, {top, top}, {top / 2 + 1, 1}, {1, top / 2 + 1}};
+            for (int turn = 0; turn < 2; turn++) {
+                int n = turn;
+                for (const auto &[row, column] : places)
+                    r.write(row, column, n++ & 1);
+                n = turn;
+                for (const auto &[row, column] : places)
+                    CHECK(r.read(row, column) == (n++ & 1 ? '1' : '0'));
+            }
+            // Page mode, and a late write that reads the old bit first.
+            r.write(3, 4, 1), r.write(3, 5, 0);
+            r.open_row(3);
+            r.bits("A0", lines, 4), r.wait(10), r.put("CAS", 0, 120);
+            CHECK(r.at("Q") == '1');
+            r.put("CAS", 1, 80), r.bits("A0", lines, 5), r.wait(5), r.put("CAS", 0, 120);
+            CHECK(r.at("Q") == '0');
+            r.set("D", 1), r.wait(5), r.put("W", 0, 60);
+            CHECK(r.at("Q") == '0');
+            r.set("W", 1), r.set("CAS", 1), r.put("RAS", 1, 150);
+            CHECK(r.read(3, 5) == '1');
+            // Hidden refresh: CAS stays low and the output keeps the bit.
+            r.open_row(3);
+            r.bits("A0", lines, 4), r.wait(10), r.put("CAS", 0, 160), r.put("RAS", 1, 150);
+            CHECK(r.at("Q") == '1');
+            r.put("RAS", 0, 200);
+            CHECK(r.at("Q") == '1');
+            r.set("CAS", 1), r.put("RAS", 1, 150);
+            r.quiet();
+        }
+    }
+    // Without refresh the datasheet promises nothing, but the bits stay for a while. With refresh all is well.
+    {
+        DramRig r("4164", 8, {{"holds", "0.05"}});
+        for (unsigned c = 0; c < 32; c++)
+            r.write(9, c, 1), r.write(10, c, 1);
+        for (int ms = 0; ms < 60; ms++)
+            r.milli(1), r.refresh(128 + 10); // 7 bits count
+        int kept = 0;
+        for (unsigned c = 0; c < 32; c++) {
+            CHECK(r.read(10, c) == '1');
+            kept += r.read(9, c) == '1';
+        }
+        CHECK(kept < 28);
+        CHECK(r.count("refresh"));
+        r.quiet({"refresh"});
+    }
+    {
+        DramRig r("41256", 9);
+        r.write(200, 7, 1);
+        for (int ms = 0; ms < 12; ms++) { // CAS before RAS: the chip counts the rows itself
+            for (int i = 0; i < 90; i++)
+                r.put("CAS", 0, 20), r.put("RAS", 0, 200), r.set("CAS", 1), r.put("RAS", 1, 150);
+            r.milli(1);
+        }
+        CHECK(r.read(200, 7) == '1');
+        r.quiet();
+        r.open_row(1), r.put("CAS", 0, 120), r.set("CAS", 1), r.put("RAS", 1, 20), r.put("RAS", 0, 200);
+        CHECK(r.count("ras-precharge"));
+    }
+    Rig early("4164", {"RAS", "CAS", "W"});
+    early.put("RAS", 0, 30), early.put("CAS", 0, 200);
+    CHECK(early.count("wake-up"));
+    // An access time that the rest of the circuit does not wait for.
+    DramRig slow("4164", 8, {{"access_ns", "150"}});
+    slow.open_row(0), slow.put("CAS", 0, 60);
+    CHECK(slow.at("Q") == 'x');
+    slow.wait(80);
+    CHECK(slow.at("Q") != 'x');
+}
+
+// ---- serial EEPROMs
+
+struct WireRig : Rig {
+    bool wide;
+    double half;
+    WireRig(const char *module, bool wide, double half, Corner corner = Corner::Max)
+        : Rig(module, {}, {}, corner), wide(wide), half(half) {
+        hand->drive(pin("SDA"), Level::High, 0, Strength::Weak);
+        put("SCL", 1, 5000);
+    }
+    void sda(bool v) { hand->drive(pin("SDA"), v ? Level::High : Level::Low, 0, v ? Strength::Weak : Strength::Strong); }
+    void begin() {
+        sda(1), wait(half), put("SCL", 1, half), sda(0), wait(half), put("SCL", 0, half / 4);
+    }
+    void stop() { sda(0), wait(half), put("SCL", 1, half), sda(1), wait(2 * half); }
+    bool clock(bool v) {
+        sda(v), wait(half), set("SCL", 1), wait(half);
+        const bool got = at("SDA") == '1';
+        put("SCL", 0, half / 4);
+        return got;
+    }
+    bool say(unsigned v) { // whether it is acknowledged
+        for (int i = 7; i >= 0; i--)
+            clock(v >> i & 1);
+        return !clock(1);
+    }
+    unsigned hear(bool more) {
+        unsigned v = 0;
+        for (int i = 0; i < 8; i++)
+            v = v << 1 | clock(1);
+        clock(!more);
+        return v;
+    }
+    bool at_address(unsigned device, unsigned a) {
+        begin();
+        if (!say(0xa0 | device << 1 | (wide ? 0 : (a >> 8) << 1)))
+            return false;
+        return (!wide || say(a >> 8)) && say(a & 0xff);
+    }
+    unsigned read(unsigned device, unsigned a) {
+        CHECK(at_address(device, a));
+        begin();
+        CHECK(say(0xa1 | device << 1 | (wide ? 0 : (a >> 8) << 1)));
+        const unsigned v = hear(false);
+        stop();
+        return v;
+    }
+};
+
+void serial_memories() {
+    for (Corner c : {Corner::Min, Corner::Typ, Corner::Max}) {
+        for (const bool wide : {false, true}) {
+            WireRig r(wide ? "m24256" : "24c04", wide, wide ? 600 : 1300, c);
+            const unsigned last = wide ? 0x7fff : 0x1ff, page = wide ? 64 : 16;
+            CHECK(r.read(0, 5) == 0xff);
+            CHECK(r.at_address(0, last) && r.say(0x5a));
+            r.stop();
+            CHECK(!r.at_address(0, 0)); // busy
+            r.stop();
+            r.milli(5.1);
+            CHECK(r.read(0, last) == 0x5a && r.read(0, last - 256) == 0xff);
+            // A page turns over at its end, and reading goes on to the next page.
+            CHECK(r.at_address(0, 2 * page - 2));
+            for (unsigned i = 0; i < 4; i++)
+                CHECK(r.say(0x10 + i));
+            r.stop(), r.milli(5.1);
+            CHECK(r.read(0, 2 * page - 2) == 0x10 && r.read(0, 2 * page - 1) == 0x11);
+            CHECK(r.read(0, page) == 0x12 && r.read(0, page + 1) == 0x13 && r.read(0, 2 * page) == 0xff);
+            CHECK(r.at_address(0, last));
+            r.begin(), CHECK(r.say(wide ? 0xa1 : 0xa3));
+            CHECK(r.hear(true) == 0x5a && r.hear(true) == 0xff); // and from the end to the beginning
+            r.hear(false), r.stop();
+            // Addressing by the pins.
+            r.set(wide ? "E2" : "A2", 1);
+            CHECK(!r.at_address(0, 0));
+            r.stop();
+            CHECK(r.read(4, last) == 0x5a);
+            r.quiet();
+            r.set(wide ? "WC" : "WP", 1);
+            CHECK(r.at_address(4, last));
+            CHECK(r.say(0) == !wide);
+            r.stop(), r.milli(5.1);
+            CHECK(r.read(4, last) == 0x5a && r.count("protected"));
+        }
+    }
+    for (Corner c : {Corner::Min, Corner::Typ, Corner::Max}) {
+        for (const bool wide : {true, false}) {
+            Rig r("93c46", {}, {}, c);
+            r.set("ORG", wide);
+            auto clock = [&](bool v) {
+                r.put("DI", v, 260), r.put("SK", 1, 260);
+                const bool got = r.at("DO") == '1';
+                r.set("SK", 0);
+                return got;
+            };
+            const int lines = wide ? 6 : 7, width = wide ? 16 : 8;
+            auto command = [&](unsigned code, unsigned a) {
+                r.put("CS", 1);
+                for (int i = lines + 2; i >= 0; i--)
+                    clock((4 | code) << lines >> i & 1 || a >> i & 1);
+            };
+            auto end = [&] { r.wait(100), r.put("CS", 0, 300); };
+            auto read = [&](unsigned a) {
+                command(2, a);
+                CHECK(r.at("DO") == '0');
+                unsigned v = 0;
+                for (int i = 0; i < width; i++)
+                    v = v << 1 | clock(0);
+                end();
+                return v;
+            };
+            auto data = [&](unsigned v) {
+                for (int i = width - 1; i >= 0; i--)
+                    clock(v >> i & 1);
+                end();
+            };
+            auto ready = [&] {
+                r.put("CS", 1, 300);
+                const bool busy = r.at("DO") == '0';
+                r.milli(10.1);
+                const bool done = r.at("DO") == '1';
+                end();
+                CHECK(r.at("DO") == 'z');
+                return busy && done;
+            };
+            const unsigned top = (1u << lines) - 1, ones = (1u << width) - 1, pattern = 0xa53c & ones;
+            command(1, 3), data(pattern); // still locked
+            CHECK(r.count("not-enabled") == 1 && read(3) == ones);
+            command(0, 3u << (lines - 2)), end();
+            command(1, 3), data(pattern);
+            CHECK(ready() && read(3) == pattern && read(top) == ones);
+            command(1, top), data(1);
+            CHECK(ready() && read(top) == 1);
+            command(3, 3), end();
+            CHECK(ready() && read(3) == ones);
+            command(0, 1u << (lines - 2)), data(pattern);
+            CHECK(ready() && read(0) == pattern && read(top) == pattern);
+            command(0, 2u << (lines - 2)), end();
+            CHECK(ready() && read(0) == ones && read(top) == ones);
+            command(0, 0), end();
+            command(1, 3), data(0);
+            CHECK(r.count("not-enabled") == 1 && read(3) == ones);
+            r.quiet({"not-enabled"});
+        }
+    }
+}
+
+// ---- DAC1600
+
+void pulse_width() {
+    for (Corner c : {Corner::Min, Corner::Typ, Corner::Max}) {
+        Rig r("dac1600", {"CS", "FA1", "FA2", "FA3"}, {}, c);
+        bool level = false;
+        auto tick = [&](int n) {
+            for (int i = 0; i < 2 * n; i++)
+                r.put("CC", level = !level, 500);
+        };
+        auto load = [&](int at, unsigned v) {
+            r.bits("FA1", 3, at), r.bits("IO1", 10, v), r.put("CS", 0, 600), r.put("IS", 1, 100), r.put("IS", 0, 100);
+            r.open("IO1", 10), r.put("CS", 1, 4000);
+        };
+        auto read = [&](int at) {
+            r.bits("FA1", 3, 4 + at), r.put("CS", 0, 600);
+            const unsigned v = r.see("IO1", 10);
+            r.put("CS", 1, 4000);
+            return v;
+        };
+        // How many of 1024 clocks an output is high.
+        auto high = [&](const char *pin) {
+            int n = 0;
+            for (int i = 0; i < 1024; i++)
+                tick(1), n += r.at(pin) == '1';
+            return n;
+        };
+        load(1, 511), load(2, 63), load(3, 5);
+        CHECK(read(1) == 511 && read(2) == 63 && (read(3) & 7) == 5);
+        CHECK(high("SP") == 960); // the examples of the datasheet
+        load(2, 1016);
+        CHECK(high("SP") == 7);
+        CHECK(r.at("LD1") == '1' && r.at("LD2") == '0' && r.at("LD3") == '1');
+        r.set("SW1", 1), r.set("SW2", 0), r.set("SW3", 1), r.put("SW6", 1);
+        CHECK(read(3) == (1u << 8 | 1u << 6 | 1u << 3 | 5));
+        load(0, 1 << 1);
+        CHECK(r.at("MB1") == '0' && r.at("MB2") == '0');
+        r.put("CM1", 1, 1e5), r.put("CM1", 0);
+        CHECK(r.at("MB1") == '1' && r.at("MB2") == '1' && (read(0) & 0x1e) == 0x10);
+        r.put("CM3", 1, 1e5), r.put("CM3", 0);
+        CHECK(r.at("MB1") == '1' && r.at("MB2") == '0');
+        // By hand: 16 steps a second at first.
+        r.set("SW3", 0), r.set("MI", 1), r.put("DN1", 1);
+        CHECK(r.at("MO") == '1');
+        tick(200'000);
+        r.put("DN1", 0);
+        CHECK(read(1) == 514);
+        r.put("UP1", 1), tick(70'000), r.put("UP1", 0);
+        CHECK(read(1) == 513);
+        load(1, 3);
+        CHECK(read(1) == 513 && r.count("manual"));
+        r.quiet({"manual"});
+    }
+}
+
+} // namespace
+
+// The ACIA's DCD: a rise is noted in the status and interrupts until the status and then the data are read, even
+// when DCD has gone low again; while DCD is high the status shows no received character.
+struct AciaRig : Rig {
+    AciaRig() : Rig("68b50", {"CS0", "CS1"}) {}
+    unsigned cycle(bool rs, bool read, unsigned v = 0) {
+        put("RS", rs, 0), put("RW", read, 0);
+        if (!read)
+            bits("D0", 8, v);
+        put("E", 1, 500);
+        const unsigned got = see("D0", 8);
+        put("E", 0, 500);
+        open("D0", 8);
+        return got;
+    }
+};
+
+void acia() {
+    AciaRig r;
+    r.cycle(false, false, 0x03); // master reset
+    r.cycle(false, false, 0x95); // receive interrupt, 8 bits, 1 stop, clock / 16
+    CHECK(!(r.cycle(false, true) & 0x04) && r.at("IRQ") == 'z');
+    r.put("DCD", 1, 2000);
+    CHECK((r.cycle(false, true) & 0x84) == 0x84 && r.at("IRQ") == '0');
+    r.put("DCD", 0, 2000);
+    CHECK(r.at("IRQ") == '0');
+    CHECK((r.cycle(false, true) & 0x84) == 0x84);
+    r.cycle(true, true);
+    r.wait(2000);
+    CHECK(!(r.cycle(false, true) & 0x84) && r.at("IRQ") == 'z');
+    // A data read without the status read first leaves the note.
+    r.put("DCD", 1, 2000), r.put("DCD", 0, 2000);
+    r.cycle(true, true);
+    CHECK((r.cycle(false, true) & 0x04) && r.at("IRQ") == '0');
+}
+
+int main(int argc, char **argv) {
+    Library library;
+    library.scan(argc > 1 ? argv[1] : "modules");
+    lib = &library;
+    const std::pair<const char *, void (*)()> tests[] = {{"rams", rams},   {"flashes", flashes}, {"timer", timer},
+                                                         {"ports", ports}, {"ctc", ctc},         {"dart", dart},
+                                                         {"clocks", clocks}, {"latches", latches},
+                                                         {"drams", drams}, {"serial_memories", serial_memories},
+                                                         {"pulse_width", pulse_width}, {"acia", acia}};
+    for (const auto &[name, test] : tests) {
+        if (argc > 2 && std::string(argv[2]) != name)
+            continue;
+        std::printf("%s\n", name);
+        try {
+            test();
+        } catch (const std::exception &e) {
+            failures++;
+            std::printf("%s: %s\n", name, e.what());
+        }
+    }
+    std::printf("%s\n", failures ? "FAILED" : "chips ok");
+    return failures != 0;
+}

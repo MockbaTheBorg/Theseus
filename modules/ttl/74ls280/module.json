@@ -1,0 +1,26 @@
+{
+  "api": 1,
+  "name": "74ls280",
+  "title": "9-bit odd/even parity generator and checker",
+  "drawer": "TTL 74xx",
+  "prefix": "U",
+  "kicad": {"symbol": "74xx:74LS280", "footprint": "Package_DIP:DIP-14_W7.62mm", "names": "ours"},
+  "packages": [{"footprint": "Package_SO:SOIC-14_3.9x8.7mm_P1.27mm"}],
+  "logic": "ls",
+  "behavior": {"native": "module.so"},
+  "pins": [
+    {"name": "A", "number": 8, "type": "in"},
+    {"name": "B", "number": 9, "type": "in"},
+    {"name": "C", "number": 10, "type": "in"},
+    {"name": "D", "number": 11, "type": "in"},
+    {"name": "E", "number": 12, "type": "in"},
+    {"name": "F", "number": 13, "type": "in"},
+    {"name": "G", "number": 1, "type": "in"},
+    {"name": "H", "number": 2, "type": "in"},
+    {"name": "I", "number": 4, "type": "in"},
+    {"name": "EVEN", "number": 5, "type": "out"},
+    {"name": "ODD", "number": 6, "type": "out"},
+    {"name": "VCC", "number": 14, "type": "power", "volts": [4.75, 5.25], "amperes": 0.027},
+    {"name": "GND", "number": 7, "type": "ground"}
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "name": "MSP430F1612 analog check",
+  "components": {
+    "VCC1": { "module": "vcc", "params": { "net": "3V3", "volts": 3.3 } }, "GND1": { "module": "gnd" },
+    "U1": { "module": "msp430f1612", "params": { "image": "@MSP430_DIR@/f1612a.hex" } },
+    "R1": { "module": "resistor", "params": { "ohms": 47000 } },
+    "R2": { "module": "resistor", "params": { "ohms": 10000 } },
+    "R3": { "module": "resistor", "params": { "ohms": 10000 } },
+    "R4": { "module": "resistor", "params": { "ohms": 100000 } },
+    "R5": { "module": "resistor", "params": { "ohms": 100000 } },
+    "Y1": { "module": "crystal", "params": { "frequency": 32768 } },
+    "Y2": { "module": "crystal", "params": { "frequency": 4000000 } },
+    "TERM": { "module": "serial-terminal", "params": { "baud": 9600 } }
+  },
+  "nets": {
+    "3V3": ["VCC1.1", "U1.DVCC", "U1.AVCC", "R1.1", "R2.1"],
+    "GND": ["GND1.1", "U1.DVSS", "U1.AVSS", "TERM.CTS", "R3.2", "R4.2", "R5.2"],
+    "RST": ["R1.2", "U1.RST"],
+    "XA": ["Y1.1", "U1.XIN"],
+    "XB": ["Y1.2", "U1.XOUT"],
+    "X2A": ["Y2.1", "U1.XT2IN"],
+    "X2B": ["Y2.2", "U1.XT2OUT"],
+    "A0": ["R2.2", "R3.1", "U1.P6.0"],
+    "DAC0": ["U1.P6.6", "R4.1"],
+    "DAC1": ["U1.P6.7", "R5.1"],
+    "TX": ["U1.P3.6", "TERM.RX"]
+  }
+}

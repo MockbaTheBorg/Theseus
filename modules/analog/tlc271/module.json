@@ -1,0 +1,48 @@
+{
+  "api": 1,
+  "name": "tlc271",
+  "title": "CMOS operational amplifier whose bias pin chooses between speed and power",
+  "drawer": "Amplifiers",
+  "prefix": "U",
+  "kicad": {"symbol": "Amplifier_Operational:LM741", "footprint": "Package_DIP:DIP-8_W7.62mm", "names": "ours"},
+  "packages": [{"footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"}],
+  "behavior": {
+    // TI TLC271. BIAS at VDD gives the low bias (10 µA, 90 kHz), at GND the high bias (680 µA, 1.7 MHz),
+    // between 1 V and VDD - 1 V the medium one (100 µA, 500 kHz). One amplifier of each kind follows the
+    // inputs, and the bias connects one of them to OUT and to its supply current.
+    "native": "module.so",
+    "internal": ["ABOVE", "BELOW", "HIGH", "MEDIUM", "LOW"],
+    "models": {
+      "high": {"gain": 23000.0, "bandwidth": 1700000.0, "slew": 3600000.0, "low_swing": 0.002, "high_swing": 1.1, "ohms": 150, "max_amperes": 0.02, "offset": 0.0011, "bias": 6e-13, "input_ohms": 1000000000000.0, "supply": 0, "low_input": -0.2, "high_input": 0.8},
+      "medium": {"gain": 170000.0, "bandwidth": 500000.0, "slew": 400000.0, "low_swing": 0.002, "high_swing": 1.1, "ohms": 300, "max_amperes": 0.02, "offset": 0.0011, "bias": 6e-13, "input_ohms": 1000000000000.0, "supply": 0, "low_input": -0.2, "high_input": 0.8},
+      "low": {"gain": 480000.0, "bandwidth": 90000.0, "slew": 30000.0, "low_swing": 0.002, "high_swing": 1.1, "ohms": 1000, "max_amperes": 0.02, "offset": 0.0011, "bias": 6e-13, "input_ohms": 1000000000000.0, "supply": 0, "low_input": -0.2, "high_input": 0.8}
+    },
+    "analog": [
+      {"type": "opamp", "pins": ["+", "-", "oh", "V+", "V-"], "model": "high"},
+      {"type": "opamp", "pins": ["+", "-", "om", "V+", "V-"], "model": "medium"},
+      {"type": "opamp", "pins": ["+", "-", "ol", "V+", "V-"], "model": "low"},
+      {"type": "switch", "pins": ["oh", "OUT"], "ohms": 1, "off_ohms": 100000000000.0, "control": "HIGH"},
+      {"type": "switch", "pins": ["om", "OUT"], "ohms": 1, "off_ohms": 100000000000.0, "control": "MEDIUM"},
+      {"type": "switch", "pins": ["ol", "OUT"], "ohms": 1, "off_ohms": 100000000000.0, "control": "LOW"},
+      {"type": "current", "pins": ["V+", "ih"], "amperes": 0.00068, "needs": 1},
+      {"type": "switch", "pins": ["ih", "V-"], "ohms": 1, "off_ohms": 100000000000.0, "control": "HIGH"},
+      {"type": "current", "pins": ["V+", "im"], "amperes": 0.0001, "needs": 1},
+      {"type": "switch", "pins": ["im", "V-"], "ohms": 1, "off_ohms": 100000000000.0, "control": "MEDIUM"},
+      {"type": "current", "pins": ["V+", "il"], "amperes": 1e-05, "needs": 1},
+      {"type": "switch", "pins": ["il", "V-"], "ohms": 1, "off_ohms": 100000000000.0, "control": "LOW"},
+      {"type": "resistor", "pins": ["BIAS", "V-"], "ohms": 10000000000.0},
+      {"type": "compare", "pins": ["BIAS", "V-"], "out": "ABOVE", "volts": 0.5, "hysteresis": 0.05},
+      {"type": "compare", "pins": ["V+", "BIAS"], "out": "BELOW", "volts": 0.5, "hysteresis": 0.05}
+    ]
+  },
+  "pins": [
+    {"name": "+", "number": 3, "type": "passive"},
+    {"name": "-", "number": 2, "type": "passive"},
+    {"name": "OUT", "number": 6, "type": "passive"},
+    {"name": "BIAS", "number": 8, "type": "passive"},
+    {"name": "N1", "number": 1, "type": "nc"},
+    {"name": "N2", "number": 5, "type": "nc"},
+    {"name": "V+", "number": 7, "type": "power", "volts": [3, 16]},
+    {"name": "V-", "number": 4, "type": "ground"}
+  ]
+}

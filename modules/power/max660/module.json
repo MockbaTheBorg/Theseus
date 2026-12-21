@@ -1,0 +1,53 @@
+{
+  "api": 1,
+  "name": "max660",
+  "title": "Charge pump that inverts or doubles up to 5.5 V, 100 mA",
+  "drawer": "Regulators",
+  "prefix": "U",
+  "symbol": "max660",
+  "kicad": {"footprint": "Package_DIP:DIP-8_W7.62mm"},
+  "packages": [{"footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"}],
+  "behavior": {
+    "native": "module.so",
+    "internal": ["RUN", "HIGH", "LOW", "FAST", "UP", "DOWN", "FILL", "EMPTY"],
+    "analog": [
+      {"type": "switch", "pins": ["V+", "CAP+"], "ohms": 0.55, "off_ohms": 100000000.0, "control": "FILL"},
+      {"type": "switch", "pins": ["CAP-", "GND"], "ohms": 0.55, "off_ohms": 100000000.0, "control": "FILL"},
+      {"type": "switch", "pins": ["CAP+", "GND"], "ohms": 0.55, "off_ohms": 100000000.0, "control": "EMPTY"},
+      {"type": "switch", "pins": ["CAP-", "OUT"], "ohms": 0.55, "off_ohms": 100000000.0, "control": "EMPTY"},
+      {"type": "diode", "pins": ["CAP+", "V+"], "volts": 0.8, "amperes": 0.1, "rs": 0.5, "max_amperes": 0.3},
+      {"type": "diode", "pins": ["GND", "CAP+"], "volts": 0.8, "amperes": 0.1, "rs": 0.5, "max_amperes": 0.3},
+      {"type": "diode", "pins": ["OUT", "CAP-"], "volts": 0.8, "amperes": 0.1, "rs": 0.5, "max_amperes": 0.3},
+      {"type": "diode", "pins": ["CAP-", "GND"], "volts": 0.8, "amperes": 0.1, "rs": 0.5, "max_amperes": 0.3},
+      {"type": "resistor", "pins": ["V+", "h"], "ohms": 200000.0},
+      {"type": "resistor", "pins": ["h", "l"], "ohms": 400000.0},
+      {"type": "resistor", "pins": ["l", "OUT"], "ohms": 200000.0},
+      {"type": "resistor", "pins": ["V+", "GND"], "ohms": 60000.0},
+      {"type": "resistor", "pins": ["FC", "OUT"], "ohms": 5000000.0},
+      {"type": "resistor", "pins": ["LV", "OUT"], "ohms": 1000000.0},
+      {"type": "current", "pins": ["V+", "u"], "amperes": 1e-06, "needs": 0.3},
+      {"type": "current", "pins": ["V+", "uf"], "amperes": 7e-06, "needs": 0.3},
+      {"type": "switch", "pins": ["uf", "u"], "ohms": 1, "off_ohms": 10000000000.0, "control": "FAST"},
+      {"type": "switch", "pins": ["u", "OSC"], "ohms": 1, "off_ohms": 10000000000.0, "control": "UP"},
+      {"type": "current", "pins": ["d", "OUT"], "amperes": 1e-06, "needs": 0.3},
+      {"type": "current", "pins": ["df", "OUT"], "amperes": 7e-06, "needs": 0.3},
+      {"type": "switch", "pins": ["df", "d"], "ohms": 1, "off_ohms": 10000000000.0, "control": "FAST"},
+      {"type": "switch", "pins": ["OSC", "d"], "ohms": 1, "off_ohms": 10000000000.0, "control": "DOWN"},
+      {"type": "capacitor", "pins": ["OSC", "OUT"], "farads": 1e-11},
+      {"type": "compare", "pins": ["V+", "OUT"], "out": "RUN", "volts": 1.2, "hysteresis": 0.05},
+      {"type": "compare", "pins": ["OSC", "h"], "out": "HIGH", "volts": 0, "hysteresis": 0.001},
+      {"type": "compare", "pins": ["l", "OSC"], "out": "LOW", "volts": 0, "hysteresis": 0.001},
+      {"type": "compare", "pins": ["FC", "h"], "out": "FAST", "volts": 0, "hysteresis": 0.001}
+    ]
+  },
+  "pins": [
+    {"name": "FC", "number": 1, "type": "passive"},
+    {"name": "CAP+", "number": 2, "type": "passive"},
+    {"name": "GND", "number": 3, "type": "passive"},
+    {"name": "CAP-", "number": 4, "type": "passive"},
+    {"name": "OUT", "number": 5, "type": "passive"},
+    {"name": "LV", "number": 6, "type": "passive"},
+    {"name": "OSC", "number": 7, "type": "passive"},
+    {"name": "V+", "number": 8, "type": "passive"}
+  ]
+}

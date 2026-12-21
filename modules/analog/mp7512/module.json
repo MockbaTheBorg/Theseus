@@ -1,0 +1,38 @@
+{
+  "api": 1,
+  "name": "mp7512",
+  "title": "Two analog changeover switches",
+  "drawer": "Analog switches",
+  "prefix": "U",
+  "kicad": {"footprint": "Package_DIP:DIP-14_W7.62mm"},
+  "logic": "cmos",
+  "behavior": {
+    "native": "module.so",
+    "internal": ["ON1", "ON2", "ON3", "ON4"],
+    "analog": [
+      {"type": "switch", "pins": ["S1", "OUT1"], "ohms": "$ohms", "off_ohms": 100000000000.0, "control": "ON1", "max_amperes": 0.05},
+      {"type": "switch", "pins": ["S2", "OUT1"], "ohms": "$ohms", "off_ohms": 100000000000.0, "control": "ON2", "max_amperes": 0.05},
+      {"type": "switch", "pins": ["S3", "OUT2"], "ohms": "$ohms", "off_ohms": 100000000000.0, "control": "ON3", "max_amperes": 0.05},
+      {"type": "switch", "pins": ["S4", "OUT2"], "ohms": "$ohms", "off_ohms": 100000000000.0, "control": "ON4", "max_amperes": 0.05}
+    ]
+  },
+  "params": {
+    "ohms": {"default": 75, "min": "1", "max": "10k", "unit": "Ω", "help": "Resistance of a closed switch, with +15 V and -15 V"}
+  },
+  "pins": [
+    {"name": "A1", "number": 3, "type": "in"},
+    {"name": "A2", "number": 4, "type": "in"},
+    {"name": "S1", "number": 14, "type": "passive"},
+    {"name": "OUT1", "number": 13, "type": "passive"},
+    {"name": "S2", "number": 12, "type": "passive"},
+    {"name": "S3", "number": 9, "type": "passive"},
+    {"name": "OUT2", "number": 10, "type": "passive"},
+    {"name": "S4", "number": 11, "type": "passive"},
+    {"name": "VDD", "number": 7, "type": "power", "volts": [5, 17], "amperes": 0.0005},
+    {"name": "GND", "number": 2, "type": "ground"},
+    {"name": "VSS", "number": 1, "type": "passive"},
+    {"name": "NC5", "number": 5, "type": "nc"},
+    {"name": "NC6", "number": 6, "type": "nc"},
+    {"name": "NC8", "number": 8, "type": "nc"}
+  ]
+}

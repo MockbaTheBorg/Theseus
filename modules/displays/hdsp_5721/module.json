@@ -1,0 +1,52 @@
+{
+  "api": 1,
+  "name": "hdsp-5721",
+  "title": "Two digits of 14 mm (0.56 inch), each with its own segment pins and common anode, yellow: HP HDSP-5721",
+  "drawer": "Displays",
+  "prefix": "DS",
+  "kicad": {"footprint": "Package_DIP:DIP-18_W15.24mm"},
+  "behavior": {
+    "display": {"type": "segments", "digits": 2, "area": [-1100, -1000, 1000, 1000]},
+    "analog": [
+      {"type": "diode", "pins": ["CA1", "a1"], "light": true, "n": 2, "rs": 4, "cj": 3e-11, "max_amperes": 0.03, "amperes": 0.01, "volts": {"by": "colour", "red": 1.85, "green": 2.1, "yellow": 2.0, "blue": 3.0, "white": 3.1}},
+      {"type": "diode", "pins": ["CA1", "b1"], "light": true, "n": 2, "rs": 4, "cj": 3e-11, "max_amperes": 0.03, "amperes": 0.01, "volts": {"by": "colour", "red": 1.85, "green": 2.1, "yellow": 2.0, "blue": 3.0, "white": 3.1}},
+      {"type": "diode", "pins": ["CA1", "c1"], "light": true, "n": 2, "rs": 4, "cj": 3e-11, "max_amperes": 0.03, "amperes": 0.01, "volts": {"by": "colour", "red": 1.85, "green": 2.1, "yellow": 2.0, "blue": 3.0, "white": 3.1}},
+      {"type": "diode", "pins": ["CA1", "d1"], "light": true, "n": 2, "rs": 4, "cj": 3e-11, "max_amperes": 0.03, "amperes": 0.01, "volts": {"by": "colour", "red": 1.85, "green": 2.1, "yellow": 2.0, "blue": 3.0, "white": 3.1}},
+      {"type": "diode", "pins": ["CA1", "e1"], "light": true, "n": 2, "rs": 4, "cj": 3e-11, "max_amperes": 0.03, "amperes": 0.01, "volts": {"by": "colour", "red": 1.85, "green": 2.1, "yellow": 2.0, "blue": 3.0, "white": 3.1}},
+      {"type": "diode", "pins": ["CA1", "f1"], "light": true, "n": 2, "rs": 4, "cj": 3e-11, "max_amperes": 0.03, "amperes": 0.01, "volts": {"by": "colour", "red": 1.85, "green": 2.1, "yellow": 2.0, "blue": 3.0, "white": 3.1}},
+      {"type": "diode", "pins": ["CA1", "g1"], "light": true, "n": 2, "rs": 4, "cj": 3e-11, "max_amperes": 0.03, "amperes": 0.01, "volts": {"by": "colour", "red": 1.85, "green": 2.1, "yellow": 2.0, "blue": 3.0, "white": 3.1}},
+      {"type": "diode", "pins": ["CA1", "DP1"], "light": true, "n": 2, "rs": 4, "cj": 3e-11, "max_amperes": 0.03, "amperes": 0.01, "volts": {"by": "colour", "red": 1.85, "green": 2.1, "yellow": 2.0, "blue": 3.0, "white": 3.1}},
+      {"type": "diode", "pins": ["CA2", "a2"], "light": true, "n": 2, "rs": 4, "cj": 3e-11, "max_amperes": 0.03, "amperes": 0.01, "volts": {"by": "colour", "red": 1.85, "green": 2.1, "yellow": 2.0, "blue": 3.0, "white": 3.1}},
+      {"type": "diode", "pins": ["CA2", "b2"], "light": true, "n": 2, "rs": 4, "cj": 3e-11, "max_amperes": 0.03, "amperes": 0.01, "volts": {"by": "colour", "red": 1.85, "green": 2.1, "yellow": 2.0, "blue": 3.0, "white": 3.1}},
+      {"type": "diode", "pins": ["CA2", "c2"], "light": true, "n": 2, "rs": 4, "cj": 3e-11, "max_amperes": 0.03, "amperes": 0.01, "volts": {"by": "colour", "red": 1.85, "green": 2.1, "yellow": 2.0, "blue": 3.0, "white": 3.1}},
+      {"type": "diode", "pins": ["CA2", "d2"], "light": true, "n": 2, "rs": 4, "cj": 3e-11, "max_amperes": 0.03, "amperes": 0.01, "volts": {"by": "colour", "red": 1.85, "green": 2.1, "yellow": 2.0, "blue": 3.0, "white": 3.1}},
+      {"type": "diode", "pins": ["CA2", "e2"], "light": true, "n": 2, "rs": 4, "cj": 3e-11, "max_amperes": 0.03, "amperes": 0.01, "volts": {"by": "colour", "red": 1.85, "green": 2.1, "yellow": 2.0, "blue": 3.0, "white": 3.1}},
+      {"type": "diode", "pins": ["CA2", "f2"], "light": true, "n": 2, "rs": 4, "cj": 3e-11, "max_amperes": 0.03, "amperes": 0.01, "volts": {"by": "colour", "red": 1.85, "green": 2.1, "yellow": 2.0, "blue": 3.0, "white": 3.1}},
+      {"type": "diode", "pins": ["CA2", "g2"], "light": true, "n": 2, "rs": 4, "cj": 3e-11, "max_amperes": 0.03, "amperes": 0.01, "volts": {"by": "colour", "red": 1.85, "green": 2.1, "yellow": 2.0, "blue": 3.0, "white": 3.1}},
+      {"type": "diode", "pins": ["CA2", "DP2"], "light": true, "n": 2, "rs": 4, "cj": 3e-11, "max_amperes": 0.03, "amperes": 0.01, "volts": {"by": "colour", "red": 1.85, "green": 2.1, "yellow": 2.0, "blue": 3.0, "white": 3.1}}
+    ]
+  },
+  "params": {
+    "colour": {"default": "yellow", "values": ["red", "green", "yellow", "blue", "white"]}
+  },
+  "pins": [
+    {"name": "CA1", "number": 14, "type": "passive"},
+    {"name": "CA2", "number": 13, "type": "passive"},
+    {"name": "DP1", "number": 4, "type": "passive"},
+    {"name": "DP2", "number": 9, "type": "passive"},
+    {"name": "a1", "number": 16, "type": "passive"},
+    {"name": "a2", "number": 11, "type": "passive"},
+    {"name": "b1", "number": 15, "type": "passive"},
+    {"name": "b2", "number": 10, "type": "passive"},
+    {"name": "c1", "number": 3, "type": "passive"},
+    {"name": "c2", "number": 8, "type": "passive"},
+    {"name": "d1", "number": 2, "type": "passive"},
+    {"name": "d2", "number": 6, "type": "passive"},
+    {"name": "e1", "number": 1, "type": "passive"},
+    {"name": "e2", "number": 5, "type": "passive"},
+    {"name": "f1", "number": 18, "type": "passive"},
+    {"name": "f2", "number": 12, "type": "passive"},
+    {"name": "g1", "number": 17, "type": "passive"},
+    {"name": "g2", "number": 7, "type": "passive"}
+  ]
+}

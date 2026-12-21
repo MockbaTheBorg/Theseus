@@ -1,0 +1,38 @@
+{
+  "api": 1,
+  "name": "z80-ctc",
+  "title": "Z80 CTC, four counters and timers",
+  "drawer": "Interface",
+  "prefix": "U",
+  "behavior": {"native": "module.so"},
+  "logic": {"by": "variant", "cmos": {"family": "cmos", "low_ohms": 60, "high_ohms": 800, "max_low": 0.002, "max_high": 0.0016}, "nmos": {"family": "nmos"}},
+  "params": {
+    "variant": {"default": "cmos", "values": ["cmos", "nmos"], "help": "Z84C30 or Z8430"},
+    "grade": {"default": "8", "values": ["4", "6", "8", "10"], "help": "Speed grade in MHz; the NMOS chip ends at 6"}
+  },
+  "kicad": {"footprint": "Package_DIP:DIP-28_W15.24mm"},
+  "packages": [{"footprint": "Package_LCC:PLCC-44_16.6x16.6mm_P1.27mm", "numbers": {"D0": 41, "D1": 42, "D2": 43, "D3": 44, "D4": 1, "D5": 2, "D6": 4, "D7": 5, "GND": 7, "RD": 9, "ZC/TO0": 10, "ZC/TO1": 12, "ZC/TO2": 13, "IORQ": 14, "IEO": 16, "INT": 19, "IEI": 21, "M1": 22, "CLK": 24, "CE": 25, "RESET": 26, "CS0": 27, "CS1": 29, "CLK/TRG3": 31, "CLK/TRG2": 32, "CLK/TRG1": 33, "CLK/TRG0": 35, "VCC": 37}}],
+  "pins": [
+    {"name": "D[0..7]", "number": [25, 26, 27, 28, 1, 2, 3, 4], "type": "bidir"},
+    {"name": "CS0", "number": 18, "type": "in"},
+    {"name": "CS1", "number": 19, "type": "in"},
+    {"name": "CE", "number": 16, "type": "in"},
+    {"name": "M1", "number": 14, "type": "in"},
+    {"name": "IORQ", "number": 10, "type": "in"},
+    {"name": "RD", "number": 6, "type": "in"},
+    {"name": "RESET", "number": 17, "type": "in"},
+    {"name": "CLK", "number": 15, "type": "in"},
+    {"name": "INT", "number": 12, "type": "open_collector"},
+    {"name": "IEI", "number": 13, "type": "in"},
+    {"name": "IEO", "number": 11, "type": "out"},
+    {"name": "CLK/TRG0", "number": 23, "type": "in"},
+    {"name": "CLK/TRG1", "number": 22, "type": "in"},
+    {"name": "CLK/TRG2", "number": 21, "type": "in"},
+    {"name": "CLK/TRG3", "number": 20, "type": "in"},
+    {"name": "ZC/TO0", "number": 7, "type": "out"},
+    {"name": "ZC/TO1", "number": 8, "type": "out"},
+    {"name": "ZC/TO2", "number": 9, "type": "out"},
+    {"name": "VCC", "number": 24, "type": "power"},
+    {"name": "GND", "number": 5, "type": "ground"}
+  ]
+}

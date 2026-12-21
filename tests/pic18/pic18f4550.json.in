@@ -1,0 +1,21 @@
+{
+  "name": "PIC18 check",
+  "components": {
+    "VCC1": { "module": "vcc" }, "GND1": { "module": "gnd" },
+    "U1": { "module": "pic18f4550", "params": { "image": "@PIC18_DIR@/pic18.hex" } },
+    "R1": { "module": "resistor", "params": { "ohms": 10000 } },
+    "Y1": { "module": "crystal", "params": { "frequency": 20000000 } },
+    "C1": { "module": "capacitor", "params": { "farads": 22e-12 } },
+    "C2": { "module": "capacitor", "params": { "farads": 22e-12 } },
+    "TERM": { "module": "serial-terminal", "params": { "baud": 115200 } }
+  },
+  "nets": {
+    "VCC": ["VCC1.1", "U1.VDD", "U1.VDD2", "R1.1"],
+    "GND": ["GND1.1", "U1.VSS", "U1.VSS2", "TERM.CTS", "C1.2", "C2.2"],
+    "RST": ["R1.2", "U1.MCLR"],
+    "XA": ["Y1.1", "U1.OSC1", "C1.1"],
+    "XB": ["Y1.2", "U1.OSC2", "C2.1"],
+    "TX": ["U1.RC6", "TERM.RX"],
+    "PWM": ["U1.RC2"]
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "api": 1,
+  "name": "lm358",
+  "title": "Two operational amplifiers for a single supply",
+  "drawer": "Amplifiers",
+  "prefix": "U",
+  "symbol": {"use": "opamp", "power_use": "opamp-power", "units": [["3", "2", "1"], ["5", "6", "7"]], "power": ["8", "4"]},
+  "kicad": {"symbol": "Amplifier_Operational:LM358", "footprint": "Package_DIP:DIP-8_W7.62mm"},
+  "packages": [{"footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"}],
+  "behavior": {
+    "models": {"amplifier": {"gain": 100000.0, "bandwidth": 700000.0, "slew": 300000.0, "low_swing": 0.005, "high_swing": 1.4, "ohms": 100, "max_amperes": 0.03, "offset": 0.002, "bias": -4.5e-08, "input_ohms": 10000000.0, "supply": 0.00035, "low_input": 0, "high_input": 1.5}},
+    "analog": [
+      {"type": "opamp", "pins": ["1+", "1-", "1OUT", "V+", "V-"], "model": "amplifier"},
+      {"type": "opamp", "pins": ["2+", "2-", "2OUT", "V+", "V-"], "model": "amplifier"}
+    ]
+  },
+  "pins": [
+    {"name": "1+", "number": 3, "type": "passive"},
+    {"name": "1-", "number": 2, "type": "passive"},
+    {"name": "1OUT", "number": 1, "type": "passive"},
+    {"name": "2+", "number": 5, "type": "passive"},
+    {"name": "2-", "number": 6, "type": "passive"},
+    {"name": "2OUT", "number": 7, "type": "passive"},
+    {"name": "V+", "number": 8, "type": "power", "volts": [3, 32]},
+    {"name": "V-", "number": 4, "type": "ground"}
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "name": "MSP430G2231 check",
+  "components": {
+    "VCC1": { "module": "vcc", "params": { "net": "3V3", "volts": 3.3 } }, "GND1": { "module": "gnd" },
+    "U1": { "module": "msp430g2231", "params": { "image": "@MSP430_DIR@/g2231.hex" } },
+    "U2": { "module": "24c04" },
+    "R1": { "module": "resistor", "params": { "ohms": 47000 } },
+    "R2": { "module": "resistor", "params": { "ohms": 4700 } },
+    "R3": { "module": "resistor", "params": { "ohms": 4700 } },
+    "R4": { "module": "resistor", "params": { "ohms": 10000 } },
+    "R5": { "module": "resistor", "params": { "ohms": 30000 } },
+    "TERM": { "module": "serial-terminal", "params": { "baud": 9600 } }
+  },
+  "nets": {
+    "3V3": ["VCC1.1", "U1.DVCC", "U2.VCC", "R1.1", "R2.1", "R3.1", "R4.1"],
+    "GND": ["GND1.1", "U1.DVSS", "U1.TEST", "U2.GND", "U2.A0", "U2.A1", "U2.A2", "U2.WP", "TERM.CTS", "R5.2"],
+    "RST": ["R1.2", "U1.RST"],
+    "SCL": ["R2.2", "U1.P1.6", "U2.SCL"],
+    "SDA": ["R3.2", "U1.P1.7", "U2.SDA"],
+    "A4": ["R4.2", "R5.1", "U1.P1.4"],
+    "TX": ["U1.P1.1", "TERM.RX"]
+  }
+}

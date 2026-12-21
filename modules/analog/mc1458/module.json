@@ -1,0 +1,27 @@
+{
+  "api": 1,
+  "name": "mc1458",
+  "title": "Two operational amplifiers, the same as two 741s",
+  "drawer": "Amplifiers",
+  "prefix": "U",
+  "symbol": {"use": "opamp", "power_use": "opamp-power", "units": [["3", "2", "1"], ["5", "6", "7"]], "power": ["8", "4"]},
+  "kicad": {"symbol": "Amplifier_Operational:LM2904", "footprint": "Package_DIP:DIP-8_W7.62mm"},
+  "packages": [{"footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"}],
+  "behavior": {
+    "models": {"amplifier": {"gain": 200000.0, "bandwidth": 1000000.0, "slew": 500000.0, "low_swing": 1.8, "high_swing": 1.2, "ohms": 75, "max_amperes": 0.025, "offset": 0.001, "bias": 8e-08, "input_ohms": 2000000.0, "supply": 0.0012, "low_input": 2, "high_input": 2}},
+    "analog": [
+      {"type": "opamp", "pins": ["1+", "1-", "1OUT", "V+", "V-"], "model": "amplifier"},
+      {"type": "opamp", "pins": ["2+", "2-", "2OUT", "V+", "V-"], "model": "amplifier"}
+    ]
+  },
+  "pins": [
+    {"name": "1+", "number": 3, "type": "passive"},
+    {"name": "1-", "number": 2, "type": "passive"},
+    {"name": "1OUT", "number": 1, "type": "passive"},
+    {"name": "2+", "number": 5, "type": "passive"},
+    {"name": "2-", "number": 6, "type": "passive"},
+    {"name": "2OUT", "number": 7, "type": "passive"},
+    {"name": "V+", "number": 8, "type": "power", "volts": [10, 36]},
+    {"name": "V-", "number": 4, "type": "ground"}
+  ]
+}

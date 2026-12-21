@@ -1,0 +1,38 @@
+{
+  "api": 1,
+  "name": "dm2504",
+  "title": "Register for a 12-bit converter by successive approximation",
+  "drawer": "TTL 74xx",
+  "prefix": "U",
+  "kicad": {"footprint": "Package_DIP:DIP-24_W15.24mm"},
+  "logic": {"family": "ttl", "max_low": 0.0096, "max_high": 0.00048},
+  "behavior": {
+    "native": "module.so"
+  },
+  "pins": [
+    {"name": "CP", "number": 13, "type": "in"},
+    {"name": "D", "number": 11, "type": "in"},
+    {"name": "S", "number": 14, "type": "in"},
+    {"name": "E", "number": 1, "type": "in"},
+    {"name": "Q0", "number": 4, "type": "out"},
+    {"name": "Q1", "number": 5, "type": "out"},
+    {"name": "Q2", "number": 6, "type": "out"},
+    {"name": "Q3", "number": 7, "type": "out"},
+    {"name": "Q4", "number": 8, "type": "out"},
+    {"name": "Q5", "number": 9, "type": "out"},
+    {"name": "Q6", "number": 16, "type": "out"},
+    {"name": "Q7", "number": 17, "type": "out"},
+    {"name": "Q8", "number": 18, "type": "out"},
+    {"name": "Q9", "number": 19, "type": "out"},
+    {"name": "Q10", "number": 20, "type": "out"},
+    {"name": "Q11", "number": 21, "type": "out"},
+    {"name": "Q11_N", "number": 23, "type": "out"},
+    {"name": "DO", "number": 2, "type": "out"},
+    {"name": "CC", "number": 3, "type": "out"},
+    {"name": "NC10", "number": 10, "type": "nc"},
+    {"name": "NC15", "number": 15, "type": "nc"},
+    {"name": "NC22", "number": 22, "type": "nc"},
+    {"name": "VCC", "number": 24, "type": "power", "volts": [4.75, 5.25], "amperes": 0.09},
+    {"name": "GND", "number": 12, "type": "ground"}
+  ]
+}

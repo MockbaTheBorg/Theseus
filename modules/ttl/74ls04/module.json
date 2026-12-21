@@ -1,0 +1,40 @@
+{
+  "api": 1,
+  "name": "74ls04",
+  "title": "Hex inverter",
+  "drawer": "TTL 74xx",
+  "prefix": "U",
+  "symbol": {"use": "not"},
+  "kicad": {"symbol": "74xx:74LS04", "footprint": "Package_DIP:DIP-14_W7.62mm"},
+  "packages": [{"footprint": "Package_SO:SOIC-14_3.9x8.7mm_P1.27mm"}],
+  "logic": "ls",
+  "behavior": {
+    "tplh": [3, 8, 15],
+    "tphl": [3, 8, 15],
+    "floating": "high",
+    "gates": [
+      {"op": "not", "in": ["1A"], "out": "1Y"},
+      {"op": "not", "in": ["2A"], "out": "2Y"},
+      {"op": "not", "in": ["3A"], "out": "3Y"},
+      {"op": "not", "in": ["4A"], "out": "4Y"},
+      {"op": "not", "in": ["5A"], "out": "5Y"},
+      {"op": "not", "in": ["6A"], "out": "6Y"}
+    ]
+  },
+  "pins": [
+    {"name": "1A", "number": 1, "type": "in"},
+    {"name": "1Y", "number": 2, "type": "out"},
+    {"name": "2A", "number": 3, "type": "in"},
+    {"name": "2Y", "number": 4, "type": "out"},
+    {"name": "3A", "number": 5, "type": "in"},
+    {"name": "3Y", "number": 6, "type": "out"},
+    {"name": "4A", "number": 9, "type": "in"},
+    {"name": "4Y", "number": 8, "type": "out"},
+    {"name": "5A", "number": 11, "type": "in"},
+    {"name": "5Y", "number": 10, "type": "out"},
+    {"name": "6A", "number": 13, "type": "in"},
+    {"name": "6Y", "number": 12, "type": "out"},
+    {"name": "VCC", "number": 14, "type": "power", "volts": [4.75, 5.25]},
+    {"name": "GND", "number": 7, "type": "ground"}
+  ]
+}

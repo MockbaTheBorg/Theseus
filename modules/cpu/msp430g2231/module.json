@@ -1,0 +1,120 @@
+{
+  "api": 1,
+  "name": "msp430g2231",
+  "title": "16-bit MSP430 microcontroller with 2K of flash, 128 bytes of RAM, a timer, USI and a 10-bit ADC, in 14 pins",
+  "drawer": "CPUs",
+  "prefix": "U",
+  "kicad": {
+    "symbol": "MCU_Texas_MSP430:MSP430G2231IN14",
+    "names": "ours",
+    "footprint": "Package_DIP:DIP-14_W7.62mm"
+  },
+  "logic": {
+    "family": "cmos",
+    "threshold": 0,
+    "threshold_of_supply": 0.5,
+    "low_max": 0,
+    "low_max_of_supply": 0.25,
+    "high_min": 0,
+    "high_min_of_supply": 0.75,
+    "hysteresis_of_supply": 0.1,
+    "low_ohms": 40,
+    "high_ohms": 50,
+    "max_low": 0.048,
+    "max_high": 0.048
+  },
+  "behavior": {
+    "native": "module.so",
+    "oscillators": [
+      {
+        "in": "P2.6",
+        "out": "P2.7",
+        "biased": true
+      }
+    ]
+  },
+  "params": {
+    "image": {
+      "default": "",
+      "file": true,
+      "help": "Intel HEX from msp430-elf-objcopy: flash and information memory, with the vectors at FFE0h"
+    }
+  },
+  "pins": [
+    {
+      "name": "P1.0",
+      "number": 2,
+      "type": "bidir"
+    },
+    {
+      "name": "P1.1",
+      "number": 3,
+      "type": "bidir"
+    },
+    {
+      "name": "P1.2",
+      "number": 4,
+      "type": "bidir"
+    },
+    {
+      "name": "P1.3",
+      "number": 5,
+      "type": "bidir"
+    },
+    {
+      "name": "P1.4",
+      "number": 6,
+      "type": "bidir"
+    },
+    {
+      "name": "P1.5",
+      "number": 7,
+      "type": "bidir"
+    },
+    {
+      "name": "P1.6",
+      "number": 8,
+      "type": "bidir"
+    },
+    {
+      "name": "P1.7",
+      "number": 9,
+      "type": "bidir"
+    },
+    {
+      "name": "P2.6",
+      "number": 13,
+      "type": "bidir"
+    },
+    {
+      "name": "P2.7",
+      "number": 12,
+      "type": "bidir"
+    },
+    {
+      "name": "RST",
+      "number": 10,
+      "type": "in"
+    },
+    {
+      "name": "TEST",
+      "number": 11,
+      "type": "in"
+    },
+    {
+      "name": "DVCC",
+      "number": 1,
+      "type": "power",
+      "volts": [
+        1.8,
+        3.6
+      ],
+      "amperes": 0.005
+    },
+    {
+      "name": "DVSS",
+      "number": 14,
+      "type": "ground"
+    }
+  ]
+}

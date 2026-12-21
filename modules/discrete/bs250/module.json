@@ -1,0 +1,18 @@
+{
+  "api": 1,
+  "name": "bs250",
+  "title": "P-channel MOSFET, 45 V, 230 mA",
+  "drawer": "Transistors",
+  "prefix": "Q",
+  "kicad": {"symbol": "Transistor_FET:BS250", "footprint": "Package_TO_SOT_THT:TO-92_Inline"},
+  "behavior": {
+    "analog": [
+      {"type": "pmos", "pins": ["D", "G", "S"], "vto": 2.4, "kp": 0.09, "cgs": 4e-11, "cgd": 1e-11, "max_amperes": 0.23, "watts": 0.83, "max_gate": 20}
+    ]
+  },
+  "pins": [
+    {"name": "G", "number": 2, "type": "passive"},
+    {"name": "D", "number": 1, "type": "passive"},
+    {"name": "S", "number": 3, "type": "passive"}
+  ]
+}

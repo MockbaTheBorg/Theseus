@@ -1,0 +1,31 @@
+{
+  "api": 1,
+  "name": "68b50",
+  "title": "Asynchronous serial interface (ACIA)",
+  "drawer": "Interface",
+  "prefix": "U",
+  "behavior": {"native": "module.so"},
+  "kicad": {"symbol": "Interface_UART:MC6850", "footprint": "Package_DIP:DIP-24_W15.24mm"},
+  "params": {
+    "grade": {"default": "b", "values": ["1", "a", "b"], "help": "1, 1.5 or 2 MHz bus"}
+  },
+  "pins": [
+    {"name": "D[0..7]", "number": [22, 21, 20, 19, 18, 17, 16, 15], "type": "bidir"},
+    {"name": "RXDATA", "number": 2, "type": "in"},
+    {"name": "RXCLK", "number": 3, "type": "in"},
+    {"name": "TXCLK", "number": 4, "type": "in"},
+    {"name": "RTS", "number": 5, "type": "out"},
+    {"name": "TXDATA", "number": 6, "type": "out"},
+    {"name": "IRQ", "number": 7, "type": "open_collector"},
+    {"name": "CS0", "number": 8, "type": "in"},
+    {"name": "CS2", "number": 9, "type": "in"},
+    {"name": "CS1", "number": 10, "type": "in"},
+    {"name": "RS", "number": 11, "type": "in"},
+    {"name": "RW", "number": 13, "type": "in"},
+    {"name": "E", "number": 14, "type": "in"},
+    {"name": "DCD", "number": 23, "type": "in"},
+    {"name": "CTS", "number": 24, "type": "in"},
+    {"name": "VCC", "number": 12, "type": "power"},
+    {"name": "GND", "number": 1, "type": "ground"}
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "api": 1,
+  "name": "cd4051",
+  "title": "Analog multiplexer, one of eight. Delays are those at 5 V",
+  "drawer": "CMOS 4000",
+  "prefix": "U",
+  "kicad": {"symbol": "4xxx:4051", "footprint": "Package_DIP:DIP-16_W7.62mm", "names": "ours"},
+  "packages": [{"footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"}],
+  "logic": "cd4000",
+  "behavior": {
+    "native": "module.so",
+    "internal": ["W0", "W1", "W2", "W3", "W4", "W5", "W6", "W7"],
+    "analog": [
+      {"type": "switch", "pins": ["COM", "Y0"], "ohms": "$ohms", "off_ohms": 100000000000.0, "control": "W0"},
+      {"type": "switch", "pins": ["COM", "Y1"], "ohms": "$ohms", "off_ohms": 100000000000.0, "control": "W1"},
+      {"type": "switch", "pins": ["COM", "Y2"], "ohms": "$ohms", "off_ohms": 100000000000.0, "control": "W2"},
+      {"type": "switch", "pins": ["COM", "Y3"], "ohms": "$ohms", "off_ohms": 100000000000.0, "control": "W3"},
+      {"type": "switch", "pins": ["COM", "Y4"], "ohms": "$ohms", "off_ohms": 100000000000.0, "control": "W4"},
+      {"type": "switch", "pins": ["COM", "Y5"], "ohms": "$ohms", "off_ohms": 100000000000.0, "control": "W5"},
+      {"type": "switch", "pins": ["COM", "Y6"], "ohms": "$ohms", "off_ohms": 100000000000.0, "control": "W6"},
+      {"type": "switch", "pins": ["COM", "Y7"], "ohms": "$ohms", "off_ohms": 100000000000.0, "control": "W7"}
+    ]
+  },
+  "params": {
+    "ohms": {"default": 250, "min": "1", "max": "10k", "unit": "Ω", "help": "Resistance of a closed switch: about 470 at 5 V, 180 at 10 V and 125 at 15 V"}
+  },
+  "pins": [
+    {"name": "Y0", "number": 13, "type": "passive"},
+    {"name": "Y1", "number": 14, "type": "passive"},
+    {"name": "Y2", "number": 15, "type": "passive"},
+    {"name": "Y3", "number": 12, "type": "passive"},
+    {"name": "Y4", "number": 1, "type": "passive"},
+    {"name": "Y5", "number": 5, "type": "passive"},
+    {"name": "Y6", "number": 2, "type": "passive"},
+    {"name": "Y7", "number": 4, "type": "passive"},
+    {"name": "COM", "number": 3, "type": "passive"},
+    {"name": "A", "number": 11, "type": "in"},
+    {"name": "B", "number": 10, "type": "in"},
+    {"name": "C", "number": 9, "type": "in"},
+    {"name": "INH", "number": 6, "type": "in"},
+    {"name": "VDD", "number": 16, "type": "power", "volts": [3, 18], "amperes": 1e-05},
+    {"name": "VSS", "number": 8, "type": "ground"},
+    {"name": "VEE", "number": 7, "type": "passive"}
+  ]
+}

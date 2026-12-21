@@ -1,0 +1,32 @@
+{
+  "api": 1,
+  "name": "mc14521",
+  "title": "24-stage divider with oscillator",
+  "drawer": "CMOS 4000",
+  "prefix": "U",
+  "kicad": {"footprint": "Package_DIP:DIP-16_W7.62mm"},
+  "packages": [{"footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"}],
+  "logic": "cd4000",
+  "behavior": {
+    "native": "module.so",
+    "unbuffered": {"inverters": [{"in": "IN2", "out": "OUT2", "plus": "VDD'", "minus": "VSS'"}], "vto": 1.5, "kp_n": 0.0007, "kp_p": 0.0003, "lambda": 0.06, "cgs": 1.5e-12, "cgd": 6e-13, "load": 4e-11}
+  },
+  "pins": [
+    {"name": "RESET", "number": 2, "type": "in"},
+    {"name": "IN1", "number": 9, "type": "in"},
+    {"name": "OUT1", "number": 7, "type": "out"},
+    {"name": "IN2", "number": 6, "type": "in"},
+    {"name": "OUT2", "number": 4, "type": "out"},
+    {"name": "Q18", "number": 10, "type": "out"},
+    {"name": "Q19", "number": 11, "type": "out"},
+    {"name": "Q20", "number": 12, "type": "out"},
+    {"name": "Q21", "number": 13, "type": "out"},
+    {"name": "Q22", "number": 14, "type": "out"},
+    {"name": "Q23", "number": 15, "type": "out"},
+    {"name": "Q24", "number": 1, "type": "out"},
+    {"name": "VDD", "number": 16, "type": "power", "volts": [3, 18], "amperes": 1e-05},
+    {"name": "VSS", "number": 8, "type": "ground"},
+    {"name": "VDD'", "number": 5, "type": "passive"},
+    {"name": "VSS'", "number": 3, "type": "passive"}
+  ]
+}

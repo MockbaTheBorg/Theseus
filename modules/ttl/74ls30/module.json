@@ -1,0 +1,32 @@
+{
+  "api": 1,
+  "name": "74ls30",
+  "title": "8-input NAND gate",
+  "drawer": "TTL 74xx",
+  "prefix": "U",
+  "symbol": {"use": "nand8"},
+  "kicad": {"symbol": "74xx:74LS30", "footprint": "Package_DIP:DIP-14_W7.62mm"},
+  "packages": [{"footprint": "Package_SO:SOIC-14_3.9x8.7mm_P1.27mm"}],
+  "logic": "ls",
+  "behavior": {
+    "tplh": [3, 8, 15],
+    "tphl": [4, 13, 20],
+    "floating": "high",
+    "gates": [
+      {"op": "nand", "in": ["A", "B", "C", "D", "E", "F", "G", "H"], "out": "Y"}
+    ]
+  },
+  "pins": [
+    {"name": "A", "number": 1, "type": "in"},
+    {"name": "B", "number": 2, "type": "in"},
+    {"name": "C", "number": 3, "type": "in"},
+    {"name": "D", "number": 4, "type": "in"},
+    {"name": "E", "number": 5, "type": "in"},
+    {"name": "F", "number": 6, "type": "in"},
+    {"name": "G", "number": 11, "type": "in"},
+    {"name": "H", "number": 12, "type": "in"},
+    {"name": "Y", "number": 8, "type": "out"},
+    {"name": "VCC", "number": 14, "type": "power", "volts": [4.75, 5.25]},
+    {"name": "GND", "number": 7, "type": "ground"}
+  ]
+}

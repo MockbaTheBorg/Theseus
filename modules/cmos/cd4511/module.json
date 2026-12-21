@@ -1,0 +1,29 @@
+{
+  "api": 1,
+  "name": "cd4511",
+  "title": "BCD to seven-segment latch, decoder and LED driver. Delays are those at 5 V",
+  "drawer": "CMOS 4000",
+  "prefix": "U",
+  "kicad": {"footprint": "Package_DIP:DIP-16_W7.62mm"},
+  "packages": [{"footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"}],
+  "logic": {"family": "cd4000", "high_ohms": 40, "high_drop": 0.9, "max_high": 0.025},
+  "behavior": {"native": "module.so"},
+  "pins": [
+    {"name": "A", "number": 7, "type": "in"},
+    {"name": "B", "number": 1, "type": "in"},
+    {"name": "C", "number": 2, "type": "in"},
+    {"name": "D", "number": 6, "type": "in"},
+    {"name": "LE", "number": 5, "type": "in"},
+    {"name": "BI", "number": 4, "type": "in"},
+    {"name": "LT", "number": 3, "type": "in"},
+    {"name": "a", "number": 13, "type": "out"},
+    {"name": "b", "number": 12, "type": "out"},
+    {"name": "c", "number": 11, "type": "out"},
+    {"name": "d", "number": 10, "type": "out"},
+    {"name": "e", "number": 9, "type": "out"},
+    {"name": "f", "number": 15, "type": "out"},
+    {"name": "g", "number": 14, "type": "out"},
+    {"name": "VDD", "number": 16, "type": "power", "volts": [3, 18], "amperes": 1e-05},
+    {"name": "VSS", "number": 8, "type": "ground"}
+  ]
+}

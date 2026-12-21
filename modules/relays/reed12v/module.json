@@ -1,0 +1,34 @@
+{
+  "api": 1,
+  "name": "reed-relay-12v",
+  "title": "Reed relay with one contact, coil for 12 V",
+  "drawer": "Switches",
+  "prefix": "K",
+  "symbol": "reed-relay-dip",
+  "kicad": {"symbol": "Relay:DIPxx-1Axx-11x", "footprint": "Package_DIP:DIP-14_W7.62mm", "names": "ours"},
+  "behavior": {
+    "native": "module.so",
+    "internal": ["PLUS", "MINUS", "ON"],
+    "analog": [
+      {"type": "inductor", "pins": ["C1", "coil"], "henries": 0.1},
+      {"type": "resistor", "pins": ["coil", "C2"], "ohms": "$ohms"},
+      {"type": "compare", "pins": ["coil", "C2"], "out": "PLUS", "volts": 5.4, "hysteresis": 1.7999999999999998},
+      {"type": "compare", "pins": ["C2", "coil"], "out": "MINUS", "volts": 5.4, "hysteresis": 1.7999999999999998},
+      {"type": "resistor", "pins": ["1", "14"], "ohms": 0.001},
+      {"type": "resistor", "pins": ["7", "8"], "ohms": 0.001},
+      {"type": "switch", "pins": ["1", "7"], "ohms": 0.15, "off_ohms": 100000000000.0, "control": "ON", "max_amperes": 0.5}
+    ]
+  },
+  "params": {
+    "ohms": {"default": 1000, "min": "50", "max": "10k", "unit": "Ω", "help": "Resistance of the coil. It closes with 60 % of its voltage and opens below 30 %"},
+    "bounce": {"default": "true", "values": ["true", "false"], "help": "Whether the contact bounces when it closes"}
+  },
+  "pins": [
+    {"name": "1", "number": 1, "type": "passive", "isolated": true},
+    {"name": "14", "number": 14, "type": "passive", "isolated": true},
+    {"name": "7", "number": 7, "type": "passive", "isolated": true},
+    {"name": "8", "number": 8, "type": "passive", "isolated": true},
+    {"name": "C1", "number": 2, "type": "passive", "isolated": true},
+    {"name": "C2", "number": 6, "type": "passive", "isolated": true}
+  ]
+}

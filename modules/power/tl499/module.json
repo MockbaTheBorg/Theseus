@@ -1,0 +1,38 @@
+{
+  "api": 1,
+  "name": "tl499",
+  "title": "Series regulator with a step-up converter for a battery",
+  "drawer": "Regulators",
+  "prefix": "U",
+  "kicad": {"footprint": "Package_DIP:DIP-8_W7.62mm"},
+  "behavior": {
+    "native": "module.so",
+    "internal": ["RUN", "ENOUGH", "LIMIT", "FLYING", "SWITCH"],
+    "analog": [
+      {"type": "diode", "pins": ["IN1", "a"], "volts": 0.7, "amperes": 0.1},
+      {"type": "regulator", "pins": ["a", "r", "GND"], "volts": 1.27, "dropout": 0.3, "ohms": 1, "max_amperes": 0.1, "common_amperes": 0.0008},
+      {"type": "opamp", "pins": ["r", "REF", "base", "a", "GND"], "gain": 2000, "bandwidth": 20000.0, "slew": 100000.0, "low_swing": 0.02, "high_swing": 0.2, "ohms": 200, "max_amperes": 0.02, "offset": 0, "bias": 1e-07, "input_ohms": 100000000.0, "supply": 1e-05, "low_input": -1, "high_input": -1},
+      {"type": "npn", "pins": ["a", "base", "OUT"], "is": 1e-13, "bf": 100, "max_amperes": 0.3, "watts": 1},
+      {"type": "diode", "pins": ["SWIN", "OUT"], "volts": 0.85, "amperes": 0.5, "n": 1.2, "rs": 0.2, "max_amperes": 1},
+      {"type": "switch", "pins": ["SWIN", "PGND"], "ohms": 0.68, "off_ohms": 10000000.0, "control": "SWITCH"},
+      {"type": "regulator", "pins": ["IN2", "half", "GND"], "volts": 0.5, "dropout": 0.1, "ohms": 1, "max_amperes": 0.1, "common_amperes": 1e-05, "inner_amperes": 5e-05},
+      {"type": "resistor", "pins": ["half", "ICTRL"], "ohms": 508},
+      {"type": "resistor", "pins": ["SWIN", "mid"], "ohms": 1000000.0},
+      {"type": "resistor", "pins": ["ICTRL", "mid"], "ohms": 1000000.0},
+      {"type": "compare", "pins": ["mid", "GND"], "out": "LIMIT", "volts": 0.25, "hysteresis": 0.001},
+      {"type": "compare", "pins": ["IN2", "GND"], "out": "RUN", "volts": 1.0, "hysteresis": 0.02},
+      {"type": "compare", "pins": ["REF", "GND"], "out": "ENOUGH", "volts": 1.245, "hysteresis": 0.002},
+      {"type": "compare", "pins": ["SWIN", "IN2"], "out": "FLYING", "volts": 0.15, "hysteresis": 0.05}
+    ]
+  },
+  "pins": [
+    {"name": "IN1", "number": 1, "type": "passive"},
+    {"name": "REF", "number": 2, "type": "passive"},
+    {"name": "IN2", "number": 3, "type": "passive"},
+    {"name": "ICTRL", "number": 4, "type": "passive"},
+    {"name": "GND", "number": 5, "type": "passive"},
+    {"name": "SWIN", "number": 6, "type": "passive"},
+    {"name": "PGND", "number": 7, "type": "passive"},
+    {"name": "OUT", "number": 8, "type": "passive"}
+  ]
+}

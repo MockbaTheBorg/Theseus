@@ -1,0 +1,41 @@
+{
+  "api": 1,
+  "name": "tq2-5v",
+  "title": "Signal relay with two changeover contacts, coil for 5 V",
+  "drawer": "Switches",
+  "prefix": "K",
+  "kicad": {"symbol": "Relay:Relay_DPDT", "names": "ours"},
+  "packages": [{"footprint": "Package_DIP:DIP-10_W7.62mm", "numbers": {"A1": 1, "A2": 10, "11": 3, "12": 2, "14": 4, "21": 8, "22": 9, "24": 7}}],
+  "behavior": {
+    // Panasonic TQ2-5V, from the TQ datasheet: coil 178 Ω for 140 mW; it must pick up at 3.75 V and drops out at
+    // 0.5 V or less; contacts of 50 mΩ, 1 A at 30 V DC. Pins as KiCad and EN 50005 name them: coil A1 and A2,
+    // common 11 and 21, normally closed 12 and 22, normally open 14 and 24. On the board, seen from above: coil 1
+    // and 10, commons 3 and 8, normally closed 2 and 9, normally open 4 and 7; 5 and 6 are left out.
+    "native": "module.so",
+    "internal": ["PLUS", "MINUS", "ON", "OFF"],
+    "analog": [
+      {"type": "inductor", "pins": ["A1", "coil"], "henries": 0.1},
+      {"type": "resistor", "pins": ["coil", "A2"], "ohms": "$ohms"},
+      {"type": "compare", "pins": ["coil", "A2"], "out": "PLUS", "volts": 2.125, "hysteresis": 1.625},
+      {"type": "compare", "pins": ["A2", "coil"], "out": "MINUS", "volts": 2.125, "hysteresis": 1.625},
+      {"type": "switch", "pins": ["11", "14"], "ohms": 0.05, "off_ohms": 100000000000.0, "control": "ON", "max_amperes": 1},
+      {"type": "switch", "pins": ["11", "12"], "ohms": 0.05, "off_ohms": 100000000000.0, "control": "OFF", "max_amperes": 1},
+      {"type": "switch", "pins": ["21", "24"], "ohms": 0.05, "off_ohms": 100000000000.0, "control": "ON", "max_amperes": 1},
+      {"type": "switch", "pins": ["21", "22"], "ohms": 0.05, "off_ohms": 100000000000.0, "control": "OFF", "max_amperes": 1}
+    ]
+  },
+  "params": {
+    "ohms": {"default": 178, "min": "50", "max": "10k", "unit": "Ω", "help": "Resistance of the coil. It picks up with 75 % of 5 V and drops out below 10 %"},
+    "bounce": {"default": "true", "values": ["true", "false"], "help": "Whether the normally open contacts bounce when they close"}
+  },
+  "pins": [
+    {"name": "A1", "number": "A1", "type": "passive", "isolated": true},
+    {"name": "A2", "number": "A2", "type": "passive", "isolated": true},
+    {"name": "11", "number": "11", "type": "passive", "isolated": true},
+    {"name": "12", "number": "12", "type": "passive", "isolated": true},
+    {"name": "14", "number": "14", "type": "passive", "isolated": true},
+    {"name": "21", "number": "21", "type": "passive", "isolated": true},
+    {"name": "22", "number": "22", "type": "passive", "isolated": true},
+    {"name": "24", "number": "24", "type": "passive", "isolated": true}
+  ]
+}

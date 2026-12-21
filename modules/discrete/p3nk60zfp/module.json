@@ -1,0 +1,24 @@
+{
+  "api": 1,
+  "name": "p3nk60zfp",
+  "title": "N-channel power MOSFET, 600 V, 2.4 A, 3.6 Ω, zener-protected gate, insulated TO-220FP",
+  "drawer": "Transistors",
+  "prefix": "Q",
+  "symbol": {"use": "nmos", "units": [["1", "2", "3"]], "power": []},
+  "kicad": {"symbol": "Transistor_FET:IRF540N", "footprint": "Package_TO_SOT_THT:TO-220F-3_Vertical"},
+  "behavior": {
+    // ST STP3NK60ZFP: 3.2 Ω typical at 10 V on the gate. The body diode also breaks down at 600 V,
+    // and the back-to-back zeners of the gate at 30 V.
+    "analog": [
+      {"type": "nmos", "pins": ["D", "G", "S"], "vto": 3.75, "kp": 0.05, "cgs": 3e-10, "cgd": 8e-12, "max_amperes": 2.4, "watts": 20, "max_gate": 30},
+      {"type": "diode", "pins": ["S", "D"], "volts": 0.8, "amperes": 0.5, "n": 1.2, "rs": 0.2, "cj": 4.3e-11, "tt": 3e-7, "breakdown": 600, "max_amperes": 2.4},
+      {"type": "diode", "pins": ["G", "S"], "is": 1e-14, "breakdown": 30.7, "max_amperes": 0.05},
+      {"type": "diode", "pins": ["S", "G"], "is": 1e-14, "breakdown": 30.7, "max_amperes": 0.05}
+    ]
+  },
+  "pins": [
+    {"name": "G", "number": 1, "type": "passive"},
+    {"name": "D", "number": 2, "type": "passive"},
+    {"name": "S", "number": 3, "type": "passive"}
+  ]
+}

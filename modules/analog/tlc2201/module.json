@@ -1,0 +1,25 @@
+{
+  "api": 1,
+  "name": "tlc2201",
+  "title": "Low-noise CMOS operational amplifier with rail-to-rail output",
+  "drawer": "Amplifiers",
+  "prefix": "U",
+  "symbol": {"use": "opamp", "power_use": "opamp-power", "units": [["3", "2", "6"]], "power": ["7", "4"]},
+  "kicad": {"symbol": "Amplifier_Operational:LM741", "footprint": "Package_DIP:DIP-8_W7.62mm"},
+  "packages": [{"footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"}],
+  "behavior": {
+    "models": {"amplifier": {"gain": 560000.0, "bandwidth": 1800000.0, "slew": 2700000.0, "low_swing": 0.1, "high_swing": 0.2, "ohms": 100, "max_amperes": 0.05, "offset": 0.0001, "bias": 1e-12, "input_ohms": 1000000000000.0, "supply": 0.0011, "low_input": 0, "high_input": 2.3}},
+    "analog": [
+      {"type": "opamp", "pins": ["+", "-", "OUT", "V+", "V-"], "model": "amplifier"}
+    ]
+  },
+  "pins": [
+    {"name": "+", "number": 3, "type": "passive"},
+    {"name": "-", "number": 2, "type": "passive"},
+    {"name": "OUT", "number": 6, "type": "passive"},
+    {"name": "NC1", "number": 1, "type": "nc"},
+    {"name": "NC5", "number": 5, "type": "nc"},
+    {"name": "V+", "number": 7, "type": "power", "volts": [4.6, 16]},
+    {"name": "V-", "number": 4, "type": "ground"}
+  ]
+}

@@ -1,0 +1,792 @@
+{
+ "theseus": 1,
+ "design": "schematic",
+ "name": "A light chaser with a PIC16F84A",
+ "corner": "typ",
+ "strict": false,
+ "builds": [
+  {
+   "output": "chaser.hex",
+   "source": "chaser.asm",
+   "tool": "gpasm"
+  }
+ ],
+ "parts": [
+  {
+   "at": [
+    2540,
+    4064
+   ],
+   "module": "pic16f84a",
+   "ref": "U1",
+   "params": {
+    "image": "chaser.hex"
+   }
+  },
+  {
+   "at": [
+    2540,
+    1778
+   ],
+   "module": "vcc",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    2540,
+    6604
+   ],
+   "module": "gnd",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    508,
+    1524
+   ],
+   "module": "resistor",
+   "ref": "R1",
+   "params": {
+    "ohms": "10k"
+   }
+  },
+  {
+   "at": [
+    508,
+    1143
+   ],
+   "module": "vcc",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    1524,
+    9144
+   ],
+   "module": "crystal",
+   "ref": "X1",
+   "params": {
+    "frequency": "4M"
+   }
+  },
+  {
+   "at": [
+    508,
+    10160
+   ],
+   "module": "capacitor",
+   "ref": "C1",
+   "params": {
+    "farads": "22p"
+   }
+  },
+  {
+   "at": [
+    508,
+    10541
+   ],
+   "module": "gnd",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    2540,
+    10160
+   ],
+   "module": "capacitor",
+   "ref": "C2",
+   "params": {
+    "farads": "22p"
+   }
+  },
+  {
+   "at": [
+    2540,
+    10541
+   ],
+   "module": "gnd",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    4572,
+    10160
+   ],
+   "module": "capacitor",
+   "ref": "C3",
+   "params": {
+    "farads": "100n"
+   }
+  },
+  {
+   "at": [
+    4572,
+    9779
+   ],
+   "module": "vcc",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    4572,
+    10541
+   ],
+   "module": "gnd",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    6350,
+    6604
+   ],
+   "module": "resistor",
+   "ref": "R2",
+   "params": {
+    "ohms": "10k"
+   }
+  },
+  {
+   "at": [
+    6350,
+    6223
+   ],
+   "module": "vcc",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    7620,
+    7620
+   ],
+   "module": "button",
+   "ref": "SW1"
+  },
+  {
+   "at": [
+    8128,
+    7620
+   ],
+   "module": "gnd",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    6350,
+    1524
+   ],
+   "module": "resistor",
+   "ref": "R3",
+   "params": {
+    "ohms": "330"
+   }
+  },
+  {
+   "at": [
+    6350,
+    2794
+   ],
+   "module": "led",
+   "ref": "D1",
+   "params": {
+    "colour": "red"
+   },
+   "rotation": 1
+  },
+  {
+   "at": [
+    6350,
+    3175
+   ],
+   "module": "gnd",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    7366,
+    1524
+   ],
+   "module": "resistor",
+   "ref": "R4",
+   "params": {
+    "ohms": "330"
+   }
+  },
+  {
+   "at": [
+    7366,
+    2794
+   ],
+   "module": "led",
+   "ref": "D2",
+   "params": {
+    "colour": "red"
+   },
+   "rotation": 1
+  },
+  {
+   "at": [
+    7366,
+    3175
+   ],
+   "module": "gnd",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    8382,
+    1524
+   ],
+   "module": "resistor",
+   "ref": "R5",
+   "params": {
+    "ohms": "330"
+   }
+  },
+  {
+   "at": [
+    8382,
+    2794
+   ],
+   "module": "led",
+   "ref": "D3",
+   "params": {
+    "colour": "red"
+   },
+   "rotation": 1
+  },
+  {
+   "at": [
+    8382,
+    3175
+   ],
+   "module": "gnd",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    9398,
+    1524
+   ],
+   "module": "resistor",
+   "ref": "R6",
+   "params": {
+    "ohms": "330"
+   }
+  },
+  {
+   "at": [
+    9398,
+    2794
+   ],
+   "module": "led",
+   "ref": "D4",
+   "params": {
+    "colour": "red"
+   },
+   "rotation": 1
+  },
+  {
+   "at": [
+    9398,
+    3175
+   ],
+   "module": "gnd",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    10414,
+    1524
+   ],
+   "module": "resistor",
+   "ref": "R7",
+   "params": {
+    "ohms": "330"
+   }
+  },
+  {
+   "at": [
+    10414,
+    2794
+   ],
+   "module": "led",
+   "ref": "D5",
+   "params": {
+    "colour": "red"
+   },
+   "rotation": 1
+  },
+  {
+   "at": [
+    10414,
+    3175
+   ],
+   "module": "gnd",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    11430,
+    1524
+   ],
+   "module": "resistor",
+   "ref": "R8",
+   "params": {
+    "ohms": "330"
+   }
+  },
+  {
+   "at": [
+    11430,
+    2794
+   ],
+   "module": "led",
+   "ref": "D6",
+   "params": {
+    "colour": "red"
+   },
+   "rotation": 1
+  },
+  {
+   "at": [
+    11430,
+    3175
+   ],
+   "module": "gnd",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    12446,
+    1524
+   ],
+   "module": "resistor",
+   "ref": "R9",
+   "params": {
+    "ohms": "330"
+   }
+  },
+  {
+   "at": [
+    12446,
+    2794
+   ],
+   "module": "led",
+   "ref": "D7",
+   "params": {
+    "colour": "red"
+   },
+   "rotation": 1
+  },
+  {
+   "at": [
+    12446,
+    3175
+   ],
+   "module": "gnd",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    13462,
+    1524
+   ],
+   "module": "resistor",
+   "ref": "R10",
+   "params": {
+    "ohms": "330"
+   }
+  },
+  {
+   "at": [
+    13462,
+    2794
+   ],
+   "module": "led",
+   "ref": "D8",
+   "params": {
+    "colour": "red"
+   },
+   "rotation": 1
+  },
+  {
+   "at": [
+    13462,
+    3175
+   ],
+   "module": "gnd",
+   "ref": "#PWR"
+  }
+ ],
+ "wires": [
+  [
+   254,
+   2540,
+   762,
+   2540
+  ],
+  [
+   254,
+   3048,
+   762,
+   3048
+  ],
+  [
+   254,
+   3556,
+   762,
+   3556
+  ],
+  [
+   635,
+   9144,
+   1143,
+   9144
+  ],
+  [
+   6604,
+   7620,
+   7112,
+   7620
+  ]
+ ],
+ "labels": [
+  {
+   "at": [
+    4318,
+    4064
+   ],
+   "text": "L0"
+  },
+  {
+   "at": [
+    4318,
+    4318
+   ],
+   "text": "L1"
+  },
+  {
+   "at": [
+    4318,
+    4572
+   ],
+   "text": "L2"
+  },
+  {
+   "at": [
+    4318,
+    4826
+   ],
+   "text": "L3"
+  },
+  {
+   "at": [
+    4318,
+    5080
+   ],
+   "text": "L4"
+  },
+  {
+   "at": [
+    4318,
+    5334
+   ],
+   "text": "L5"
+  },
+  {
+   "at": [
+    4318,
+    5588
+   ],
+   "text": "L6"
+  },
+  {
+   "at": [
+    4318,
+    5842
+   ],
+   "text": "L7"
+  },
+  {
+   "at": [
+    4318,
+    3556
+   ],
+   "text": "FAST_N"
+  },
+  {
+   "at": [
+    254,
+    2540
+   ],
+   "text": "MCLR"
+  },
+  {
+   "at": [
+    254,
+    3048
+   ],
+   "text": "XA"
+  },
+  {
+   "at": [
+    254,
+    3556
+   ],
+   "text": "XB"
+  },
+  {
+   "at": [
+    508,
+    1905
+   ],
+   "text": "MCLR"
+  },
+  {
+   "at": [
+    635,
+    9144
+   ],
+   "text": "XA"
+  },
+  {
+   "at": [
+    1905,
+    9144
+   ],
+   "text": "XB"
+  },
+  {
+   "at": [
+    508,
+    9779
+   ],
+   "text": "XA"
+  },
+  {
+   "at": [
+    2540,
+    9779
+   ],
+   "text": "XB"
+  },
+  {
+   "at": [
+    6350,
+    6985
+   ],
+   "text": "FAST_N"
+  },
+  {
+   "at": [
+    6604,
+    7620
+   ],
+   "text": "FAST_N"
+  },
+  {
+   "at": [
+    6350,
+    1143
+   ],
+   "text": "L0"
+  },
+  {
+   "at": [
+    6350,
+    1905
+   ],
+   "text": "LED0"
+  },
+  {
+   "at": [
+    6350,
+    2413
+   ],
+   "text": "LED0"
+  },
+  {
+   "at": [
+    7366,
+    1143
+   ],
+   "text": "L1"
+  },
+  {
+   "at": [
+    7366,
+    1905
+   ],
+   "text": "LED1"
+  },
+  {
+   "at": [
+    7366,
+    2413
+   ],
+   "text": "LED1"
+  },
+  {
+   "at": [
+    8382,
+    1143
+   ],
+   "text": "L2"
+  },
+  {
+   "at": [
+    8382,
+    1905
+   ],
+   "text": "LED2"
+  },
+  {
+   "at": [
+    8382,
+    2413
+   ],
+   "text": "LED2"
+  },
+  {
+   "at": [
+    9398,
+    1143
+   ],
+   "text": "L3"
+  },
+  {
+   "at": [
+    9398,
+    1905
+   ],
+   "text": "LED3"
+  },
+  {
+   "at": [
+    9398,
+    2413
+   ],
+   "text": "LED3"
+  },
+  {
+   "at": [
+    10414,
+    1143
+   ],
+   "text": "L4"
+  },
+  {
+   "at": [
+    10414,
+    1905
+   ],
+   "text": "LED4"
+  },
+  {
+   "at": [
+    10414,
+    2413
+   ],
+   "text": "LED4"
+  },
+  {
+   "at": [
+    11430,
+    1143
+   ],
+   "text": "L5"
+  },
+  {
+   "at": [
+    11430,
+    1905
+   ],
+   "text": "LED5"
+  },
+  {
+   "at": [
+    11430,
+    2413
+   ],
+   "text": "LED5"
+  },
+  {
+   "at": [
+    12446,
+    1143
+   ],
+   "text": "L6"
+  },
+  {
+   "at": [
+    12446,
+    1905
+   ],
+   "text": "LED6"
+  },
+  {
+   "at": [
+    12446,
+    2413
+   ],
+   "text": "LED6"
+  },
+  {
+   "at": [
+    13462,
+    1143
+   ],
+   "text": "L7"
+  },
+  {
+   "at": [
+    13462,
+    1905
+   ],
+   "text": "LED7"
+  },
+  {
+   "at": [
+    13462,
+    2413
+   ],
+   "text": "LED7"
+  }
+ ],
+ "notes": [
+  {
+   "at": [
+    0,
+    -1270
+   ],
+   "size": 254,
+   "text": "A light chaser with a PIC16F84A"
+  },
+  {
+   "at": [
+    0,
+    -762
+   ],
+   "size": 127,
+   "text": "Timer 0 paces the light; hold SW1 to make it twice as fast. The program is chaser.asm."
+  }
+ ],
+ "no_connects": [
+  [
+   4318,
+   2540
+  ],
+  [
+   4318,
+   2794
+  ],
+  [
+   4318,
+   3048
+  ],
+  [
+   4318,
+   3302
+  ]
+ ]
+}

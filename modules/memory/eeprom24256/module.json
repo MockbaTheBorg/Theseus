@@ -1,0 +1,25 @@
+{
+  "api": 1,
+  "name": "m24256",
+  "title": "32K x 8 serial EEPROM with two wires, M24256",
+  "drawer": "Memory",
+  "prefix": "U",
+  "behavior": {"native": "module.so"},
+  "kicad": {"symbol": "Memory_EEPROM:24LC256", "footprint": "Package_DIP:DIP-8_W7.62mm", "names": "ours"},
+  "packages": [{"footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"}],
+  "logic": {"family": "hc", "hysteresis_of_supply": 0.08, "clamps": 0, "max_low": 0.0021, "low_ohms": 100},
+  "writes_back": "image",
+  "params": {
+    "image": {"default": "", "file": true, "help": "Contents. Changes made by the circuit are saved when the simulation stops"}
+  },
+  "pins": [
+    {"name": "E0", "number": 1, "type": "in", "rests": "low"},
+    {"name": "E1", "number": 2, "type": "in", "rests": "low"},
+    {"name": "E2", "number": 3, "type": "in", "rests": "low"},
+    {"name": "SCL", "number": 6, "type": "in"},
+    {"name": "SDA", "number": 5, "type": "bidir"},
+    {"name": "WC", "number": 7, "type": "in", "rests": "low"},
+    {"name": "VCC", "number": 8, "type": "power", "volts": [2.5, 5.5]},
+    {"name": "VSS", "number": 4, "type": "ground"}
+  ]
+}

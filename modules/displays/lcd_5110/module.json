@@ -1,0 +1,30 @@
+{
+  "api": 1,
+  "name": "lcd-5110",
+  "title": "Graphic LCD of 84 x 48 dots, Nokia 5110",
+  "drawer": "Displays",
+  "prefix": "DS",
+  "kicad": {"footprint": "Connector_PinHeader_2.54mm:PinHeader_1x08_P2.54mm_Vertical"},
+  "logic": {"family": "cmos", "threshold_of_supply": 0.5, "low_max": 0, "low_max_of_supply": 0.3, "high_min": 0, "high_min_of_supply": 0.7},
+  "behavior": {
+    "protoboard": {"pins": [1, 2, 3, 4, 5, 6, 7, 8], "board": {"size": [45, 45], "pin1": [13.6, 2], "window": [4.5, 10, 40.5, 36]}},
+    "native": "module.so",
+    "display": {"type": "dots", "area": [-900, -850, 1400, 850]},
+    "analog": [
+      {"type": "diode", "pins": ["BL", "GND"], "n": 2, "rs": 22, "cj": 1e-10, "max_amperes": 0.04, "amperes": 0.015, "volts": 3.23}
+    ]
+  },
+  "params": {
+    "colour": {"default": "grey", "values": ["green", "blue", "grey"], "labels": ["Green with dark dots", "Blue with white dots", "Grey with dark dots"], "menu": true, "looks": true, "help": "Dark dots on yellow-green, white dots on blue, or dark dots on grey"}
+  },
+  "pins": [
+    {"name": "RST", "number": 1, "type": "in"},
+    {"name": "CE", "number": 2, "type": "in"},
+    {"name": "D/C", "number": 3, "type": "in"},
+    {"name": "DIN", "number": 4, "type": "in"},
+    {"name": "CLK", "number": 5, "type": "in"},
+    {"name": "VCC", "number": 6, "type": "power", "volts": [2.7, 3.6], "amperes": 0.0003},
+    {"name": "GND", "number": 8, "type": "ground"},
+    {"name": "BL", "number": 7, "type": "sense"}
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "api": 1,
+  "name": "lcd-static-2digit",
+  "title": "Two-digit 7-segment LCD glass for static drive, without controller: 18 pins in two rows 33 mm apart, one common (pins 1 and 18)",
+  "drawer": "Displays",
+  "prefix": "DS",
+  "kicad": {"footprint": "Package_DIP:DIP-18_W33.02mm"},
+  "behavior": {
+    "protoboard": {"pins": [1, 2, 3, 4, 5, 6, 7, 8, 9], "more": [{"pins": [18, 17, 16, 15, 14, 13, 12, 11, 10], "at": [0, -13]}],
+                   "board": {"size": [30, 38], "pin1": [4.84, 35.5], "window": [1, 6, 29, 32]}},
+    "native": "module.so",
+    "display": {"type": "segments", "digits": 2, "lcd": true, "area": [-1100, -1000, 1100, 1000]}
+  },
+  "params": {
+    "threshold": {"default": "1.5", "min": "0.5", "max": "10", "help": "RMS volts across a segment at which it starts to darken"},
+    "saturation": {"default": "2.5", "min": "0.6", "max": "15", "help": "RMS volts across a segment at which it is fully dark"},
+    "response": {"default": "100m", "min": "1m", "max": "2", "help": "Seconds that the liquid crystal takes to follow the voltage"}
+  },
+  "pins": [
+    {"name": "COM1", "number": 1, "type": "sense"},
+    {"name": "DP1", "number": 2, "type": "sense"},
+    {"name": "e1", "number": 3, "type": "sense"},
+    {"name": "d1", "number": 4, "type": "sense"},
+    {"name": "c1", "number": 5, "type": "sense"},
+    {"name": "DP2", "number": 6, "type": "sense"},
+    {"name": "e2", "number": 7, "type": "sense"},
+    {"name": "d2", "number": 8, "type": "sense"},
+    {"name": "c2", "number": 9, "type": "sense"},
+    {"name": "b2", "number": 10, "type": "sense"},
+    {"name": "a2", "number": 11, "type": "sense"},
+    {"name": "f2", "number": 12, "type": "sense"},
+    {"name": "g2", "number": 13, "type": "sense"},
+    {"name": "b1", "number": 14, "type": "sense"},
+    {"name": "a1", "number": 15, "type": "sense"},
+    {"name": "f1", "number": 16, "type": "sense"},
+    {"name": "g1", "number": 17, "type": "sense"},
+    {"name": "COM2", "number": 18, "type": "sense"}
+  ]
+}

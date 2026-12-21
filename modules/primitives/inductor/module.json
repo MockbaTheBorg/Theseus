@@ -1,0 +1,22 @@
+{
+  "api": 1,
+  "name": "inductor",
+  "title": "Inductor",
+  "drawer": "Inductors",
+  "prefix": "L",
+  "kicad": {"symbol": "Device:L", "footprint": "Inductor_THT:L_Axial_L7.0mm_D3.3mm_P10.16mm_Horizontal_Fastron_MICC"},
+  "packages": [{"footprint": "Inductor_SMD:L_0805_2012Metric"}],
+  "behavior": {
+    "analog": [
+      {"type": "inductor", "pins": ["1", "2"], "henries": "$henries", "ohms": "$ohms"}
+    ]
+  },
+  "params": {
+    "henries": {"default": "100u", "min": "1n", "max": "100", "unit": "H", "help": "Inductance"},
+    "ohms": {"default": 0.5, "min": "0", "max": "1M", "unit": "Ω", "help": "Resistance of the wire"}
+  },
+  "pins": [
+    {"name": "1", "number": 1, "type": "passive"},
+    {"name": "2", "number": 2, "type": "passive"}
+  ]
+}

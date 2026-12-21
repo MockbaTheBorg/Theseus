@@ -1,0 +1,25 @@
+{
+  "api": 1,
+  "name": "led",
+  "title": "Light emitting diode",
+  "drawer": "Discrete",
+  "prefix": "D",
+  "behavior": {
+    "analog": [{
+      "type": "diode", "pins": ["A", "K"], "light": true, "n": 2, "rs": 4, "cj": 3e-11, "max_amperes": 0.03,
+      "amperes": 0.01, "volts": {"by": "colour", "red": 1.85, "green": 2.1, "yellow": 2.0, "blue": 3.0, "white": 3.1},
+      "series": {"by": "resistor", "none": 0, "5V": 330, "12V": 1000}
+    }]
+  },
+  "kicad": {"symbol": "Device:LED", "footprint": "LED_THT:LED_D5.0mm"},
+  "packages": [{"footprint": "LED_SMD:LED_0805_2012Metric"}],
+  "params": {
+    "colour": {"default": "red", "values": ["red", "green", "yellow", "blue", "white"]},
+    "resistor": {"default": "none", "values": ["none", "5V", "12V"],
+      "help": "LEDs with a built-in resistor go directly to this supply. Plain ones need their own"}
+  },
+  "pins": [
+    {"name": "K", "number": 1, "type": "passive"},
+    {"name": "A", "number": 2, "type": "passive"}
+  ]
+}

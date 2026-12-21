@@ -1,0 +1,29 @@
+{
+  "api": 1,
+  "name": "74ls175",
+  "title": "Four D flip-flops with clear and inverted outputs",
+  "drawer": "TTL 74xx",
+  "prefix": "U",
+  "kicad": {"symbol": "74xx:74LS175", "footprint": "Package_DIP:DIP-16_W7.62mm", "names": "ours"},
+  "packages": [{"footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"}],
+  "logic": "ls",
+  "behavior": {"native": "module.so"},
+  "pins": [
+    {"name": "D1", "number": 4, "type": "in"},
+    {"name": "D2", "number": 5, "type": "in"},
+    {"name": "D3", "number": 12, "type": "in"},
+    {"name": "D4", "number": 13, "type": "in"},
+    {"name": "Q1", "number": 2, "type": "out"},
+    {"name": "Q2", "number": 7, "type": "out"},
+    {"name": "Q3", "number": 10, "type": "out"},
+    {"name": "Q4", "number": 15, "type": "out"},
+    {"name": "QN1", "number": 3, "type": "out"},
+    {"name": "QN2", "number": 6, "type": "out"},
+    {"name": "QN3", "number": 11, "type": "out"},
+    {"name": "QN4", "number": 14, "type": "out"},
+    {"name": "CLK", "number": 9, "type": "in"},
+    {"name": "CLR", "number": 1, "type": "in"},
+    {"name": "VCC", "number": 16, "type": "power", "volts": [4.75, 5.25], "amperes": 0.018},
+    {"name": "GND", "number": 8, "type": "ground"}
+  ]
+}

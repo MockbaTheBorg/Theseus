@@ -1,0 +1,32 @@
+{
+  "api": 1,
+  "name": "cd4060",
+  "title": "14-stage binary counter with oscillator",
+  "drawer": "CMOS 4000",
+  "prefix": "U",
+  "kicad": {"symbol": "4xxx:4060", "names": "ours", "footprint": "Package_DIP:DIP-16_W7.62mm"},
+  "packages": [{"footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"}],
+  "logic": "cd4000",
+  "behavior": {
+    "native": "module.so",
+    "oscillators": [{"in": "OSC1", "out": "OSC2"}]
+  },
+  "pins": [
+    {"name": "RESET", "number": 12, "type": "in"},
+    {"name": "OSC1", "number": 11, "type": "in", "logic": {"hysteresis_of_supply": 0.04}},
+    {"name": "OSC2", "number": 10, "type": "out"},
+    {"name": "OSC3", "number": 9, "type": "out"},
+    {"name": "Q4", "number": 7, "type": "out"},
+    {"name": "Q5", "number": 5, "type": "out"},
+    {"name": "Q6", "number": 4, "type": "out"},
+    {"name": "Q7", "number": 6, "type": "out"},
+    {"name": "Q8", "number": 14, "type": "out"},
+    {"name": "Q9", "number": 13, "type": "out"},
+    {"name": "Q10", "number": 15, "type": "out"},
+    {"name": "Q12", "number": 1, "type": "out"},
+    {"name": "Q13", "number": 2, "type": "out"},
+    {"name": "Q14", "number": 3, "type": "out"},
+    {"name": "VDD", "number": 16, "type": "power", "volts": [3, 18], "amperes": 1e-05},
+    {"name": "VSS", "number": 8, "type": "ground"}
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "api": 1,
+  "name": "74ls85",
+  "title": "4-bit magnitude comparator",
+  "drawer": "TTL 74xx",
+  "prefix": "U",
+  "kicad": {"symbol": "74xx:74LS85", "footprint": "Package_DIP:DIP-16_W7.62mm", "names": "ours"},
+  "packages": [{"footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"}],
+  "logic": "ls",
+  "behavior": {"native": "module.so"},
+  "pins": [
+    {"name": "A0", "number": 10, "type": "in"},
+    {"name": "A1", "number": 12, "type": "in"},
+    {"name": "A2", "number": 13, "type": "in"},
+    {"name": "A3", "number": 15, "type": "in"},
+    {"name": "B0", "number": 9, "type": "in"},
+    {"name": "B1", "number": 11, "type": "in"},
+    {"name": "B2", "number": 14, "type": "in"},
+    {"name": "B3", "number": 1, "type": "in"},
+    {"name": "IA<B", "number": 2, "type": "in"},
+    {"name": "IA=B", "number": 3, "type": "in"},
+    {"name": "IA>B", "number": 4, "type": "in"},
+    {"name": "A<B", "number": 7, "type": "out"},
+    {"name": "A=B", "number": 6, "type": "out"},
+    {"name": "A>B", "number": 5, "type": "out"},
+    {"name": "VCC", "number": 16, "type": "power", "volts": [4.75, 5.25], "amperes": 0.02},
+    {"name": "GND", "number": 8, "type": "ground"}
+  ]
+}

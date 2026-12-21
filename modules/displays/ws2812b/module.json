@@ -1,0 +1,28 @@
+{
+  "api": 1,
+  "name": "ws2812b",
+  "title": "RGB LED with its own controller, chained by one data wire at 800 kbit/s",
+  "drawer": "Displays",
+  "prefix": "D",
+  "kicad": {"symbol": "LED:WS2812B", "footprint": "LED_SMD:LED_WS2812B_PLCC4_5.0x5.0mm_P3.2mm"},
+  "logic": {"family": "hc"},
+  "behavior": {
+    // Worldsemi WS2812B. Each LED keeps the first 24 bits after a reset (green, red, blue, highest bit
+    // first) and passes the rest on, reshaped, at DOUT; the low time of a reset makes all of them show
+    // what they kept. A bit is a one when DIN is still high some 0.6 µs after it rose.
+    "native": "module.so",
+    "display": {"type": "rgb", "area": [-250, -250, 250, 250]},
+    // On a small breakout board: DIN, VDD, GND and DOUT in a row.
+    "protoboard": {"pins": [4, 1, 3, 2], "board": {"size": [10, 12], "pin1": [1.19, 10.5], "window": [2.5, 1.5, 7.5, 6.5]}}
+  },
+  "params": {
+    "reset": {"default": 50, "values": [50, 280], "unit": "µs",
+      "help": "Low time that ends a frame: 50 µs in the first datasheets, 280 µs in those of the WS2812B-V5"}
+  },
+  "pins": [
+    {"name": "VDD", "number": 1, "type": "power", "volts": [3.5, 5.3], "amperes": 0.001},
+    {"name": "DOUT", "number": 2, "type": "out"},
+    {"name": "VSS", "number": 3, "type": "ground"},
+    {"name": "DIN", "number": 4, "type": "in"}
+  ]
+}

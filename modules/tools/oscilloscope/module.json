@@ -1,0 +1,39 @@
+{
+  "api": 1,
+  "name": "oscilloscope",
+  "title": "Oscilloscope, 4 channels",
+  "drawer": "Instruments",
+  "prefix": "SCOPE",
+  "behavior": {"native": "module.so"},
+  "params": {
+    "time_div": {"default": "10u", "min": "1n", "max": "10", "help": "Time per division; a screen has ten"},
+    "trigger": {"default": "CH1", "values": ["none", "CH1", "CH2", "CH3", "CH4"]},
+    "edge": {"default": "rising", "values": ["rising", "falling", "both"]},
+    "level": {"default": "auto", "min": "-1000", "max": "1000", "help": "Trigger level in volts; auto is half way between the lowest and the highest voltage"},
+    "mode": {"default": "auto", "values": ["auto", "normal"], "help": "Normal waits for the trigger; auto also records without one"},
+    "before": {"default": "10", "values": ["10", "50", "90"], "help": "Part of the screen before the trigger, in percent"},
+    "display": {"default": "yt", "values": ["yt", "xy", "fft"], "help": "Voltage over time; channel 2 over channel 1; or how strong each frequency is"},
+    "persist": {"default": "short", "values": ["off", "short", "medium", "long", "infinite"], "help": "Afterglow of the screen: how long earlier records stay on it while they fade away"},
+    "coupling_1": {"default": "dc", "values": ["dc", "ac"], "help": "ac takes the mean voltage of channel 1 away"},
+    "coupling_2": {"default": "dc", "values": ["dc", "ac"], "help": "ac takes the mean voltage of channel 2 away"},
+    "coupling_3": {"default": "dc", "values": ["dc", "ac"], "help": "ac takes the mean voltage of channel 3 away"},
+    "coupling_4": {"default": "dc", "values": ["dc", "ac"], "help": "ac takes the mean voltage of channel 4 away"},
+    "show_1": {"default": "true", "help": "Channel 1 is shown"},
+    "volts_div_1": {"default": "auto", "min": "1m", "max": "50", "help": "Volts per division of channel 1; auto fits it into a band of its own from each record"},
+    "position_1": {"default": 0, "min": "-5", "max": "5", "help": "Where 0 V of channel 1 is, in divisions above the middle of the screen"},
+    "show_2": {"default": "true", "help": "Channel 2 is shown"},
+    "volts_div_2": {"default": "auto", "min": "1m", "max": "50", "help": "Volts per division of channel 2; auto fits it into a band of its own from each record"},
+    "position_2": {"default": 0, "min": "-5", "max": "5", "help": "Where 0 V of channel 2 is, in divisions above the middle of the screen"},
+    "show_3": {"default": "true", "help": "Channel 3 is shown"},
+    "volts_div_3": {"default": "auto", "min": "1m", "max": "50", "help": "Volts per division of channel 3; auto fits it into a band of its own from each record"},
+    "position_3": {"default": 0, "min": "-5", "max": "5", "help": "Where 0 V of channel 3 is, in divisions above the middle of the screen"},
+    "show_4": {"default": "true", "help": "Channel 4 is shown"},
+    "volts_div_4": {"default": "auto", "min": "1m", "max": "50", "help": "Volts per division of channel 4; auto fits it into a band of its own from each record"},
+    "position_4": {"default": 0, "min": "-5", "max": "5", "help": "Where 0 V of channel 4 is, in divisions above the middle of the screen"},
+    "math": {"default": "off", "values": ["off", "CH1-CH2", "CH2-CH1", "CH1+CH2", "CH1*CH2", "CH3-CH4", "CH4-CH3", "CH3+CH4", "CH3*CH4", "CH1-CH3", "CH2-CH4"], "help": "A fifth trace made from two channels"}
+  },
+  "pins": [
+    {"name": "CH[1..4]", "number": [1, 2, 3, 4], "type": "sense"},
+    {"name": "GND", "number": 5, "type": "sense"}
+  ]
+}

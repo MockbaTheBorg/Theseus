@@ -1,0 +1,29 @@
+{
+  "api": 1,
+  "name": "74ls173",
+  "title": "4-bit D register with three-state outputs",
+  "drawer": "TTL 74xx",
+  "prefix": "U",
+  "kicad": {"symbol": "74xx:74LS173", "footprint": "Package_DIP:DIP-16_W7.62mm", "names": "ours"},
+  "packages": [{"footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"}],
+  "logic": {"family": "ls", "max_low": 0.024, "max_high": 0.0026, "low_ohms": 8, "high_ohms": 50},
+  "behavior": {"native": "module.so"},
+  "pins": [
+    {"name": "1D", "number": 14, "type": "in"},
+    {"name": "2D", "number": 13, "type": "in"},
+    {"name": "3D", "number": 12, "type": "in"},
+    {"name": "4D", "number": 11, "type": "in"},
+    {"name": "CLK", "number": 7, "type": "in"},
+    {"name": "G1", "number": 9, "type": "in"},
+    {"name": "G2", "number": 10, "type": "in"},
+    {"name": "CLR", "number": 15, "type": "in"},
+    {"name": "M", "number": 1, "type": "in"},
+    {"name": "N", "number": 2, "type": "in"},
+    {"name": "1Q", "number": 3, "type": "tristate"},
+    {"name": "2Q", "number": 4, "type": "tristate"},
+    {"name": "3Q", "number": 5, "type": "tristate"},
+    {"name": "4Q", "number": 6, "type": "tristate"},
+    {"name": "VCC", "number": 16, "type": "power", "volts": [4.75, 5.25], "amperes": 0.03},
+    {"name": "GND", "number": 8, "type": "ground"}
+  ]
+}

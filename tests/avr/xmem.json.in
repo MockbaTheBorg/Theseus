@@ -1,0 +1,25 @@
+{
+  "name": "ATmega8515 with external RAM",
+  "components": {
+    "VCC1": { "module": "vcc" }, "GND1": { "module": "gnd" },
+    "U1": { "module": "atmega8515", "params": { "image": "@AVR_DIR@/xmem.hex" } },
+    "U2": { "module": "74hc573" },
+    "U3": { "module": "62256" },
+    "R1": { "module": "resistor", "params": { "ohms": 10000 } },
+    "TERM": { "module": "serial-terminal", "params": { "baud": 38400 } }
+  },
+  "nets": {
+    "VCC": ["VCC1.1", "U1.VCC", "R1.1", "U2.VCC", "U3.VCC"],
+    "GND": ["GND1.1", "U1.GND", "U2.GND", "U2.OE", "U3.GND", "U3.CS", "TERM.CTS"],
+    "RST": ["R1.2", "U1.RESET"],
+    "TX": ["U1.PD1", "TERM.RX"],
+    "ALE": ["U1.PE1", "U2.LE"], "RD": ["U1.PD7", "U3.OE"], "WR": ["U1.PD6", "U3.WE"],
+    "AD0": ["U1.PA0", "U2.D0", "U3.D0"], "AD1": ["U1.PA1", "U2.D1", "U3.D1"], "AD2": ["U1.PA2", "U2.D2", "U3.D2"],
+    "AD3": ["U1.PA3", "U2.D3", "U3.D3"], "AD4": ["U1.PA4", "U2.D4", "U3.D4"], "AD5": ["U1.PA5", "U2.D5", "U3.D5"],
+    "AD6": ["U1.PA6", "U2.D6", "U3.D6"], "AD7": ["U1.PA7", "U2.D7", "U3.D7"],
+    "A0": ["U2.Q0", "U3.A0"], "A1": ["U2.Q1", "U3.A1"], "A2": ["U2.Q2", "U3.A2"], "A3": ["U2.Q3", "U3.A3"],
+    "A4": ["U2.Q4", "U3.A4"], "A5": ["U2.Q5", "U3.A5"], "A6": ["U2.Q6", "U3.A6"], "A7": ["U2.Q7", "U3.A7"],
+    "A8": ["U1.PC0", "U3.A8"], "A9": ["U1.PC1", "U3.A9"], "A10": ["U1.PC2", "U3.A10"], "A11": ["U1.PC3", "U3.A11"],
+    "A12": ["U1.PC4", "U3.A12"], "A13": ["U1.PC5", "U3.A13"], "A14": ["U1.PC6", "U3.A14"]
+  }
+}

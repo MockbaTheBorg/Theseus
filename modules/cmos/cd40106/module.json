@@ -1,0 +1,40 @@
+{
+  "api": 1,
+  "name": "cd40106",
+  "title": "Hex inverter with Schmitt-trigger inputs. Delays are those at 5 V",
+  "drawer": "CMOS 4000",
+  "prefix": "U",
+  "symbol": {"use": "not-schmitt"},
+  "kicad": {"symbol": "4xxx:40106", "footprint": "Package_DIP:DIP-14_W7.62mm"},
+  "packages": [{"footprint": "Package_SO:SOIC-14_3.9x8.7mm_P1.27mm"}],
+  "logic": {"family": "cd4000", "hysteresis_of_supply": 0.18},
+  "behavior": {
+    "tplh": [40, 140, 280],
+    "tphl": [40, 140, 280],
+    "floating": "x",
+    "gates": [
+      {"op": "not", "in": ["1A"], "out": "1Y"},
+      {"op": "not", "in": ["2A"], "out": "2Y"},
+      {"op": "not", "in": ["3A"], "out": "3Y"},
+      {"op": "not", "in": ["4A"], "out": "4Y"},
+      {"op": "not", "in": ["5A"], "out": "5Y"},
+      {"op": "not", "in": ["6A"], "out": "6Y"}
+    ]
+  },
+  "pins": [
+    {"name": "1A", "number": 1, "type": "in"},
+    {"name": "1Y", "number": 2, "type": "out"},
+    {"name": "2A", "number": 3, "type": "in"},
+    {"name": "2Y", "number": 4, "type": "out"},
+    {"name": "3A", "number": 5, "type": "in"},
+    {"name": "3Y", "number": 6, "type": "out"},
+    {"name": "4A", "number": 9, "type": "in"},
+    {"name": "4Y", "number": 8, "type": "out"},
+    {"name": "5A", "number": 11, "type": "in"},
+    {"name": "5Y", "number": 10, "type": "out"},
+    {"name": "6A", "number": 13, "type": "in"},
+    {"name": "6Y", "number": 12, "type": "out"},
+    {"name": "VDD", "number": 14, "type": "power", "volts": [3, 18], "amperes": 1e-05},
+    {"name": "VSS", "number": 7, "type": "ground"}
+  ]
+}

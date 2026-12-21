@@ -1,0 +1,23 @@
+{
+  "api": 1,
+  "name": "oscillator-dip14",
+  "title": "Crystal oscillator module, rectangular can with 4 pins",
+  "drawer": "Crystals",
+  "prefix": "X",
+  "symbol": {"use": "oscillator", "units": [["1", "14", "8", "7"]], "power": [], "names": true},
+  "kicad": {"symbol": "Oscillator:CXO_DIP14", "names": {"1": "NC"}, "footprint": "Oscillator:Oscillator_DIP-14"},
+  "logic": "hct",
+  // Pin 1 is open in most modules. Those that can be switched off with it are not here.
+  "behavior": {
+    "primitive": "clock"
+  },
+  "params": {
+    "frequency": {"default": "4M", "min": "1k", "max": "200M", "unit": "Hz", "help": "What is printed on the can"}
+  },
+  "pins": [
+    {"name": "OUT", "number": 8, "type": "out"},
+    {"name": "NC", "number": 1, "type": "nc"},
+    {"name": "GND", "number": 7, "type": "ground"},
+    {"name": "VCC", "number": 14, "type": "power", "volts": [4.5, 5.5], "amperes": 0.02}
+  ]
+}

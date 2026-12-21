@@ -1,0 +1,42 @@
+{
+  "api": 1,
+  "name": "adg411",
+  "title": "Four precise analog switches, closed by a low level",
+  "drawer": "Analog switches",
+  "prefix": "U",
+  "symbol": {"use": "analog-switch", "power_use": "analog-switch-power", "units": [["1", "2", "3"], ["8", "6", "7"], ["9", "10", "11"], ["16", "15", "14"]], "power": ["13", "12", "5", "4"], "names": true},
+  "kicad": {"symbol": "Analog_Switch:DG411xJ", "footprint": "Package_DIP:DIP-16_W7.62mm", "names": "ours"},
+  "packages": [{"footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"}],
+  "logic": "cmos",
+  "behavior": {
+    "native": "module.so",
+    "internal": ["ON1", "ON2", "ON3", "ON4"],
+    "analog": [
+      {"type": "switch", "pins": ["S1", "D1"], "ohms": "$ohms", "off_ohms": 100000000000.0, "control": "ON1", "max_amperes": 0.03},
+      {"type": "switch", "pins": ["S2", "D2"], "ohms": "$ohms", "off_ohms": 100000000000.0, "control": "ON2", "max_amperes": 0.03},
+      {"type": "switch", "pins": ["S3", "D3"], "ohms": "$ohms", "off_ohms": 100000000000.0, "control": "ON3", "max_amperes": 0.03},
+      {"type": "switch", "pins": ["S4", "D4"], "ohms": "$ohms", "off_ohms": 100000000000.0, "control": "ON4", "max_amperes": 0.03}
+    ]
+  },
+  "params": {
+    "ohms": {"default": 25, "min": "1", "max": "10k", "unit": "Ω", "help": "Resistance of a closed switch: about 25 with +15 V and -15 V, 40 with a single 12 V, and more below"}
+  },
+  "pins": [
+    {"name": "IN1", "number": 1, "type": "in"},
+    {"name": "IN2", "number": 16, "type": "in"},
+    {"name": "IN3", "number": 9, "type": "in"},
+    {"name": "IN4", "number": 8, "type": "in"},
+    {"name": "S1", "number": 3, "type": "passive"},
+    {"name": "D1", "number": 2, "type": "passive"},
+    {"name": "S2", "number": 14, "type": "passive"},
+    {"name": "D2", "number": 15, "type": "passive"},
+    {"name": "S3", "number": 11, "type": "passive"},
+    {"name": "D3", "number": 10, "type": "passive"},
+    {"name": "S4", "number": 6, "type": "passive"},
+    {"name": "D4", "number": 7, "type": "passive"},
+    {"name": "VDD", "number": 13, "type": "power", "volts": [5, 40], "amperes": 1e-06},
+    {"name": "VL", "number": 12, "type": "power", "volts": [4.5, 5.5], "amperes": 1e-06},
+    {"name": "GND", "number": 5, "type": "ground"},
+    {"name": "VSS", "number": 4, "type": "passive"}
+  ]
+}

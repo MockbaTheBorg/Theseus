@@ -1,0 +1,62 @@
+{
+  "theseus": 1,
+  "design": "schematic",
+  "name": "Voltage dividers",
+  "corner": "typ",
+  "strict": false,
+  "parts": [
+    {"at":[508,1524],"module":"resistor","params":{"ohms":"10k"},"ref":"R1"},
+    {"at":[508,1143],"module":"vcc","ref":"#PWR"},
+    {"at":[508,3048],"module":"resistor","params":{"ohms":"10k"},"ref":"R2"},
+    {"at":[508,3429],"module":"gnd","ref":"#PWR"},
+    {"at":[1778,2921],"module":"voltmeter","ref":"VM1"},
+    {"at":[1778,3429],"module":"gnd","ref":"#PWR"},
+    {"at":[4826,1524],"module":"resistor","params":{"ohms":"10k"},"ref":"R3"},
+    {"at":[4826,1143],"module":"vcc","ref":"#PWR"},
+    {"at":[4826,3048],"module":"resistor","params":{"ohms":"10k"},"ref":"R4"},
+    {"at":[4826,3429],"module":"gnd","ref":"#PWR"},
+    {"at":[6350,3048],"module":"resistor","params":{"ohms":"10k"},"ref":"R5"},
+    {"at":[6350,3429],"module":"gnd","ref":"#PWR"},
+    {"at":[7620,2921],"module":"voltmeter","ref":"VM2"},
+    {"at":[7620,3429],"module":"gnd","ref":"#PWR"},
+    {"at":[10668,2286],"module":"potentiometer","params":{"ohms":"1k","position":"80"},"ref":"RV1"},
+    {"at":[10668,1397],"module":"vcc","ref":"#PWR"},
+    {"at":[10668,3429],"module":"gnd","ref":"#PWR"},
+    {"at":[12700,3048],"module":"resistor","params":{"ohms":"220"},"ref":"R6"},
+    {"at":[12700,4064],"module":"led","params":{"colour":"green"},"ref":"D1","rotation":1},
+    {"at":[12700,5334],"module":"ammeter","ref":"AM1"},
+    {"at":[12700,5842],"module":"gnd","ref":"#PWR"},
+    {"at":[14224,2921],"module":"voltmeter","ref":"VM3"},
+    {"at":[14224,3429],"module":"gnd","ref":"#PWR"}
+  ],
+  "wires": [
+    [508,1905,508,2667],
+    [508,2286,1778,2286],
+    [1778,2286,1778,2413],
+    [4826,1905,4826,2667],
+    [4826,2286,7620,2286],
+    [6350,2286,6350,2667],
+    [7620,2286,7620,2413],
+    [10668,1397,10668,1905],
+    [10668,2667,10668,3429],
+    [11049,2286,14224,2286],
+    [12700,2286,12700,2667],
+    [12700,3429,12700,3683],
+    [12700,4445,12700,4826],
+    [14224,2286,14224,2413]
+  ],
+  "labels": [
+    {"at":[762,2286],"text":"HALF"},
+    {"at":[5080,2286],"text":"LOADED"},
+    {"at":[11938,2286],"text":"WIPER"}
+  ],
+  "notes": [
+    {"at":[0,-1524],"size":254,"text":"Voltage dividers"},
+    {"at":[0,-1016],"size":127,"text":"Turn the potentiometer with the mouse wheel while the circuit runs."},
+    {"at":[0,254],"size":127,"text":"10k and 10k: half of 5 V"},
+    {"at":[4318,254],"size":127,"text":"The same with a load of 10k"},
+    {"at":[10160,254],"size":127,"text":"Potentiometer: voltage and brightness"}
+  ],
+  "no_connects": [
+  ]
+}

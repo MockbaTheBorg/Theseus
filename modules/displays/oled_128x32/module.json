@@ -1,0 +1,25 @@
+{
+  "api": 1,
+  "name": "oled-128x32",
+  "title": "OLED of 128 x 32 dots with SSD1306, I2C",
+  "drawer": "Displays",
+  "prefix": "DS",
+  "kicad": {"footprint": "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical"},
+  "logic": {"family": "cmos", "threshold": 1.65, "low_max": 0.66, "high_min": 2.64, "max_low": 0.003, "low_ohms": 100},
+  "behavior": {
+    "protoboard": {"pins": [1, 2, 3, 4], "down": true, "board": {"size": [38, 12], "pin1": [1.6, 1.6], "window": [8, 2.5, 33, 9.5]}},
+    "native": "module.so",
+    "display": {"type": "dots", "glows": true, "area": [-1300, -500, 1300, 500]}
+  },
+  "params": {
+    "colour": {"default": "white", "values": ["white", "blue", "yellow"], "menu": true, "looks": true, "help": "Colour of the dots"},
+    "address": {"default": "0x3C", "values": ["0x3C", "0x3D"], "help": "0x3D with the resistor on the back moved"},
+    "pullups": {"default": "true", "help": "The module has pull-up resistors on SDA and SCL"}
+  },
+  "pins": [
+    {"name": "GND", "number": 1, "type": "ground"},
+    {"name": "VCC", "number": 2, "type": "power", "volts": [3.0, 5.5], "amperes": 0.01},
+    {"name": "SCL", "number": 3, "type": "bidir"},
+    {"name": "SDA", "number": 4, "type": "bidir"}
+  ]
+}

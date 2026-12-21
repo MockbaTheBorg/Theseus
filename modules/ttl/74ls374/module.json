@@ -1,0 +1,33 @@
+{
+  "api": 1,
+  "name": "74ls374",
+  "title": "Eight D flip-flops with three-state outputs",
+  "drawer": "TTL 74xx",
+  "prefix": "U",
+  "kicad": {"symbol": "74xx:74LS374", "footprint": "Package_DIP:DIP-20_W7.62mm"},
+  "packages": [{"footprint": "Package_SO:SOIC-20W_7.5x12.8mm_P1.27mm"}],
+  "logic": {"family": "ls", "max_low": 0.024, "max_high": 0.0026, "low_ohms": 8, "high_ohms": 50},
+  "behavior": {"native": "module.so"},
+  "pins": [
+    {"name": "D0", "number": 3, "type": "in"},
+    {"name": "D1", "number": 4, "type": "in"},
+    {"name": "D2", "number": 7, "type": "in"},
+    {"name": "D3", "number": 8, "type": "in"},
+    {"name": "D4", "number": 13, "type": "in"},
+    {"name": "D5", "number": 14, "type": "in"},
+    {"name": "D6", "number": 17, "type": "in"},
+    {"name": "D7", "number": 18, "type": "in"},
+    {"name": "Q0", "number": 2, "type": "tristate"},
+    {"name": "Q1", "number": 5, "type": "tristate"},
+    {"name": "Q2", "number": 6, "type": "tristate"},
+    {"name": "Q3", "number": 9, "type": "tristate"},
+    {"name": "Q4", "number": 12, "type": "tristate"},
+    {"name": "Q5", "number": 15, "type": "tristate"},
+    {"name": "Q6", "number": 16, "type": "tristate"},
+    {"name": "Q7", "number": 19, "type": "tristate"},
+    {"name": "CLK", "number": 11, "type": "in"},
+    {"name": "OE", "number": 1, "type": "in"},
+    {"name": "VCC", "number": 20, "type": "power", "volts": [4.75, 5.25], "amperes": 0.024},
+    {"name": "GND", "number": 10, "type": "ground"}
+  ]
+}

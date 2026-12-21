@@ -1,0 +1,40 @@
+{
+  "api": 1,
+  "name": "cd4066",
+  "title": "Four analog switches",
+  "drawer": "CMOS 4000",
+  "prefix": "U",
+  "symbol": {"use": "bilateral-switch", "power_use": "cmos-power", "units": [["13", "1", "2"], ["5", "4", "3"], ["6", "8", "9"], ["12", "11", "10"]], "power": ["14", "7"]},
+  "kicad": {"symbol": "4xxx:4066", "footprint": "Package_DIP:DIP-14_W7.62mm"},
+  "packages": [{"footprint": "Package_SO:SOIC-14_3.9x8.7mm_P1.27mm"}],
+  "logic": "cd4000",
+  "behavior": {
+    "native": "module.so",
+    "internal": ["1S", "2S", "3S", "4S"],
+    "analog": [
+      {"type": "switch", "pins": ["1A", "1B"], "ohms": "$ohms", "off_ohms": 100000000000.0, "control": "1S"},
+      {"type": "switch", "pins": ["2A", "2B"], "ohms": "$ohms", "off_ohms": 100000000000.0, "control": "2S"},
+      {"type": "switch", "pins": ["3A", "3B"], "ohms": "$ohms", "off_ohms": 100000000000.0, "control": "3S"},
+      {"type": "switch", "pins": ["4A", "4B"], "ohms": "$ohms", "off_ohms": 100000000000.0, "control": "4S"}
+    ]
+  },
+  "params": {
+    "ohms": {"default": 250, "min": "1", "max": "10k", "unit": "Ω", "help": "Resistance of a closed switch: about 470 at 5 V, 180 at 10 V and 125 at 15 V"}
+  },
+  "pins": [
+    {"name": "1A", "number": 1, "type": "passive"},
+    {"name": "1B", "number": 2, "type": "passive"},
+    {"name": "1C", "number": 13, "type": "in"},
+    {"name": "2A", "number": 4, "type": "passive"},
+    {"name": "2B", "number": 3, "type": "passive"},
+    {"name": "2C", "number": 5, "type": "in"},
+    {"name": "3A", "number": 8, "type": "passive"},
+    {"name": "3B", "number": 9, "type": "passive"},
+    {"name": "3C", "number": 6, "type": "in"},
+    {"name": "4A", "number": 11, "type": "passive"},
+    {"name": "4B", "number": 10, "type": "passive"},
+    {"name": "4C", "number": 12, "type": "in"},
+    {"name": "VDD", "number": 14, "type": "power", "volts": [3, 18], "amperes": 1e-05},
+    {"name": "VSS", "number": 7, "type": "ground"}
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "api": 1,
+  "name": "z80-pio",
+  "title": "Z80 PIO parallel controller, two ports",
+  "drawer": "Interface",
+  "prefix": "U",
+  "behavior": {"native": "module.so"},
+  "logic": {
+    "by": "variant",
+    // 1.6 mA at 2.4 V at least, and 1.5 to 5 mA at 1.5 V.
+    "cmos": {"family": "cmos", "low_ohms": 60, "high_ohms": 800, "max_low": 0.002, "max_high": 0.0016},
+    "nmos": {"family": "nmos"}
+  },
+  "kicad": {"symbol": "Interface:Z8420", "footprint": "Package_DIP:DIP-40_W15.24mm"},
+  "packages": [{"footprint": "Package_LCC:PLCC-44_16.6x16.6mm_P1.27mm", "numbers": {"D0": 21, "D1": 22, "D2": 1, "D3": 44, "D4": 43, "D5": 42, "D6": 3, "D7": 2, "C/D": 5, "CE": 4, "M1": 41, "IORQ": 40, "B/A": 7, "PA7": 8, "PA6": 9, "PA5": 10, "PA4": 11, "GND": 13, "PA3": 14, "PA2": 15, "PA1": 16, "PA0": 17, "ASTB": 18, "BSTB": 19, "ARDY": 20, "BRDY": 23, "IEO": 26, "INT": 27, "IEI": 28, "CLK": 29, "VCC": 30, "PB0": 31, "PB1": 32, "PB2": 33, "PB3": 34, "PB4": 35, "PB5": 36, "PB6": 37, "PB7": 38, "RD": 39}}],
+  "params": {
+    "variant": {"default": "cmos", "values": ["cmos", "nmos"], "help": "Z84C20 or Z8420"},
+    "grade": {"default": "8", "values": ["4", "6", "8"], "help": "Speed grade in MHz; the NMOS chip ends at 6"}
+  },
+  "pins": [
+    {"name": "D[0..7]", "number": [19, 20, 1, 40, 39, 38, 3, 2], "type": "bidir"},
+    {"name": "B/A", "number": 6, "type": "in"},
+    {"name": "C/D", "number": 5, "type": "in"},
+    {"name": "CE", "number": 4, "type": "in"},
+    {"name": "M1", "number": 37, "type": "in"},
+    {"name": "IORQ", "number": 36, "type": "in"},
+    {"name": "RD", "number": 35, "type": "in"},
+    {"name": "CLK", "number": 25, "type": "in"},
+    {"name": "INT", "number": 23, "type": "open_collector"},
+    {"name": "IEI", "number": 24, "type": "in"},
+    {"name": "IEO", "number": 22, "type": "out"},
+    {"name": "PA[0..7]", "number": [15, 14, 13, 12, 10, 9, 8, 7], "type": "bidir"},
+    {"name": "ARDY", "number": 18, "type": "out"},
+    {"name": "ASTB", "number": 16, "type": "in"},
+    {"name": "PB[0..7]", "number": [27, 28, 29, 30, 31, 32, 33, 34], "type": "bidir"},
+    {"name": "BRDY", "number": 21, "type": "out"},
+    {"name": "BSTB", "number": 17, "type": "in"},
+    {"name": "VCC", "number": 26, "type": "power"},
+    {"name": "GND", "number": 11, "type": "ground"}
+  ]
+}

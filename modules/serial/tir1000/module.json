@@ -1,0 +1,21 @@
+{
+  "api": 1,
+  "name": "tir1000",
+  "title": "IrDA encoder and decoder between a UART and an infrared transceiver, up to 115.2 kbit/s",
+  "drawer": "Interface",
+  "prefix": "U",
+  "kicad": {"footprint": "Package_SO:SOIC-8_5.23x5.23mm_P1.27mm"},
+  "packages": [{"footprint": "Package_SO:TSSOP-8_4.4x3mm_P0.65mm"}],
+  "logic": {"family": "cmos", "low_ohms": 120, "high_ohms": 200, "max_low": 0.004, "max_high": 0.004},
+  "behavior": {"native": "module.so"},
+  "pins": [
+    {"name": "16XCLK", "number": 1, "type": "in"},
+    {"name": "U_TXD", "number": 2, "type": "in"},
+    {"name": "U_RXD", "number": 3, "type": "out"},
+    {"name": "GND", "number": 4, "type": "ground"},
+    {"name": "RESET", "number": 5, "type": "in"},
+    {"name": "IR_RXD", "number": 6, "type": "in"},
+    {"name": "IR_TXD", "number": 7, "type": "out"},
+    {"name": "VCC", "number": 8, "type": "power", "volts": [2.7, 5.5]}
+  ]
+}

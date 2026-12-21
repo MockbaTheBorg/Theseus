@@ -1,0 +1,488 @@
+{
+ "theseus": 1,
+ "design": "schematic",
+ "name": "Analog switch with an LTC1043",
+ "corner": "typ",
+ "strict": false,
+ "parts": [
+  {
+   "at": [
+    10160,
+    7620
+   ],
+   "module": "ltc1043",
+   "ref": "U1"
+  },
+  {
+   "at": [
+    10160,
+    5334
+   ],
+   "module": "vcc",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    10160,
+    10160
+   ],
+   "module": "gnd",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    13208,
+    4318
+   ],
+   "module": "vcc",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    7620,
+    12700
+   ],
+   "module": "capacitor",
+   "ref": "C1",
+   "params": {
+    "farads": "100n"
+   }
+  },
+  {
+   "at": [
+    7620,
+    12319
+   ],
+   "module": "vcc",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    7620,
+    13081
+   ],
+   "module": "gnd",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    3810,
+    5080
+   ],
+   "module": "signal-generator",
+   "ref": "G1",
+   "params": {
+    "shape": "sine",
+    "hertz": "1k",
+    "amplitude": "1",
+    "offset": "2.5"
+   }
+  },
+  {
+   "at": [
+    3810,
+    5588
+   ],
+   "module": "gnd",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    6350,
+    5080
+   ],
+   "module": "signal-generator",
+   "ref": "G2",
+   "params": {
+    "shape": "triangle",
+    "hertz": "300",
+    "amplitude": "1.5",
+    "offset": "2.5"
+   }
+  },
+  {
+   "at": [
+    6350,
+    5588
+   ],
+   "module": "gnd",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    3810,
+    9144
+   ],
+   "module": "resistor",
+   "ref": "R1",
+   "params": {
+    "ohms": "10k"
+   }
+  },
+  {
+   "at": [
+    3810,
+    8763
+   ],
+   "module": "vcc",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    5588,
+    9525
+   ],
+   "module": "switch",
+   "ref": "SW1"
+  },
+  {
+   "at": [
+    6096,
+    9525
+   ],
+   "module": "gnd",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    15240,
+    6858
+   ],
+   "module": "resistor",
+   "ref": "R3",
+   "params": {
+    "ohms": "100k"
+   }
+  },
+  {
+   "at": [
+    15240,
+    7239
+   ],
+   "module": "gnd",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    15240,
+    9906
+   ],
+   "module": "resistor",
+   "ref": "R2",
+   "params": {
+    "ohms": "330"
+   }
+  },
+  {
+   "at": [
+    17780,
+    9906
+   ],
+   "module": "led",
+   "ref": "D1"
+  },
+  {
+   "at": [
+    17399,
+    9906
+   ],
+   "module": "gnd",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    20066,
+    6350
+   ],
+   "module": "oscilloscope",
+   "ref": "SC1",
+   "params": {
+    "time_div": "1m",
+    "trigger": "CH2",
+    "edge": "both"
+   }
+  },
+  {
+   "at": [
+    18796,
+    6858
+   ],
+   "module": "gnd",
+   "ref": "#PWR"
+  }
+ ],
+ "wires": [
+  [
+   13208,
+   4318,
+   13208,
+   4826
+  ],
+  [
+   3810,
+   9525,
+   5080,
+   9525
+  ],
+  [
+   18161,
+   9906,
+   18669,
+   9906
+  ],
+  [
+   18796,
+   5842,
+   19304,
+   5842
+  ],
+  [
+   18796,
+   6096,
+   19304,
+   6096
+  ],
+  [
+   18796,
+   6350,
+   19304,
+   6350
+  ],
+  [
+   18796,
+   6604,
+   19304,
+   6604
+  ],
+  [
+   18796,
+   6858,
+   19304,
+   6858
+  ],
+  [
+   7874,
+   6604,
+   8890,
+   6604
+  ],
+  [
+   11430,
+   6604,
+   12446,
+   6604
+  ],
+  [
+   7874,
+   7366,
+   8890,
+   7366
+  ],
+  [
+   7874,
+   8128,
+   8890,
+   8128
+  ],
+  [
+   9652,
+   9398,
+   9652,
+   9906
+  ],
+  [
+   10414,
+   9398,
+   10414,
+   9906
+  ],
+  [
+   10160,
+   5334,
+   10160,
+   5842
+  ],
+  [
+   10160,
+   9398,
+   10160,
+   10160
+  ]
+ ],
+ "labels": [
+  {
+   "at": [
+    7874,
+    6604
+   ],
+   "text": "SINE"
+  },
+  {
+   "at": [
+    12446,
+    6604
+   ],
+   "text": "TRI"
+  },
+  {
+   "at": [
+    9652,
+    9906
+   ],
+   "text": "OUT"
+  },
+  {
+   "at": [
+    7874,
+    7366
+   ],
+   "text": "VCC"
+  },
+  {
+   "at": [
+    10414,
+    9906
+   ],
+   "text": "LEDA"
+  },
+  {
+   "at": [
+    7874,
+    8128
+   ],
+   "text": "SEL"
+  },
+  {
+   "at": [
+    13208,
+    4826
+   ],
+   "text": "VCC"
+  },
+  {
+   "at": [
+    3810,
+    4572
+   ],
+   "text": "SINE"
+  },
+  {
+   "at": [
+    6350,
+    4572
+   ],
+   "text": "TRI"
+  },
+  {
+   "at": [
+    3810,
+    9525
+   ],
+   "text": "SEL"
+  },
+  {
+   "at": [
+    15240,
+    6477
+   ],
+   "text": "OUT"
+  },
+  {
+   "at": [
+    15240,
+    9525
+   ],
+   "text": "LEDA"
+  },
+  {
+   "at": [
+    15240,
+    10287
+   ],
+   "text": "LED"
+  },
+  {
+   "at": [
+    18669,
+    9906
+   ],
+   "text": "LED"
+  },
+  {
+   "at": [
+    18796,
+    5842
+   ],
+   "text": "OUT"
+  },
+  {
+   "at": [
+    18796,
+    6096
+   ],
+   "text": "SEL"
+  },
+  {
+   "at": [
+    18796,
+    6350
+   ],
+   "text": "SINE"
+  },
+  {
+   "at": [
+    18796,
+    6604
+   ],
+   "text": "TRI"
+  }
+ ],
+ "notes": [
+  {
+   "at": [
+    0,
+    -1270
+   ],
+   "size": 254,
+   "text": "Analog switch with an LTC1043"
+  },
+  {
+   "at": [
+    0,
+    -762
+   ],
+   "size": 127,
+   "text": "Section A of U1 is a changeover switch: OUT (CA+) takes the sine at S1A or the triangle at S2A. Section B lights D1 for one of them.\nCOSC, normally the pin of the clock capacitor, is driven from outside: R1 holds it high, SW1 pulls it low. Click SW1 while it runs and watch SC1."
+  }
+ ],
+ "no_connects": [
+  [
+   8890,
+   6858
+  ],
+  [
+   8890,
+   7620
+  ],
+  [
+   11430,
+   6858
+  ],
+  [
+   11430,
+   7366
+  ],
+  [
+   11430,
+   7620
+  ],
+  [
+   9906,
+   9398
+  ],
+  [
+   10668,
+   9398
+  ]
+ ]
+}

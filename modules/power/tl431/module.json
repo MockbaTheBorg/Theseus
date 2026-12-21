@@ -1,0 +1,22 @@
+{
+  "api": 1,
+  "name": "tl431",
+  "title": "Adjustable shunt regulator, 2.495 V",
+  "drawer": "Regulators",
+  "prefix": "U",
+  "kicad": {"symbol": "Reference_Voltage:TL431LP", "footprint": "Package_TO_SOT_THT:TO-92_Inline"},
+  "behavior": {
+    "analog": [
+      {"type": "shunt", "pins": ["K", "A", "REF"], "volts": 2.495, "spread": "$spread", "max_amperes": 0.15, "max_volts": 37, "watts": 0.77},
+      {"type": "diode", "pins": ["A", "K"], "volts": 0.8, "amperes": 0.01}
+    ]
+  },
+  "params": {
+    "spread": {"default": 0.01, "values": [0.02, 0.01, 0.005], "help": "How far the reference may be off: 0.02 is rank A, 0.01 rank B, 0.005 rank C"}
+  },
+  "pins": [
+    {"name": "REF", "number": 1, "type": "passive"},
+    {"name": "A", "number": 2, "type": "passive"},
+    {"name": "K", "number": 3, "type": "passive"}
+  ]
+}

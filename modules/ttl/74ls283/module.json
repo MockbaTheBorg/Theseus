@@ -1,0 +1,29 @@
+{
+  "api": 1,
+  "name": "74ls283",
+  "title": "4-bit binary full adder with fast carry",
+  "drawer": "TTL 74xx",
+  "prefix": "U",
+  "kicad": {"symbol": "74xx:74LS283", "footprint": "Package_DIP:DIP-16_W7.62mm", "names": "ours"},
+  "packages": [{"footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"}],
+  "logic": "ls",
+  "behavior": {"native": "module.so"},
+  "pins": [
+    {"name": "A1", "number": 5, "type": "in"},
+    {"name": "A2", "number": 3, "type": "in"},
+    {"name": "A3", "number": 14, "type": "in"},
+    {"name": "A4", "number": 12, "type": "in"},
+    {"name": "B1", "number": 6, "type": "in"},
+    {"name": "B2", "number": 2, "type": "in"},
+    {"name": "B3", "number": 15, "type": "in"},
+    {"name": "B4", "number": 11, "type": "in"},
+    {"name": "C0", "number": 7, "type": "in"},
+    {"name": "S1", "number": 4, "type": "out"},
+    {"name": "S2", "number": 1, "type": "out"},
+    {"name": "S3", "number": 13, "type": "out"},
+    {"name": "S4", "number": 10, "type": "out"},
+    {"name": "C4", "number": 9, "type": "out"},
+    {"name": "VCC", "number": 16, "type": "power", "volts": [4.75, 5.25], "amperes": 0.034},
+    {"name": "GND", "number": 8, "type": "ground"}
+  ]
+}

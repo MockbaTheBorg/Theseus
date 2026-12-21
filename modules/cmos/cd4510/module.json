@@ -1,0 +1,29 @@
+{
+  "api": 1,
+  "name": "cd4510",
+  "title": "Presettable BCD up/down counter with reset. Delays are those at 5 V",
+  "drawer": "CMOS 4000",
+  "prefix": "U",
+  "kicad": {"symbol": "4xxx:4510", "footprint": "Package_DIP:DIP-16_W7.62mm", "names": "ours"},
+  "packages": [{"footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"}],
+  "logic": "cd4000",
+  "behavior": {"native": "module.so"},
+  "pins": [
+    {"name": "PE", "number": 1, "type": "in"},
+    {"name": "J1", "number": 4, "type": "in"},
+    {"name": "J2", "number": 12, "type": "in"},
+    {"name": "J3", "number": 13, "type": "in"},
+    {"name": "J4", "number": 3, "type": "in"},
+    {"name": "CI", "number": 5, "type": "in"},
+    {"name": "RESET", "number": 9, "type": "in"},
+    {"name": "U/D", "number": 10, "type": "in"},
+    {"name": "CLK", "number": 15, "type": "in"},
+    {"name": "Q1", "number": 6, "type": "out"},
+    {"name": "Q2", "number": 11, "type": "out"},
+    {"name": "Q3", "number": 14, "type": "out"},
+    {"name": "Q4", "number": 2, "type": "out"},
+    {"name": "CO", "number": 7, "type": "out"},
+    {"name": "VDD", "number": 16, "type": "power", "volts": [3, 18], "amperes": 1e-05},
+    {"name": "VSS", "number": 8, "type": "ground"}
+  ]
+}

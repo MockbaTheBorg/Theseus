@@ -1,0 +1,383 @@
+{
+ "theseus": 1,
+ "design": "schematic",
+ "name": "Crystals",
+ "corner": "typ",
+ "strict": false,
+ "parts": [
+  {
+   "at": [
+    4826,
+    2540
+   ],
+   "module": "cd4060",
+   "ref": "U1"
+  },
+  {
+   "at": [
+    4826,
+    508
+   ],
+   "module": "vcc",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    4826,
+    4572
+   ],
+   "module": "gnd",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    3556,
+    2286
+   ],
+   "module": "gnd",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    1270,
+    1270
+   ],
+   "module": "resistor",
+   "ref": "R1",
+   "params": {
+    "ohms": "10M"
+   },
+   "rotation": 1
+  },
+  {
+   "at": [
+    1270,
+    2032
+   ],
+   "module": "resistor",
+   "ref": "R2",
+   "params": {
+    "ohms": "330k"
+   },
+   "rotation": 1
+  },
+  {
+   "at": [
+    1270,
+    2794
+   ],
+   "module": "crystal",
+   "ref": "Y1",
+   "params": {
+    "frequency": "32768"
+   }
+  },
+  {
+   "at": [
+    508,
+    3810
+   ],
+   "module": "capacitor",
+   "ref": "C1",
+   "params": {
+    "farads": "22p"
+   }
+  },
+  {
+   "at": [
+    508,
+    4191
+   ],
+   "module": "gnd",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    1524,
+    3810
+   ],
+   "module": "capacitor",
+   "ref": "C2",
+   "params": {
+    "farads": "22p"
+   }
+  },
+  {
+   "at": [
+    1524,
+    4191
+   ],
+   "module": "gnd",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    6858,
+    1270
+   ],
+   "module": "resistor",
+   "ref": "R3",
+   "params": {
+    "ohms": "1k"
+   }
+  },
+  {
+   "at": [
+    6858,
+    2540
+   ],
+   "module": "led",
+   "ref": "D1",
+   "params": {
+    "colour": "red"
+   },
+   "rotation": 1
+  },
+  {
+   "at": [
+    6858,
+    2921
+   ],
+   "module": "gnd",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    1270,
+    6604
+   ],
+   "module": "oscillator-dip14",
+   "ref": "X1",
+   "params": {
+    "frequency": "1M"
+   }
+  },
+  {
+   "at": [
+    1270,
+    5842
+   ],
+   "module": "vcc",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    1270,
+    7366
+   ],
+   "module": "gnd",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    5842,
+    7366
+   ],
+   "module": "cd4040",
+   "ref": "U2"
+  },
+  {
+   "at": [
+    5842,
+    5334
+   ],
+   "module": "vcc",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    5842,
+    9652
+   ],
+   "module": "gnd",
+   "ref": "#PWR"
+  },
+  {
+   "at": [
+    4572,
+    6858
+   ],
+   "module": "gnd",
+   "ref": "#PWR"
+  }
+ ],
+ "wires": [
+  [
+   3048,
+   1778,
+   3556,
+   1778
+  ],
+  [
+   3048,
+   1524,
+   3556,
+   1524
+  ],
+  [
+   381,
+   2794,
+   889,
+   2794
+  ],
+  [
+   3302,
+   6096,
+   4572,
+   6096
+  ]
+ ],
+ "labels": [
+  {
+   "at": [
+    3048,
+    1778
+   ],
+   "text": "IN"
+  },
+  {
+   "at": [
+    3048,
+    1524
+   ],
+   "text": "OUT"
+  },
+  {
+   "at": [
+    6096,
+    3810
+   ],
+   "text": "TWO_HERTZ"
+  },
+  {
+   "at": [
+    889,
+    1270
+   ],
+   "text": "IN"
+  },
+  {
+   "at": [
+    1651,
+    1270
+   ],
+   "text": "OUT"
+  },
+  {
+   "at": [
+    889,
+    2032
+   ],
+   "text": "XTAL"
+  },
+  {
+   "at": [
+    1651,
+    2032
+   ],
+   "text": "OUT"
+  },
+  {
+   "at": [
+    381,
+    2794
+   ],
+   "text": "IN"
+  },
+  {
+   "at": [
+    1651,
+    2794
+   ],
+   "text": "XTAL"
+  },
+  {
+   "at": [
+    508,
+    3429
+   ],
+   "text": "IN"
+  },
+  {
+   "at": [
+    1524,
+    3429
+   ],
+   "text": "XTAL"
+  },
+  {
+   "at": [
+    6858,
+    889
+   ],
+   "text": "TWO_HERTZ"
+  },
+  {
+   "at": [
+    6858,
+    1651
+   ],
+   "text": "LAMP"
+  },
+  {
+   "at": [
+    6858,
+    2159
+   ],
+   "text": "LAMP"
+  },
+  {
+   "at": [
+    2032,
+    6604
+   ],
+   "text": "ONE_MEGAHERTZ"
+  },
+  {
+   "at": [
+    3302,
+    6096
+   ],
+   "text": "ONE_MEGAHERTZ"
+  },
+  {
+   "at": [
+    7112,
+    8890
+   ],
+   "text": "SLOW"
+  }
+ ],
+ "notes": [
+  {
+   "at": [
+    0,
+    -1270
+   ],
+   "size": 254,
+   "text": "Crystals"
+  },
+  {
+   "at": [
+    0,
+    -762
+   ],
+   "size": 127,
+   "text": "The crystal of a watch blinks an LED twice a second."
+  },
+  {
+   "at": [
+    0,
+    4953
+   ],
+   "size": 127,
+   "text": "An oscillator module needs nothing but its supply."
+  }
+ ],
+ "no_connects": [
+  [
+   508,
+   6604
+  ]
+ ]
+}

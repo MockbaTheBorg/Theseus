@@ -1,0 +1,57 @@
+{
+  "name": "Dark",
+  "dark": true,
+
+  // Sheet
+  "background": "#14171c",
+  "grid": "#2b3038",
+  "wire": "#3fbf5f",
+  "junction": "#3fbf5f",
+  "label": "#e8e8e8",
+  "symbol_line": "#d4685c",
+  "symbol_fill": "#262219",
+  "pin": "#d4685c",
+  "pin_name": "#5cc3c8",
+  "pin_number": "#b7685f",
+  "reference": "#5cc3c8",
+  "value": "#a9b7c6",
+  "note": "#7f9fdf",
+  "no_connect": "#5a7fff",
+  "open_pin": "#d4685c",
+  "selection": "#ffc24b",
+  "cursor": "#8a94a3",
+
+  // Protoboard
+  "board": "#d9d6cb",
+  "board_edge": "#8e8b80",
+  "hole": "#4a4a46",
+  "board_text": "#7d7a70",
+  "missing": "#ff9d2e",
+
+  // Printed circuit board
+  "pcb_board": "#0e2418",
+  "pcb_front": "#c83434",
+  "pcb_back": "#4d7fc4",
+  "pcb_silk": "#f2eda1",
+  "pcb_edge": "#d0d2cd",
+  "pcb_hole": "#14171c",
+  "ratsnest": "#8fb3ff",
+
+  // Wires while a simulation shows levels
+  "level_low": "#3f74d1",
+  "level_high": "#ff6a4d",
+  "level_floating": "#7d7d7d",
+  "level_unknown": "#e04be0",
+
+  // Window
+  "window": "#1d2127",
+  "panel": "#23282f",
+  "field": "#181b20",
+  "text": "#d5dae1",
+  "text_dim": "#7e8895",
+  "border": "#363d47",
+  "accent": "#4c8dff",
+  "drawer": "#2c323b",
+  "warning": "#ffb454",
+  "error": "#ff6b6b"
+}

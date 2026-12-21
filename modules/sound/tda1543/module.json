@@ -1,0 +1,30 @@
+{
+  "api": 1,
+  "name": "tda1543",
+  "title": "Stereo 16-bit DAC with an I2S input and current outputs",
+  "drawer": "Sound",
+  "prefix": "U",
+  "kicad": {"footprint": "Package_DIP:DIP-8_W7.62mm"},
+  "packages": [{"footprint": "Package_SO:SOIC-16W_7.5x10.3mm_P1.27mm", "numbers": {"BCK": 3, "WS": 4, "DATA": 5, "GND": 6, "VDD": 11, "AOL": 12, "VREF": 13, "AOR": 14}}],
+  "logic": "ls",
+  "behavior": {
+    "native": "module.so",
+    "internal": ["L0", "L1", "L2", "L3", "L4", "L5", "L6", "L7", "L8", "L9", "L10", "L11", "L12", "L13", "L14", "L15", "R0", "R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R10", "R11", "R12", "R13", "R14", "R15"],
+    "analog": [
+      {"type": "resistor", "pins": ["iset", "GND"], "ohms": 1100},
+      {"type": "resistor", "pins": ["VDD", "GND"], "ohms": 100},
+      {"type": "mirror", "pins": ["VREF", "GND"], "volts": 2.2, "ohms": 50, "by": "VDD", "by_none": 2.5, "by_full": 3, "outputs": [{"pins": ["AOL", "GND"], "ratio": 2, "needs": 1.0}, {"pins": ["AOR", "GND"], "ratio": 2, "needs": 1.0}]},
+      {"type": "mirror", "pins": ["iset", "GND"], "volts": 1.15, "ohms": 50, "by": "VDD", "by_none": 2.5, "by_full": 3, "outputs": [{"pins": ["AOL", "GND"], "ratio": 3.50952e-05, "needs": 1.0, "control": "L0"}, {"pins": ["AOL", "GND"], "ratio": 7.01904e-05, "needs": 1.0, "control": "L1"}, {"pins": ["AOL", "GND"], "ratio": 0.0001403809, "needs": 1.0, "control": "L2"}, {"pins": ["AOL", "GND"], "ratio": 0.0002807617, "needs": 1.0, "control": "L3"}, {"pins": ["AOL", "GND"], "ratio": 0.0005615234, "needs": 1.0, "control": "L4"}, {"pins": ["AOL", "GND"], "ratio": 0.0011230469, "needs": 1.0, "control": "L5"}, {"pins": ["AOL", "GND"], "ratio": 0.0022460937, "needs": 1.0, "control": "L6"}, {"pins": ["AOL", "GND"], "ratio": 0.0044921875, "needs": 1.0, "control": "L7"}, {"pins": ["AOL", "GND"], "ratio": 0.008984375, "needs": 1.0, "control": "L8"}, {"pins": ["AOL", "GND"], "ratio": 0.01796875, "needs": 1.0, "control": "L9"}, {"pins": ["AOL", "GND"], "ratio": 0.0359375, "needs": 1.0, "control": "L10"}, {"pins": ["AOL", "GND"], "ratio": 0.071875, "needs": 1.0, "control": "L11"}, {"pins": ["AOL", "GND"], "ratio": 0.14375, "needs": 1.0, "control": "L12"}, {"pins": ["AOL", "GND"], "ratio": 0.2875, "needs": 1.0, "control": "L13"}, {"pins": ["AOL", "GND"], "ratio": 0.575, "needs": 1.0, "control": "L14"}, {"pins": ["AOL", "GND"], "ratio": 1.15, "needs": 1.0, "control": "L15"}, {"pins": ["AOR", "GND"], "ratio": 3.50952e-05, "needs": 1.0, "control": "R0"}, {"pins": ["AOR", "GND"], "ratio": 7.01904e-05, "needs": 1.0, "control": "R1"}, {"pins": ["AOR", "GND"], "ratio": 0.0001403809, "needs": 1.0, "control": "R2"}, {"pins": ["AOR", "GND"], "ratio": 0.0002807617, "needs": 1.0, "control": "R3"}, {"pins": ["AOR", "GND"], "ratio": 0.0005615234, "needs": 1.0, "control": "R4"}, {"pins": ["AOR", "GND"], "ratio": 0.0011230469, "needs": 1.0, "control": "R5"}, {"pins": ["AOR", "GND"], "ratio": 0.0022460937, "needs": 1.0, "control": "R6"}, {"pins": ["AOR", "GND"], "ratio": 0.0044921875, "needs": 1.0, "control": "R7"}, {"pins": ["AOR", "GND"], "ratio": 0.008984375, "needs": 1.0, "control": "R8"}, {"pins": ["AOR", "GND"], "ratio": 0.01796875, "needs": 1.0, "control": "R9"}, {"pins": ["AOR", "GND"], "ratio": 0.0359375, "needs": 1.0, "control": "R10"}, {"pins": ["AOR", "GND"], "ratio": 0.071875, "needs": 1.0, "control": "R11"}, {"pins": ["AOR", "GND"], "ratio": 0.14375, "needs": 1.0, "control": "R12"}, {"pins": ["AOR", "GND"], "ratio": 0.2875, "needs": 1.0, "control": "R13"}, {"pins": ["AOR", "GND"], "ratio": 0.575, "needs": 1.0, "control": "R14"}, {"pins": ["AOR", "GND"], "ratio": 1.15, "needs": 1.0, "control": "R15"}]}
+    ]
+  },
+  "pins": [
+    {"name": "BCK", "number": 1, "type": "in"},
+    {"name": "WS", "number": 2, "type": "in"},
+    {"name": "DATA", "number": 3, "type": "in"},
+    {"name": "GND", "number": 4, "type": "ground"},
+    {"name": "VDD", "number": 5, "type": "power", "volts": [3, 8]},
+    {"name": "AOL", "number": 6, "type": "passive"},
+    {"name": "VREF", "number": 7, "type": "passive"},
+    {"name": "AOR", "number": 8, "type": "passive"}
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "api": 1,
+  "name": "logic-analyzer",
+  "title": "Logic analyzer, 32 channels",
+  "drawer": "Instruments",
+  "prefix": "LA",
+  "behavior": {"native": "module.so"},
+  "params": {
+    "time_div": {"default": "10u", "min": "1n", "max": "10", "help": "Time per division; a screen has ten"},
+    "trigger": {"default": "", "help": "Levels and at most one edge, by net name: M1=0 MREQ=fall A=0038"},
+    "mode": {"default": "auto", "values": ["auto", "normal"], "help": "Normal waits for the trigger; auto also records without one"},
+    "before": {"default": "10", "values": ["10", "50", "90"], "help": "Part of the screen before the trigger, in percent"},
+    "groups": {"default": "", "help": "Channels that form one value, lowest bit first: D=0,1,2,3; STATE=9,8"},
+    "colours": {"default": "", "help": "Colours of channels, and of groups by their lowest bit: 0=#f2d530 g4=#39c7e6"},
+    "decoders": {"default": "", "help": "What is read from the traces: serial RX=1 baud=9600; i2c SCL=2 SDA=3; spi CLK=4 MOSI=5 MISO=6 CS=7 mode=0"}
+  },
+  "pins": [
+    {"name": "CH[0..31]", "number": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32], "type": "sense"},
+    {"name": "GND", "number": 33, "type": "sense"}
+  ]
+}

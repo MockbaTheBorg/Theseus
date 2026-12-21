@@ -1,0 +1,33 @@
+{
+  "api": 1,
+  "name": "74ls245",
+  "title": "Eight bus transceivers with three-state outputs",
+  "drawer": "TTL 74xx",
+  "prefix": "U",
+  "kicad": {"symbol": "74xx:74LS245", "footprint": "Package_DIP:DIP-20_W7.62mm", "names": "ours"},
+  "packages": [{"footprint": "Package_SO:SOIC-20W_7.5x12.8mm_P1.27mm"}],
+  "logic": {"family": "ls", "threshold": 1.4, "hysteresis": 0.2, "max_low": 0.024, "max_high": 0.015, "low_ohms": 8, "high_ohms": 25},
+  "behavior": {"native": "module.so"},
+  "pins": [
+    {"name": "A1", "number": 2, "type": "bidir"},
+    {"name": "A2", "number": 3, "type": "bidir"},
+    {"name": "A3", "number": 4, "type": "bidir"},
+    {"name": "A4", "number": 5, "type": "bidir"},
+    {"name": "A5", "number": 6, "type": "bidir"},
+    {"name": "A6", "number": 7, "type": "bidir"},
+    {"name": "A7", "number": 8, "type": "bidir"},
+    {"name": "A8", "number": 9, "type": "bidir"},
+    {"name": "B1", "number": 18, "type": "bidir"},
+    {"name": "B2", "number": 17, "type": "bidir"},
+    {"name": "B3", "number": 16, "type": "bidir"},
+    {"name": "B4", "number": 15, "type": "bidir"},
+    {"name": "B5", "number": 14, "type": "bidir"},
+    {"name": "B6", "number": 13, "type": "bidir"},
+    {"name": "B7", "number": 12, "type": "bidir"},
+    {"name": "B8", "number": 11, "type": "bidir"},
+    {"name": "DIR", "number": 1, "type": "in"},
+    {"name": "OE", "number": 19, "type": "in"},
+    {"name": "VCC", "number": 20, "type": "power", "volts": [4.75, 5.25], "amperes": 0.07},
+    {"name": "GND", "number": 10, "type": "ground"}
+  ]
+}

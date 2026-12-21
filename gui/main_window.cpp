@@ -1,0 +1,1856 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+#include "main_window.h"
+#include "kicad.h"
+#include "specctra.h"
+
+#include <QActionGroup>
+#include <QApplication>
+#include <QCloseEvent>
+#include <QDesktopServices>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QDir>
+#include <QFileDialog>
+#include <QFormLayout>
+#include <QImage>
+#include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QMenuBar>
+#include <QMessageBox>
+#include <QPainter>
+#include <QPushButton>
+#include <QRadioButton>
+#include <QSettings>
+#include <QSignalBlocker>
+#include <QStatusBar>
+#include <QUrl>
+#include <QVBoxLayout>
+#include <cstring>
+
+#include "board_render.h"
+#include "pins_dialog.h"
+#include "programs_dialog.h"
+#include "build_sheet.h"
+#include "wire_list.h"
+#include "theme.h"
+
+using namespace theseus;
+namespace fs = std::filesystem;
+
+namespace {
+
+enum class Shape { Play, Pause, Stop };
+
+QIcon icon(Shape s, const QColor &c) {
+    QPixmap m(40, 40);
+    m.fill(Qt::transparent);
+    QPainter p(&m);
+    p.setRenderHint(QPainter::Antialiasing);
+    p.setPen(Qt::NoPen);
+    p.setBrush(c);
+    if (s == Shape::Play) {
+        const QPointF t[] = {{11, 7}, {33, 20}, {11, 33}};
+        p.drawPolygon(t, 3);
+    } else if (s == Shape::Pause) {
+        p.drawRect(10, 8, 7, 24);
+        p.drawRect(23, 8, 7, 24);
+    } else {
+        p.drawRect(9, 9, 22, 22);
+    }
+    return m;
+}
+
+QString time_text(Time t) {
+    const double a = std::abs(double(t));
+    if (a >= kSec)
+        return QString::number(double(t) / kSec, 'f', 3) + " s";
+    if (a >= kMs)
+        return QString::number(double(t) / kMs, 'g', 4) + " ms";
+    if (a >= kUs)
+        return QString::number(double(t) / kUs, 'g', 4) + QString::fromUtf8(" µs");
+    return QString::number(double(t) / kNs, 'g', 4) + " ns";
+}
+
+constexpr int kFixedTabs = 3; // schematic, protoboard and PCB; then the contents of subcircuits
+
+} // namespace
+
+MainWindow::MainWindow(const Library &lib) : doc_(lib) {
+    canvas_ = new Canvas(doc_);
+    board_ = new BoardView(doc_);
+    pcb_ = new PcbView(doc_);
+    view_ = canvas_;
+    auto *centre = new QWidget;
+    auto *column = new QVBoxLayout(centre);
+    column->setContentsMargins(0, 0, 0, 0);
+    column->setSpacing(0);
+    tabs_ = new QTabBar;
+    tabs_->addTab("Schematic");
+    tabs_->addTab("Protoboard");
+    tabs_->addTab("PCB");
+    tabs_->setTabsClosable(true);
+    for (int i : {0, 1, 2}) // these always stay
+        for (auto side : {QTabBar::LeftSide, QTabBar::RightSide})
+            tabs_->setTabButton(i, side, nullptr);
+    tabs_->setDrawBase(false);
+    tabs_->setExpanding(false);
+    tabs_->setFocusPolicy(Qt::NoFocus);
+    tabs_->hide();
+    views_ = new QStackedWidget;
+    views_->addWidget(canvas_);
+    views_->addWidget(board_);
+    views_->addWidget(pcb_);
+    column->addWidget(tabs_);
+    column->addWidget(views_, 1);
+    drawers_ = new Drawers(doc_.store);
+    properties_ = new Properties(doc_);
+    messages_ = new QListWidget;
+    messages_->setWordWrap(true);
+    messages_->setFrameShape(QFrame::NoFrame);
+    messages_->setSelectionMode(QAbstractItemView::NoSelection);
+    auto *page = new QWidget;
+    auto *box = new QVBoxLayout(page);
+    box->setContentsMargins(6, 4, 6, 4);
+    box->addWidget(properties_);
+    box->addStretch();
+    tools_ = new QTabWidget;
+    tools_->setDocumentMode(true);
+    tools_->addTab(page, "Properties");
+    tools_->addTab(messages_, "Messages");
+    space_ = new Workspace(centre, drawers_, "Parts", tools_, "Tools");
+    setCentralWidget(space_);
+
+    hint_ = new QLabel;
+    place_ = new QLabel;
+    statusBar()->addWidget(hint_, 1);
+    statusBar()->addPermanentWidget(place_);
+    statusBar()->setSizeGripEnabled(false);
+
+    build_menus();
+    build_strip();
+
+    connect(&doc_, &Document::state_changed, this, &MainWindow::update_state);
+    connect(&doc_, &Document::selection_changed, this, &MainWindow::update_state);
+    for (EditView *view : {static_cast<EditView *>(canvas_), static_cast<EditView *>(board_), static_cast<EditView *>(pcb_)}) {
+        connect(view, &EditView::hover, hint_, &QLabel::setText);
+        connect(view, &EditView::button, this, [this](const QString &ref, bool down) {
+            press(QString::fromStdString(doc_.prefix()) + ref, down);
+        });
+        connect(view, &EditView::knob, this, [this](const QString &local, const QString &param, const QString &value) {
+            operate(QString::fromStdString(doc_.prefix()) + local, param, value);
+        });
+        connect(view, &EditView::edit_requested, this, [this] {
+            tools_->setCurrentIndex(0);
+            space_->right->open();
+            properties_->edit();
+        });
+        connect(view, &EditView::open_requested, this, [this](const QString &ref) {
+            const std::string full = doc_.prefix() + ref.toStdString();
+            if (!instrument(full).empty())
+                open_window(full);
+            else
+                doc_.open(full);
+        });
+        connect(view, &EditView::menu_requested, this, [this](QPoint at) {
+            QMenu *menu = sheet_menu();
+            menu->setAttribute(Qt::WA_DeleteOnClose);
+            menu->popup(at);
+        });
+        connect(view, &EditView::refused, this, [this](const QString &why) { statusBar()->showMessage(why, 5000); });
+    }
+    connect(tabs_, &QTabBar::currentChanged, this, [this](int i) {
+        if (i < kFixedTabs)
+            doc_.set_view(i == 0 ? View::Sheet : i == 1 ? View::Board : View::Pcb);
+        else if (i - kFixedTabs < static_cast<int>(doc_.tabs().size()))
+            doc_.open(std::string(doc_.tabs()[static_cast<std::size_t>(i - kFixedTabs)]));
+        show_view(); // if nothing has changed, the old tab stays
+    });
+    connect(tabs_, &QTabBar::tabCloseRequested, this, [this](int i) {
+        if (i >= kFixedTabs && i - kFixedTabs < static_cast<int>(doc_.tabs().size()))
+            doc_.close(std::string(doc_.tabs()[static_cast<std::size_t>(i - kFixedTabs)]));
+    }, Qt::QueuedConnection);
+    connect(properties_, &Properties::open_contents, this, [this](const QString &ref) {
+        doc_.open(doc_.prefix() + ref.toStdString());
+    }, Qt::QueuedConnection);
+    connect(properties_, &Properties::edit_pins, this, [this](const QString &key) { edit_pins(key.toStdString()); },
+            Qt::QueuedConnection);
+    connect(&doc_, &Document::view_changed, this, &MainWindow::show_view);
+    connect(&doc_, &Document::changed, this, &MainWindow::show_view);
+    connect(drawers_, &Drawers::picked, this, [this](const QString &module) {
+        if (runner_.active())
+            return;
+        drawers_->used(module);
+        space_->left->close_now();
+        view_->place_module(module.toStdString());
+        view_->setFocus();
+    });
+    connect(properties_, &Properties::failed, this, [this](const QString &m) { statusBar()->showMessage(m, 6000); });
+    connect(properties_, &Properties::choose_file, this, &MainWindow::load_memory);
+    connect(properties_, &Properties::restore_file, this, &MainWindow::restore_memory);
+    connect(&poll_, &QTimer::timeout, this, &MainWindow::poll);
+    poll_.setInterval(33);
+
+    QSettings s;
+    resize(1400, 900);
+    restoreGeometry(s.value("window/geometry").toByteArray());
+    for (auto [panel, key] : {std::pair{space_->left, "left"}, std::pair{space_->right, "right"}}) {
+        panel->set_width(s.value(QString("window/") + key + "_width", 300).toInt());
+        panel->set_pinned(s.value(QString("window/") + key + "_pinned", false).toBool());
+    }
+    Project untitled;
+    untitled.name = "Untitled";
+    doc_.reset(std::move(untitled));
+    update_state();
+}
+
+// ---------------------------------------------------------------- menus
+
+void MainWindow::build_menus() {
+    auto add = [this](QMenu *menu, const QString &text, const QKeySequence &key, auto slot) {
+        QAction *a = menu->addAction(text);
+        a->setShortcut(key);
+        actions_[QString(text).remove('&')] = a;
+        connect(a, &QAction::triggered, this, slot);
+        return a;
+    };
+    auto edits = [this](QAction *a, bool selection = false) {
+        editing_.push_back(a);
+        if (selection)
+            with_selection_.push_back(a);
+        return a;
+    };
+
+    QMenu *file = menuBar()->addMenu("&File");
+    add(file, "&New project...", QKeySequence::New, [this] { new_project(); });
+    add(file, "&Open...", QKeySequence::Open, [this] {
+        if (!keep_changes())
+            return;
+        const QString f = QFileDialog::getOpenFileName(this, "Open project", QSettings().value("files/folder").toString(),
+                                                       "Theseus projects (*.theseus)");
+        if (!f.isEmpty())
+            open(f);
+    });
+    recent_ = file->addMenu("Open &recent");
+    connect(recent_, &QMenu::aboutToShow, this, &MainWindow::fill_recent);
+    file->addSeparator();
+    save_ = add(file, "&Save", QKeySequence::Save, [this] { save(); });
+    add(file, "Save &as...", QKeySequence::SaveAs, [this] { save_as("Save project as", "Save"); });
+    file->addSeparator();
+    add(file, "&Export image...", {}, [this] { export_image(); });
+    add(file, "&Build sheet...", {}, [this] { export_build_sheet(); });
+    on_pcb_.push_back(add(file, "&Fabrication files...", {}, [this] { export_fabrication(); }));
+    on_pcb_.push_back(add(file, "Board for &KiCad...", {}, [this] { export_kicad(); }));
+    on_pcb_.push_back(add(file, "Board for an outside &router (.dsn)...", {}, [this] { export_dsn(); }));
+    file->addSeparator();
+    add(file, "&Quit", QKeySequence::Quit, [this] { close(); });
+
+    QMenu *edit = menuBar()->addMenu("&Edit");
+    undo_ = add(edit, "&Undo", QKeySequence::Undo, [this] { doc_.undo(); });
+    redo_ = add(edit, "&Redo", QKeySequence::Redo, [this] { doc_.redo(); });
+    redo_->setShortcuts({QKeySequence("Ctrl+Shift+Z"), QKeySequence("Ctrl+Y")});
+    edit->addSeparator();
+    edits(add(edit, "Cu&t", QKeySequence::Cut,
+              [this] {
+                  doc_.copy_selected();
+                  doc_.remove_selected();
+              }),
+          true);
+    QAction *copy = add(edit, "&Copy", QKeySequence::Copy, [this] { doc_.copy_selected(); });
+    with_selection_.push_back(copy);
+    edits(add(edit, "&Paste", QKeySequence::Paste, [this] { view_->paste(); }));
+    edits(add(edit, "&Duplicate", QKeySequence("Ctrl+D"), [this] { view_->duplicate(); }), true);
+    edits(add(edit, "D&elete", QKeySequence::Delete, [this] {
+        const bool some = !doc_.selection().empty(), undo = doc_.can_undo();
+        const auto before = doc_.parts().size();
+        doc_.remove_selected();
+        if (some && undo == doc_.can_undo() && doc_.parts().size() == before && !doc_.path().empty())
+            statusBar()->showMessage("Pins are taken away with Pins... in the properties of the subcircuit", 5000);
+    }), true);
+    add(edit, "Select &all", QKeySequence::SelectAll, [this] { doc_.select(view_->everything()); });
+    edit->addSeparator();
+    edits(add(edit, "&Move", QKeySequence("M"), [this] { view_->start_move(); }), true);
+    edits(add(edit, "R&otate", QKeySequence("R"), [this] { view_->transform(false); }));
+    edits(add(edit, "M&irror", QKeySequence("X"), [this] { view_->transform(true); }));
+    edits(add(edit, "Properties", QKeySequence("E"),
+              [this] {
+                  tools_->setCurrentIndex(0);
+                  space_->right->open();
+                  properties_->edit();
+              }),
+          true);
+    edit->addSeparator();
+    add(edit, "Cancel", QKeySequence("Esc"), [this] { view_->cancel(); });
+
+    QMenu *view = menuBar()->addMenu("&View");
+    show_sheet_ = add(view, "&Schematic", QKeySequence("Ctrl+1"), [this] { doc_.set_view(View::Sheet); });
+    show_board_ = add(view, "Proto&board", QKeySequence("Ctrl+2"), [this] {
+        if (doc_.project().has_board)
+            doc_.set_view(View::Board);
+        else
+            doc_.add_board();
+    });
+    show_pcb_ = add(view, "Printed &circuit board", QKeySequence("Ctrl+3"), [this] {
+        if (doc_.project().has_pcb)
+            doc_.set_view(View::Pcb);
+        else
+            doc_.add_pcb();
+    });
+    add(view, "Re&load symbols", QKeySequence("Ctrl+Shift+L"), [this] {
+        if (runner_.active())
+            return;
+        doc_.reload_symbols();
+        statusBar()->showMessage("Symbols read again from the modules", 4000);
+    });
+    show_sheet_->setCheckable(true);
+    show_board_->setCheckable(true);
+    show_pcb_->setCheckable(true);
+    view->addSeparator();
+    add(view, "Zoom to &fit", QKeySequence("Home"), [this] { view_->fit(); });
+    QAction *in = add(view, "Zoom &in", QKeySequence::ZoomIn, [this] { view_->zoom(1.25); });
+    in->setShortcuts({QKeySequence("Ctrl++"), QKeySequence("Ctrl+="), QKeySequence("F1")});
+    QAction *out = add(view, "Zoom &out", QKeySequence::ZoomOut, [this] { view_->zoom(0.8); });
+    out->setShortcuts({QKeySequence("Ctrl+-"), QKeySequence("F2")});
+    view->addSeparator();
+    levels_ = add(view, "Colour wires by &level", {}, [this](bool on) {
+        QSettings().setValue("view/levels", on);
+        if (!on)
+            view_->set_levels({});
+    });
+    levels_->setCheckable(true);
+    levels_->setChecked(QSettings().value("view/levels", false).toBool());
+    levels_->setToolTip("While a simulation runs");
+    missing_ = add(view, "Show &missing connections", {}, [this](bool on) {
+        QSettings().setValue("view/missing", on);
+        board_->show_missing(on);
+        pcb_->show_missing(on);
+    });
+    missing_->setCheckable(true);
+    missing_->setChecked(QSettings().value("view/missing", true).toBool());
+    board_->show_missing(missing_->isChecked());
+    pcb_->show_missing(missing_->isChecked());
+    on_board_.push_back(add(view, "&Wires to cut...", {}, [this] { WireList(doc_.board(), this).exec(); }));
+    view->addSeparator();
+    add(view, "&Parts", QKeySequence("F3"), [this] { space_->left->set_pinned(!space_->left->pinned()); });
+    add(view, "&Tools", QKeySequence("F4"), [this] { space_->right->set_pinned(!space_->right->pinned()); });
+    add(view, "&Control panel", QKeySequence("F6"), [this] {
+        ControlPanel *p = control_panel();
+        if (const QString key = project_key(); !key.isEmpty())
+            QSettings().remove("panels/" + key);
+        p->show();
+        p->raise();
+        p->activateWindow();
+    });
+    instrument_menu_ = view->addMenu("&Instruments");
+    connect(instrument_menu_, &QMenu::aboutToShow, this, [this] {
+        instrument_menu_->clear();
+        std::set<std::string> refs;
+        for (const Instance &x : doc_.everything())
+            if (!instrument(x.ref).empty())
+                refs.insert(x.ref);
+        for (const std::string &r : refs)
+            instrument_menu_->addAction(QString::fromStdString(r), this, [this, r] { open_window(r); });
+        if (refs.empty())
+            instrument_menu_->addAction("The sheet has no instrument with a window")->setEnabled(false);
+    });
+
+    QMenu *place = menuBar()->addMenu("&Place");
+    not_pcb_.push_back(edits(add(place, "&Part...", QKeySequence("A"), [this] {
+        space_->left->open();
+        drawers_->focus_search();
+    })));
+    edits(add(place, "&Wire", QKeySequence("W"), [this] { view_->draw_wire(); }));
+    on_board_.push_back(edits(add(place, "&Flat wire", QKeySequence("Shift+W"), [this] { board_->begin_wire(true); })));
+    edits(add(place, "Flip wire &corner", QKeySequence("/"), [this] { view_->flip_corner(); }));
+    on_sheet_.push_back(
+        edits(add(place, "&Label", QKeySequence("L"), [this] { canvas_->set_tool(Canvas::AddLabel); })));
+    on_sheet_.push_back(
+        edits(add(place, "Pin left &open", QKeySequence("Q"), [this] { canvas_->set_tool(Canvas::AddNoConnect); })));
+    not_pcb_.push_back(edits(add(place, "New &subcircuit...", {}, [this] { new_subcircuit(); })));
+    edits(add(place, "&Text", QKeySequence("T"), [this] { view_->add_note(); }));
+    QMenu *boards = place->addMenu("Proto&board");
+    boards_ = boards->menuAction();
+    on_board_.push_back(boards_);
+    for (const auto &[name, text] : kBoardPresets) {
+        boards->addAction(QString::fromStdString(text), this, [this, name] {
+            board_->place_board(name);
+            board_->setFocus();
+        });
+        if (name == "bb-105")
+            boards->addSeparator();
+    }
+    boards->addSeparator();
+    QAction *standing = boards->addAction("New boards stand upright", this, [](bool on) { set_vertical_boards(on); });
+    standing->setCheckable(true);
+    connect(boards, &QMenu::aboutToShow, standing, [standing] { standing->setChecked(vertical_boards()); });
+    on_board_.push_back(place->addSeparator());
+    for (QAction *a : {edits(add(place, "&Next part of the schematic", QKeySequence("N"),
+                                 [this] {
+                                     if (!board_->place_next())
+                                         statusBar()->showMessage("Every part of the schematic is on the board", 5000);
+                                 })),
+                       edits(add(place, "Place the &rest for me", {}, [this] { board_->place_rest(); })),
+                       edits(add(place, "Wire the r&est for me", {}, [this] { board_->wire_rest(); }))}) {
+        on_board_.push_back(a);
+        with_both_.push_back(a);
+    }
+    place->addSeparator();
+    not_pcb_.push_back(edits(add(place, "&VCC", QKeySequence("V"), [this] { view_->place_module("vcc"); })));
+    not_pcb_.push_back(edits(add(place, "&GND", QKeySequence("G"), [this] { view_->place_module("gnd"); })));
+
+    QMenu *pcb = menuBar()->addMenu("P&CB");
+    on_pcb_.push_back(pcb->menuAction());
+    on_pcb_.push_back(edits(add(pcb, "&Track", {}, [this] { pcb_->draw_wire(); })));
+    on_pcb_.push_back(edits(add(pcb, "Other &side", QKeySequence("V"), [this] { pcb_->switch_layer(); })));
+    on_pcb_.push_back(edits(add(pcb, "&Finish the track", QKeySequence("F"), [this] { pcb_->finish_track(); })));
+    on_pcb_.push_back(add(pcb, "Select the &net", QKeySequence("U"), [this] { pcb_->select_net(); }));
+    on_pcb_.push_back(edits(add(pcb, "Net &classes...", {}, [this] { pcb_->edit_classes(); })));
+    pcb->addSeparator();
+    on_pcb_.push_back(edits(add(pcb, "&Update from the schematic", {}, [this] { pcb_->update_from_sheet(); })));
+    on_pcb_.push_back(edits(add(pcb, "&Fit the board to the parts", {}, [this] { pcb_->fit_outline(); })));
+    on_pcb_.push_back(edits(add(pcb, "&Lock or unlock the parts", QKeySequence("L"), [this] { pcb_->lock_parts(); })));
+    on_pcb_.push_back(edits(add(pcb, "&Arrange the parts", {}, [this] { pcb_->arrange(); })));
+    pcb->addSeparator();
+    on_pcb_.push_back(edits(add(pcb, "&Route the missing connections", {}, [this] { pcb_->autoroute(); })));
+    on_pcb_.push_back(edits(add(pcb, "Router &time...", {}, [this] { pcb_->edit_route_time(); })));
+    on_pcb_.push_back(edits(add(pcb, "Tid&y the tracks", {}, [this] { pcb_->tidy(); })));
+    on_pcb_.push_back(edits(add(pcb, "Take the routes of an outside router (.ses)...", {}, [this] { import_ses(); })));
+    on_pcb_.push_back(edits(add(pcb, "Remove all &tracks and vias", {}, [this] { pcb_->unroute(); })));
+    on_pcb_.push_back(edits(add(pcb, "Add a copper &plane...", {}, [this] { pcb_->add_zone(); })));
+    on_pcb_.push_back(edits(add(pcb, "Remove the copper planes", {}, [this] { pcb_->remove_zones(); })));
+
+    QMenu *simulate = menuBar()->addMenu("&Simulate");
+    run_ = add(simulate, "&Run", QKeySequence("F5"), [this] {
+        if (runner_.active() && !runner_.paused()) {
+            runner_.set_paused(true);
+            for (auto &[ref, w] : recorders_)
+                w->set_paused(true);
+            update_state();
+        } else {
+            run();
+        }
+    });
+    stop_ = add(simulate, "&Stop", QKeySequence("Shift+F5"), [this] { stop(); });
+    restart_ = add(simulate, "Power off and &on", QKeySequence("Ctrl+F5"), [this] {
+        stop();
+        run();
+    });
+    simulate->addSeparator();
+    QMenu *speed = simulate->addMenu("Speed &limit");
+    auto *group = new QActionGroup(this);
+    for (double x : {0.01, 0.1, 0.25, 0.5, 1.0, 2.0, 0.0}) {
+        QAction *a = speed->addAction(x > 0 ? QString::number(x) + "x" : "None");
+        a->setCheckable(true);
+        group->addAction(a);
+        connect(speed, &QMenu::aboutToShow, a, [this, a, x] { a->setChecked(x == doc_.project().speed); });
+        connect(a, &QAction::triggered, this, [this, x] {
+            doc_.set_speed(x);
+            runner_.set_speed(x);
+        });
+    }
+    QMenu *debuggers = simulate->addMenu("&Debugger");
+    connect(debuggers, &QMenu::aboutToShow, this, [this, debuggers] {
+        debuggers->clear();
+        for (const std::string &ref : runner_.cpus())
+            debuggers->addAction(QString::fromStdString(ref), this, [this, ref] {
+                DebuggerWindow *w = debugger(ref);
+                w->show();
+                w->raise();
+            });
+        if (debuggers->isEmpty())
+            debuggers->addAction(runner_.active() ? "No chip of this circuit has a debugger" : "Run the circuit first")
+                ->setEnabled(false);
+    });
+    simulate->addSeparator();
+    add(simulate, "&Programs...", QKeySequence(), [this] {
+        ProgramsDialog d(doc_.project().builds, doc_.project().folder(), this);
+        connect(&d, &ProgramsDialog::make, this, [this, &d] {
+            doc_.set_builds(d.result());
+            try {
+                make_programs(true);
+                d.report("Made.");
+            } catch (const std::exception &e) {
+                d.report(QString::fromUtf8(e.what()));
+            }
+        });
+        if (d.exec() == QDialog::Accepted)
+            doc_.set_builds(d.result());
+    });
+    add(simulate, "&Check design", QKeySequence("F8"), [this] { check(); });
+
+    QMenu *preferences = menuBar()->addMenu("P&references");
+    QMenu *colours = preferences->addMenu("&Colours");
+    connect(colours, &QMenu::aboutToShow, this, [this, colours] {
+        colours->clear();
+        const QString now = QSettings().value("view/theme", "dark").toString();
+        for (const QString &name : Theme::available()) {
+            QAction *a = colours->addAction(name, this, [this, name] { apply_theme(name); });
+            a->setCheckable(true);
+            a->setChecked(name == now);
+        }
+        colours->addSeparator();
+        colours->addAction("Edit these colours...", this, [this, now] {
+            try {
+                QDesktopServices::openUrl(QUrl::fromLocalFile(Theme::editable_file(now)));
+            } catch (const std::exception &e) {
+                complain(QString::fromUtf8(e.what()));
+            }
+        });
+        colours->addAction("Read the file again", this, [this, now] { apply_theme(now); });
+        colours->addAction("Open the colours folder", this, [] {
+            QDir().mkpath(Theme::user_folder());
+            QDesktopServices::openUrl(QUrl::fromLocalFile(Theme::user_folder()));
+        });
+    });
+
+    QMenu *help = menuBar()->addMenu("&Help");
+    add(help, "&Keys and mouse", QKeySequence("Shift+F1"), [this] {
+        QMessageBox box(QMessageBox::NoIcon, "Keys and mouse", {}, QMessageBox::Close, this);
+        box.setTextFormat(Qt::RichText);
+        box.setText("<table cellpadding=3>"
+                    "<tr><td><b>Left or right edge</b></td><td>Rest the mouse there to open parts or tools</td></tr>"
+                    "<tr><td><b>Wheel</b></td><td>Zoom</td></tr>"
+                    "<tr><td><b>Middle or right button</b></td><td>Drag to pan</td></tr>"
+                    "<tr><td><b>Click an open pin</b></td><td>Starts a wire</td></tr>"
+                    "<tr><td><b>Drag a part</b></td><td>Wires follow</td></tr>"
+                    "<tr><td><b>Double click a subcircuit</b></td><td>Opens its contents in a tab</td></tr>"
+                    "<tr><td><b>Right click</b></td><td>Menu of a part or of the sheet</td></tr>"
+                    "<tr><td><b>Double click</b></td><td>Properties of a part; while running, opens a terminal</td></tr>"
+                    "<tr><td><b>A W L T Q V G</b></td><td>Part, wire, label, text, open pin, VCC, GND</td></tr>"
+                    "<tr><td><b>M R X E Del</b></td><td>Move, rotate, mirror, properties, delete</td></tr>"
+                    "<tr><td><b>/ Esc Home</b></td><td>Flip wire corner, cancel, zoom to fit</td></tr>"
+                    "<tr><td><b>Ctrl+1 Ctrl+2 Ctrl+3</b></td><td>Schematic, protoboard, printed circuit board</td></tr>"
+                    "<tr><td><b>On a protoboard</b></td><td>Click a free hole to start a wire, drag the end of a wire or "
+                    "lead to another hole, N takes the next part of the schematic, Shift+W draws flat wires, where "
+                    "Shift+click makes corners. Drag the middle of a flat wire to move it aside; 0 to 9 are its colours</td></tr>"
+                    "<tr><td><b>On a printed circuit board</b></td><td>W draws a track from a pad, V goes to the other "
+                    "side with a via, / turns the corner, double click ends; R turns a part, X puts it on the other side; "
+                    "drag the edge of the board to size it</td></tr>"
+                    "<tr><td><b>F5 Shift+F5 F8</b></td><td>Run or pause, stop, check design</td></tr>"
+                    "<tr><td><b>While running</b></td><td>Click push buttons on the sheet to press them</td></tr>"
+                    "<tr><td><b>Scope and analyzer</b></td><td>Space runs or stops, S records once, the wheel changes the "
+                    "time or zooms, left and right click set cursors A and B; "
+                    "on the analyzer Shift+click sets B, and right click opens the menu of a trace</td></tr>"
+                    "</table>");
+        box.exec();
+    });
+    add(help, "&About Theseus", {}, [this] {
+        QMessageBox::about(this, "About Theseus",
+                           "<b>Theseus</b><p>Simulates electronic circuits at the level of real pins and delays.</p>"
+                           "<p>GNU AGPL, version 3 or later. Symbols from the KiCad libraries (CC BY-SA 4.0); "
+                           "see THIRD_PARTY.md.</p>");
+    });
+}
+
+void MainWindow::build_strip() {
+    auto *strip = new QWidget;
+    auto *row = new QHBoxLayout(strip);
+    row->setContentsMargins(0, 0, 8, 0);
+    row->setSpacing(2);
+    speed_label_ = new QLabel;
+    speed_label_->setMinimumWidth(170);
+    speed_label_->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+    speed_label_->setToolTip("Simulated time, and speed compared with the real circuit");
+    run_button_ = new QToolButton;
+    stop_button_ = new QToolButton;
+    for (QToolButton *b : {run_button_, stop_button_})
+        b->setAutoRaise(true);
+    run_button_->setToolTip("Run or pause (F5)");
+    stop_button_->setToolTip("Stop (Shift+F5)");
+    connect(run_button_, &QToolButton::clicked, run_, &QAction::trigger);
+    connect(stop_button_, &QToolButton::clicked, stop_, &QAction::trigger);
+    row->addWidget(speed_label_);
+    row->addWidget(run_button_);
+    row->addWidget(stop_button_);
+    menuBar()->setCornerWidget(strip);
+}
+
+void MainWindow::apply_theme(const QString &name) {
+    try {
+        Theme::load(name).apply();
+        QSettings().setValue("view/theme", name);
+        update_state();
+    } catch (const std::exception &e) {
+        complain(QString::fromUtf8(e.what()));
+    }
+}
+
+void MainWindow::show_view() {
+    view_ = doc_.view() == View::Board ? static_cast<EditView *>(board_)
+            : doc_.view() == View::Pcb ? static_cast<EditView *>(pcb_)
+                                       : canvas_;
+    if (views_->currentWidget() != view_) {
+        canvas_->stop();
+        board_->stop();
+        pcb_->stop();
+        views_->setCurrentWidget(view_);
+        view_->setFocus();
+    }
+    const QSignalBlocker quiet(tabs_);
+    const auto &open = doc_.tabs();
+    while (tabs_->count() - kFixedTabs > static_cast<int>(open.size()))
+        tabs_->removeTab(tabs_->count() - 1);
+    int current = doc_.view() == View::Board ? 1 : doc_.view() == View::Pcb ? 2 : 0;
+    for (int i = 0; i < static_cast<int>(open.size()); i++) {
+        const std::string &path = open[static_cast<std::size_t>(i)];
+        const QString text = QString::fromStdString(path);
+        if (i + kFixedTabs == tabs_->count())
+            tabs_->addTab(text);
+        else if (tabs_->tabText(i + kFixedTabs) != text)
+            tabs_->setTabText(i + kFixedTabs, text);
+        const Part *p = doc_.find(path);
+        const ModuleInfo *m = p ? doc_.store.module(p->module) : nullptr;
+        tabs_->setTabToolTip(i + kFixedTabs, m ? QString::fromStdString(m->title) : QString());
+        if (path == doc_.path())
+            current = i + kFixedTabs;
+    }
+    tabs_->setCurrentIndex(current);
+}
+
+void MainWindow::new_subcircuit() {
+    PinsDialog d(PinsDialog::unnamed(), nullptr, this);
+    d.setWindowTitle("New subcircuit");
+    if (d.exec() != QDialog::Accepted)
+        return;
+    view_->place_module("sub:" + doc_.add_inside(d.result()));
+    view_->setFocus();
+}
+
+void MainWindow::edit_pins(const std::string &key) {
+    const auto it = doc_.project().insides.find(key);
+    if (runner_.active() || it == doc_.project().insides.end())
+        return;
+    const ModuleInfo *base = doc_.store.module(it->second.base);
+    PinsDialog d(it->second, base, this);
+    if (d.exec() != QDialog::Accepted)
+        return;
+    try {
+        doc_.set_pins(key, d.result());
+    } catch (const std::exception &e) {
+        complain(QString::fromUtf8(e.what()));
+    }
+}
+
+void MainWindow::update_state() {
+    const bool running = runner_.active(), paused = runner_.paused();
+    setWindowTitle(QString::fromStdString(doc_.project().name) + "[*] - Theseus");
+    setWindowModified(doc_.modified());
+    undo_->setEnabled(!running && doc_.can_undo());
+    redo_->setEnabled(!running && doc_.can_redo());
+    for (QAction *a : editing_)
+        a->setEnabled(!running);
+    for (QAction *a : with_selection_)
+        a->setEnabled(!doc_.selection().empty() && (!running || a->shortcut() == QKeySequence(QKeySequence::Copy)));
+    const Project &project = doc_.project();
+    const bool board = doc_.view() == View::Board, pcb = doc_.view() == View::Pcb, sheet = !board && !pcb;
+    const bool both = project.has_sheet && project.has_board;
+    const View root = doc_.root();
+    const bool main = doc_.path().empty();
+    for (QAction *a : on_sheet_) {
+        a->setVisible(sheet);
+        a->setEnabled(sheet && !running);
+    }
+    for (QAction *a : on_board_) {
+        a->setVisible(board);
+        a->setEnabled(board && !running);
+    }
+    for (QAction *a : on_pcb_) {
+        a->setVisible(pcb);
+        a->setEnabled(pcb && !running);
+    }
+    for (QAction *a : not_pcb_) {
+        a->setVisible(!pcb);
+        a->setEnabled(!pcb && !running);
+    }
+    for (QAction *a : with_both_)
+        a->setEnabled(board && both && !running);
+    missing_->setVisible(both || project.has_pcb);
+    // While it runs, only the view that runs can be shown, and the contents of its subcircuits.
+    show_sheet_->setChecked(sheet && main);
+    show_sheet_->setEnabled(project.has_sheet && (!running || root == View::Sheet));
+    show_board_->setChecked(board);
+    show_board_->setEnabled(!running || root == View::Board);
+    show_board_->setText(project.has_board ? "Proto&board" : "Build on a proto&board");
+    show_pcb_->setChecked(pcb);
+    show_pcb_->setEnabled(project.has_sheet && (!running || root == View::Pcb));
+    show_pcb_->setText(project.has_pcb ? "Printed &circuit board" : "Make a printed &circuit board");
+    {
+        const QSignalBlocker quiet(tabs_);
+        tabs_->setTabVisible(0, project.has_sheet);
+        tabs_->setTabVisible(1, project.has_board);
+        tabs_->setTabVisible(2, project.has_pcb);
+        tabs_->setTabEnabled(0, !running || root == View::Sheet);
+        tabs_->setTabEnabled(1, !running || root == View::Board);
+        tabs_->setTabEnabled(2, !running || root == View::Pcb);
+    }
+    tabs_->setVisible(project.has_sheet + project.has_board + project.has_pcb > 1 || !doc_.tabs().empty());
+
+    run_->setText(running && !paused ? "&Pause" : running ? "&Continue" : "&Run");
+    stop_->setEnabled(running);
+    restart_->setEnabled(running);
+
+    const Theme &t = Theme::current();
+    run_button_->setIcon(running && !paused ? icon(Shape::Pause, t["text"]) : icon(Shape::Play, t["wire"]));
+    stop_button_->setIcon(icon(Shape::Stop, running ? t["error"] : t["text_dim"]));
+    stop_button_->setEnabled(running);
+    if (!running)
+        speed_label_->clear();
+    else if (paused)
+        speed_label_->setText("Paused");
+}
+
+// ---------------------------------------------------------------- files
+
+void MainWindow::complain(const QString &text) { QMessageBox::warning(this, "Theseus", text); }
+
+bool MainWindow::keep_changes() {
+    if (!doc_.modified())
+        return true;
+    const auto answer = QMessageBox::question(this, "Theseus",
+                                              "Save the changes to '" + QString::fromStdString(doc_.project().name) + "'?",
+                                              QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel);
+    return answer == QMessageBox::Discard || (answer == QMessageBox::Save && save());
+}
+
+bool MainWindow::open(const QString &file) {
+    stop();
+    try {
+        Project p;
+        p.load(file.toStdString());
+        doc_.reset(std::move(p));
+        close_windows();
+        messages_->clear();
+        canvas_->fit();
+        board_->fit();
+        remember(file);
+        return true;
+    } catch (const std::exception &e) {
+        complain(QString::fromUtf8(e.what()));
+        return false;
+    }
+}
+
+bool MainWindow::start() {
+    while (true) {
+        QDialog d(this);
+        d.setWindowTitle("Theseus");
+        auto *layout = new QVBoxLayout(&d);
+        layout->addWidget(new QLabel("Every circuit lives in a project folder, which also holds its memories and programs."));
+        auto *recent = new QListWidget;
+        for (const QString &f : recent_projects())
+            recent->addItem(f);
+        if (recent->count()) {
+            layout->addWidget(new QLabel("Recent projects:"));
+            layout->addWidget(recent);
+            recent->setCurrentRow(0);
+        } else {
+            recent->hide();
+        }
+        auto *buttons = new QDialogButtonBox;
+        QPushButton *create = buttons->addButton("&New project...", QDialogButtonBox::ActionRole);
+        QPushButton *browse = buttons->addButton("Open &other...", QDialogButtonBox::ActionRole);
+        QPushButton *chosen = recent->count() ? buttons->addButton("&Open", QDialogButtonBox::AcceptRole) : nullptr;
+        buttons->addButton("&Quit", QDialogButtonBox::RejectRole);
+        layout->addWidget(buttons);
+        enum { Quit, New, Browse, Recent } what = Quit;
+        connect(create, &QPushButton::clicked, &d, [&] { what = New, d.accept(); });
+        connect(browse, &QPushButton::clicked, &d, [&] { what = Browse, d.accept(); });
+        if (chosen)
+            connect(chosen, &QPushButton::clicked, &d, [&] { what = Recent, d.accept(); });
+        connect(recent, &QListWidget::itemActivated, &d, [&] { what = Recent, d.accept(); });
+        connect(buttons, &QDialogButtonBox::rejected, &d, &QDialog::reject);
+        if (d.exec() != QDialog::Accepted || what == Quit)
+            return false;
+        if (what == New && new_project())
+            return true;
+        if (what == Recent && recent->currentItem() && open(recent->currentItem()->text()))
+            return true;
+        if (what == Browse) {
+            const QString f = QFileDialog::getOpenFileName(this, "Open project", QSettings().value("files/folder").toString(),
+                                                           "Theseus projects (*.theseus)");
+            if (!f.isEmpty() && open(f))
+                return true;
+        }
+    }
+}
+
+bool MainWindow::save() {
+    if (doc_.project().file.empty())
+        return save_as("Save project", "Save");
+    try {
+        doc_.saved(doc_.project().file, doc_.project().name);
+        return true;
+    } catch (const std::exception &e) {
+        complain(QString::fromUtf8(e.what()));
+        return false;
+    }
+}
+
+// Every project has its own folder, which also holds the contents of its memories.
+bool MainWindow::save_as(const QString &title, const QString &button) {
+    QDialog d(this);
+    d.setWindowTitle(title);
+    auto *f = new QFormLayout(&d);
+    auto *name = new QLineEdit(QString::fromStdString(doc_.project().name));
+    name->selectAll();
+    f->addRow("Name", name);
+    auto *where = new QLineEdit(QSettings().value("files/folder", QDir::homePath()).toString());
+    where->setMinimumWidth(360);
+    auto *browse = new QPushButton("Browse...");
+    auto *row = new QHBoxLayout;
+    row->addWidget(where, 1);
+    row->addWidget(browse);
+    f->addRow("Create in", row);
+    connect(browse, &QPushButton::clicked, &d, [&] {
+        const QString s = QFileDialog::getExistingDirectory(&d, "Create in", where->text());
+        if (!s.isEmpty())
+            where->setText(s);
+    });
+    auto *schematic = new QRadioButton("Schematic"), *board = new QRadioButton("Protoboard");
+    // Something that has been drawn cannot change its kind; a board can be added to a schematic at any time.
+    (doc_.project().has_sheet ? schematic : board)->setChecked(true);
+    const bool fixed = !doc_.project().schematic.empty() || doc_.project().has_board;
+    schematic->setEnabled(!fixed || doc_.project().has_sheet);
+    board->setEnabled(!fixed || !doc_.project().has_sheet);
+    f->addRow("Design by", schematic);
+    f->addRow("", board);
+    auto *result = new QLabel;
+    result->setEnabled(false);
+    f->addRow(result);
+    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Cancel);
+    QPushButton *ok = buttons->addButton(button, QDialogButtonBox::AcceptRole);
+    f->addRow(buttons);
+    connect(buttons, &QDialogButtonBox::accepted, &d, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &d, &QDialog::reject);
+    auto target = [&] { return QDir(where->text()).filePath(name->text().trimmed()); };
+    auto look = [&] {
+        const QString n = name->text().trimmed();
+        const bool good = !n.isEmpty() && !n.contains('/') && !n.startsWith('.') && QDir(where->text()).exists();
+        const bool taken = good && QFileInfo::exists(target());
+        ok->setEnabled(good && !taken);
+        result->setText(!good ? "Give a name and an existing folder"
+                        : taken ? target() + " exists already"
+                                : target());
+    };
+    connect(name, &QLineEdit::textChanged, &d, look);
+    connect(where, &QLineEdit::textChanged, &d, look);
+    look();
+    if (d.exec() != QDialog::Accepted)
+        return false;
+
+    const fs::path folder = target().toStdString(), old = doc_.project().file.empty() ? fs::path() : doc_.project().folder();
+    const std::string n = name->text().trimmed().toStdString();
+    try {
+        fs::create_directories(folder / "memory");
+        if (!old.empty() && fs::is_directory(old / "memory"))
+            fs::copy(old / "memory", folder / "memory", fs::copy_options::recursive);
+        if (!fixed && board->isChecked()) {
+            Project p = doc_.project();
+            p.has_sheet = false;
+            p.has_board = true;
+            p.board.boards.push_back({.at = {}, .vertical = vertical_boards()});
+            doc_.reset(std::move(p));
+            board_->fit();
+        }
+        doc_.saved(folder / (n + ".theseus"), n);
+    } catch (const std::exception &e) {
+        complain(QString::fromUtf8(e.what()));
+        return false;
+    }
+    QSettings().setValue("files/folder", where->text());
+    remember(QString::fromStdString(doc_.project().file.string()));
+    return true;
+}
+
+bool MainWindow::new_project() {
+    if (!keep_changes())
+        return false;
+    stop();
+    const Project before = doc_.project();
+    Project p;
+    p.name = "Untitled";
+    doc_.reset(std::move(p));
+    messages_->clear();
+    canvas_->fit();
+    board_->fit();
+    if (save_as("New project", "Create"))
+        return true;
+    // Back to what was open. Unsaved changes were given up above.
+    if (!before.file.empty())
+        open(QString::fromStdString(before.file.string()));
+    return false;
+}
+
+void MainWindow::load_memory(const QString &ref, const QString &param) {
+    const QString from = QFileDialog::getOpenFileName(this, "Contents of " + ref, QSettings().value("files/images").toString(),
+                                                      "Memory images (*.bin *.hex *.rom *.ihx);;All files (*)");
+    if (from.isEmpty())
+        return;
+    QSettings().setValue("files/images", QFileInfo(from).path());
+    if (doc_.project().file.empty() && !save_as("Save the project first", "Save"))
+        return;
+    QString ending = QFileInfo(from).suffix().toLower();
+    if (ending.isEmpty())
+        ending = "bin";
+    const fs::path folder = doc_.project().folder() / "memory";
+    const std::string name = (doc_.key().empty() ? "" : doc_.key() + ".") + ref.toStdString() + "." + ending.toStdString();
+    try {
+        fs::create_directories(folder);
+        if (!fs::exists(folder / name) || !fs::equivalent(from.toStdString(), folder / name))
+            fs::copy_file(from.toStdString(), folder / name, fs::copy_options::overwrite_existing);
+        fs::create_directories(folder / "original");
+        fs::copy_file(folder / name, folder / "original" / name, fs::copy_options::overwrite_existing);
+        doc_.set_param(ref.toStdString(), param.toStdString(), "memory/" + name);
+    } catch (const std::exception &e) {
+        complain(QString::fromUtf8(e.what()));
+    }
+}
+
+void MainWindow::restore_memory(const QString &ref, const QString &param) {
+    const Part *part = doc_.part(ref.toStdString());
+    const auto value = part ? part->params.find(param.toStdString()) : decltype(part->params.find("")){};
+    if (!part || value == part->params.end())
+        return;
+    const fs::path file = doc_.project().folder() / value->second, original = file.parent_path() / "original" / file.filename();
+    try {
+        if (!fs::exists(original)) {
+            complain("The project holds no original contents for " + ref);
+            return;
+        }
+        fs::copy_file(original, file, fs::copy_options::overwrite_existing);
+        statusBar()->showMessage("Original contents of " + ref + " restored", 6000);
+    } catch (const std::exception &e) {
+        complain(QString::fromUtf8(e.what()));
+    }
+}
+
+void MainWindow::export_image() {
+    if (doc_.parts().empty())
+        return;
+    QString f = QFileDialog::getSaveFileName(this, "Export image", QString::fromStdString(doc_.project().name) + ".png",
+                                             "PNG image (*.png)");
+    if (f.isEmpty())
+        return;
+    if (!f.endsWith(".png", Qt::CaseInsensitive))
+        f += ".png";
+    if (!save_image(f))
+        complain("Cannot write '" + f + "'");
+}
+
+void MainWindow::export_fabrication() {
+    if (!doc_.project().has_pcb)
+        return;
+    const QString folder = QFileDialog::getExistingDirectory(this, "Folder for the fabrication files",
+                                                             QString::fromStdString(doc_.project().folder().string()));
+    if (folder.isEmpty())
+        return;
+    try {
+        const std::string name = doc_.project().file.empty() ? "board" : doc_.project().file.stem().string();
+        const Netlist sheet = extract_netlist(doc_.project().schematic, doc_.store);
+        const auto files = write_fabrication(doc_.pcb(), doc_.store, folder.toStdString(), name, &sheet);
+        check();
+        statusBar()->showMessage(QString("Wrote %1 files to %2. Look at the messages before you order the board.")
+                                     .arg(files.size())
+                                     .arg(folder),
+                                 8000);
+    } catch (const std::exception &e) {
+        complain(QString::fromUtf8(e.what()));
+    }
+}
+
+void MainWindow::export_kicad() {
+    if (!doc_.project().has_pcb)
+        return;
+    const std::string name = doc_.project().file.empty() ? "board" : doc_.project().file.stem().string();
+    QString f = QFileDialog::getSaveFileName(this, "Board for KiCad",
+                                             QString::fromStdString((doc_.project().folder() / (name + ".kicad_pcb")).string()),
+                                             "KiCad board (*.kicad_pcb)");
+    if (f.isEmpty())
+        return;
+    if (!f.endsWith(".kicad_pcb"))
+        f += ".kicad_pcb";
+    try {
+        const Netlist sheet = extract_netlist(doc_.project().schematic, doc_.store);
+        write_kicad_pcb(doc_.pcb(), doc_.store, &sheet, f.toStdString());
+        statusBar()->showMessage("Wrote " + f + ". KiCad fills the copper planes again with B.", 8000);
+    } catch (const std::exception &e) {
+        complain(QString::fromUtf8(e.what()));
+    }
+}
+
+void MainWindow::export_dsn() {
+    if (!doc_.project().has_pcb)
+        return;
+    const std::string name = doc_.project().file.empty() ? "board" : doc_.project().file.stem().string();
+    QString f = QFileDialog::getSaveFileName(this, "Board for an outside router",
+                                             QString::fromStdString((doc_.project().folder() / (name + ".dsn")).string()),
+                                             "Specctra design (*.dsn)");
+    if (f.isEmpty())
+        return;
+    if (!f.endsWith(".dsn"))
+        f += ".dsn";
+    try {
+        write_dsn(doc_.pcb(), doc_.store, extract_netlist(doc_.project().schematic, doc_.store), f.toStdString());
+        statusBar()->showMessage("Wrote " + f + ". Route it, then take the .ses back from the PCB menu.", 8000);
+    } catch (const std::exception &e) {
+        complain(QString::fromUtf8(e.what()));
+    }
+}
+
+void MainWindow::import_ses() {
+    if (!doc_.project().has_pcb)
+        return;
+    const QString f = QFileDialog::getOpenFileName(this, "Routes of an outside router",
+                                                   QString::fromStdString(doc_.project().folder().string()),
+                                                   "Specctra session (*.ses)");
+    if (f.isEmpty())
+        return;
+    try {
+        Pcb b = doc_.pcb();
+        const int nets = read_ses(b, f.toStdString());
+        const std::size_t tracks = b.tracks.size(), vias = b.vias.size();
+        doc_.commit(std::move(b));
+        const Comparison c = compare(doc_.project().schematic, doc_.pcb(), doc_.store);
+        statusBar()->showMessage(QString("Took %1 nets: %2 tracks, %3 vias; %4 connections missing")
+                                     .arg(nets).arg(tracks).arg(vias).arg(c.missing.size()), 8000);
+    } catch (const std::exception &e) {
+        complain(QString::fromUtf8(e.what()));
+    }
+}
+
+void MainWindow::export_build_sheet() {
+    if (!doc_.project().has_board || doc_.board().empty()) {
+        complain("The project has no protoboard: a build sheet tells how to build one on the bench.");
+        return;
+    }
+    QString f = QFileDialog::getSaveFileName(this, "Build sheet", QString::fromStdString(doc_.project().name) + ".html",
+                                             "Web page, to print from a browser (*.html);;PDF (*.pdf)");
+    if (f.isEmpty())
+        return;
+    if (!f.endsWith(".html", Qt::CaseInsensitive) && !f.endsWith(".pdf", Qt::CaseInsensitive))
+        f += ".html";
+    if (!save_build_sheet(f))
+        complain("Cannot write '" + f + "'");
+}
+
+bool MainWindow::save_build_sheet(const QString &file) {
+    // The picture shows the board without the state of a run, on white, which prints well.
+    const Box b = board_->content();
+    const double scale = 0.12, margin = 2 * kGrid;
+    QImage image(QSize(int((b.right - b.left + 2 * margin) * scale), int((b.bottom - b.top + 2 * margin) * scale)),
+                 QImage::Format_RGB32);
+    image.fill(Qt::white);
+    {
+        const Selection keep = doc_.selection();
+        if (doc_.view() == View::Board)
+            doc_.select({});
+        QPainter p(&image);
+        board_->draw(p, image.size(), scale, QPointF(margin - b.left, margin - b.top) * scale, false);
+        p.end();
+        if (doc_.view() == View::Board)
+            doc_.select(keep);
+    }
+    return ::save_build_sheet(file, doc_.project(), doc_.store, bare_end(), image);
+}
+
+bool MainWindow::save_image(const QString &file) {
+    const Box b = view_->content();
+    const double scale = 0.12, margin = 6 * kGrid;
+    QImage image(QSize(int((b.right - b.left + 2 * margin) * scale), int((b.bottom - b.top + 2 * margin) * scale)),
+                 QImage::Format_RGB32);
+    image.fill(Theme::current()["background"]);
+    {
+        const Selection keep = doc_.selection();
+        doc_.select({});
+        QPainter p(&image);
+        view_->draw(p, image.size(), scale, QPointF(margin - b.left, margin - b.top) * scale, false);
+        p.end();
+        doc_.select(keep);
+    }
+    return image.save(file);
+}
+
+void MainWindow::remember(const QString &file) {
+    QSettings s;
+    QStringList l = s.value("files/recent").toStringList();
+    const QString path = QFileInfo(file).absoluteFilePath();
+    l.removeAll(path);
+    l.prepend(path);
+    while (l.size() > 10)
+        l.removeLast();
+    s.setValue("files/recent", l);
+}
+
+// The recent projects that are still there; the others are forgotten, so they leave room for new ones.
+QStringList MainWindow::recent_projects() {
+    QSettings s;
+    const QStringList all = s.value("files/recent").toStringList();
+    QStringList there;
+    for (const QString &f : all)
+        if (QFileInfo(f).isFile())
+            there.append(f);
+    if (there != all)
+        s.setValue("files/recent", there);
+    return there;
+}
+
+void MainWindow::fill_recent() {
+    recent_->clear();
+    for (const QString &f : recent_projects())
+        recent_->addAction(f, this, [this, f] {
+            if (keep_changes())
+                open(f);
+        });
+    if (recent_->isEmpty())
+        recent_->addAction("Nothing yet")->setEnabled(false);
+}
+
+void MainWindow::closeEvent(QCloseEvent *e) {
+    if (!keep_changes()) {
+        e->ignore();
+        return;
+    }
+    stop();
+    QSettings s;
+    s.setValue("window/geometry", saveGeometry());
+    for (auto [panel, key] : {std::pair{space_->left, "left"}, std::pair{space_->right, "right"}}) {
+        s.setValue(QString("window/") + key + "_width", panel->wanted_width());
+        s.setValue(QString("window/") + key + "_pinned", panel->pinned());
+    }
+    close_windows();
+    e->accept();
+}
+
+// ---------------------------------------------------------------- simulation
+
+std::string MainWindow::instrument(const std::string &ref) const {
+    if (const Part *p = doc_.find(ref))
+        if ((p->module == "serial-terminal" || p->module == "oscilloscope" ||
+                              p->module == "logic-analyzer" || p->module == "bench-supply" || p->module == "signal-generator" ||
+                              p->module == "function-generator"))
+            return p->module;
+    return {};
+}
+
+void MainWindow::open_window(const std::string &ref) {
+    const std::string module = instrument(ref);
+    QWidget *w = recorders_.contains(ref) ? recorders_.at(ref) : nullptr;
+    if (module == "serial-terminal")
+        w = terminal(ref);
+    else if (module == "bench-supply")
+        w = supply(ref);
+    else if (module == "signal-generator")
+        w = generator(ref);
+    else if (module == "function-generator")
+        w = function_generator(ref);
+    else if (!w)
+        w = recorder(ref);
+    w->show();
+    w->raise();
+    w->activateWindow();
+}
+
+// A window opens in the usual size of its kind, or where it was left if it was resized in this project.
+void MainWindow::find_place(const std::string &ref, QWidget &w) {
+    if (!w.testAttribute(Qt::WA_Resized))
+        w.resize(w.sizeHint());
+    const QString project = project_key();
+    w.setProperty("usual_size", w.size());
+    if (project.isEmpty())
+        return;
+    const QString key = "instruments/" + project + "/" + QString::fromStdString(ref);
+    w.setProperty("place", key);
+    w.restoreGeometry(QSettings().value(key).toByteArray());
+}
+
+QString MainWindow::project_key() const {
+    return QString::fromLatin1(QUrl::toPercentEncoding(QString::fromStdString(doc_.project().file.string())));
+}
+
+// The front panel of the circuit. It opens by itself, unless it was closed in this project.
+ControlPanel *MainWindow::control_panel() {
+    if (!control_panel_) {
+        control_panel_ = new ControlPanel(doc_);
+        control_panel_->setParent(this, Qt::Window);
+        control_panel_->setWindowTitle("Control panel - Theseus");
+        control_panel_->setAttribute(Qt::WA_ShowWithoutActivating); // the terminal keeps the keyboard
+        connect(control_panel_, &ControlPanel::button, this, &MainWindow::press);
+        connect(control_panel_, &ControlPanel::knob, this, &MainWindow::operate);
+        connect(control_panel_, &ControlPanel::closed, this, [this] {
+            if (const QString key = project_key(); !key.isEmpty())
+                QSettings().setValue("panels/" + key, "closed");
+        });
+        find_place("control panel", *control_panel_);
+    }
+    return control_panel_;
+}
+
+void MainWindow::operate(const QString &ref, const QString &param, const QString &value) {
+    if (param == "turn") { // the clicks of an encoder
+        runner_.input(ref.toStdString(), "turn", value.toStdString());
+        return;
+    }
+    doc_.set_knob(ref.toStdString(), param.toStdString(), value.toStdString());
+    if (runner_.active()) {
+        if (param == "closed")
+            press(ref, value == "true");
+        else
+            runner_.input(ref.toStdString(), "set", (param + "=" + value).toStdString());
+    }
+    view_->update();
+}
+
+void MainWindow::save_place(QWidget &w) {
+    const QString key = w.property("place").toString();
+    if (key.isEmpty())
+        ;
+    else if (w.size() == w.property("usual_size").toSize())
+        QSettings().remove(key);
+    else
+        QSettings().setValue(key, w.saveGeometry());
+    w.hide();
+    w.deleteLater();
+}
+
+void MainWindow::close_windows() {
+    for (auto &[ref, w] : terminals_)
+        save_place(*w);
+    for (auto &[ref, w] : recorders_)
+        save_place(*w);
+    for (auto &[ref, w] : supplies_)
+        save_place(*w);
+    for (auto &[ref, w] : generators_)
+        save_place(*w);
+    for (auto &[ref, w] : functions_)
+        save_place(*w);
+    for (auto &[ref, w] : debuggers_)
+        save_place(*w);
+    if (control_panel_)
+        save_place(*std::exchange(control_panel_, nullptr));
+    debuggers_.clear();
+    terminals_.clear();
+    recorders_.clear();
+    supplies_.clear();
+    generators_.clear();
+    functions_.clear();
+}
+
+// What only wires and boards have.
+void MainWindow::board_menu(QMenu *menu) {
+    const Items items = doc_.selected_items();
+    const Protoboard &b = doc_.board();
+    const bool only_wires = !items.wires.empty() && items.parts.empty() && items.boards.empty() && items.notes.empty();
+    if (only_wires) {
+        if (items.wires.size() == 1)
+            menu->addAction(wire_text(b.wires[*items.wires.begin()]))->setEnabled(false);
+        menu->addAction("Wires to cut...", this, [this] { WireList(doc_.board(), this).exec(); });
+        if (!runner_.active()) {
+            QMenu *colours = menu->addMenu("Colour");
+            int digit = 0;
+            for (const char *c : {"black", "brown", "red", "orange", "yellow", "green", "blue", "purple", "grey", "white"}) {
+                QPixmap m(16, 16);
+                m.fill(render::wire_colour(c));
+                colours->addAction(m, QString("%1  %2").arg(digit++).arg(c), this, [this, c] { board_->choose_colour(c); });
+            }
+            menu->addAction("Same colour for the whole net", this, [this, i = *items.wires.begin()] {
+                Protoboard next = doc_.board();
+                const std::vector<std::string> nets = extract_netlist(next, doc_.store).wire_nets;
+                for (std::size_t k = 0; k < next.wires.size(); k++)
+                    if (!nets[k].empty() && nets[k] == nets[static_cast<std::size_t>(i)])
+                        next.wires[k].colour = next.wires[static_cast<std::size_t>(i)].colour;
+                doc_.commit(std::move(next), doc_.selection());
+            });
+        }
+        menu->addSeparator();
+    }
+    if (items.boards.size() != 1 || runner_.active())
+        return;
+    const int i = *items.boards.begin();
+    if (const auto rail = board_->rail_clicked(); rail && rail->first == i && b.boards[i].columns == Board::kColumns) {
+        const bool second = rail->second == 1;
+        QAction *a = menu->addAction("Rail interrupted in the middle", this, [this, i, second](bool on) {
+            Protoboard next = doc_.board();
+            (second ? next.boards[i].split_second : next.boards[i].split) = on;
+            doc_.commit(std::move(next), doc_.selection());
+        });
+        a->setCheckable(true);
+        a->setChecked(second ? b.boards[i].split_second : b.boards[i].split);
+    }
+    if (b.boards[i].group && snapped_together(b, {i}).size() > 1)
+        menu->addAction("Separate from the others", this, [this, i] {
+            Protoboard next = doc_.board();
+            next.boards[i].group = 0;
+            doc_.commit(std::move(next), doc_.selection());
+        });
+    if (b.boards[i].first + b.boards[i].strips + b.boards[i].second > 1)
+        menu->addAction("Take apart into strip and rails", this, [this, i] { doc_.commit(taken_apart(doc_.board(), i)); });
+    menu->addSeparator();
+}
+
+QMenu *MainWindow::sheet_menu() {
+    auto *menu = new QMenu(this);
+    const Selection &sel = doc_.selection();
+    if (sel.size() == 1 && sel.begin()->kind == ItemId::Part) {
+        const std::string ref = doc_.parts()[sel.begin()->index]->ref, full = doc_.prefix() + ref;
+        if (const std::string module = instrument(full); !module.empty()) {
+            const char *name = module == "serial-terminal" ? "Open terminal"
+                               : module == "oscilloscope"  ? "Open oscilloscope"
+                               : module == "bench-supply"  ? "Open power supply"
+                               : module == "signal-generator" ? "Open signal generator"
+                               : module == "function-generator" ? "Open function generator"
+                                                           : "Open logic analyzer";
+            menu->setDefaultAction(menu->addAction(name, this, [this, full] { open_window(full); }));
+            menu->addSeparator();
+        }
+        if (const std::string module = doc_.parts()[sel.begin()->index]->module; is_subcircuit(module)) {
+            menu->setDefaultAction(menu->addAction("Open contents", this, [this, full] { doc_.open(full); }));
+            if (!runner_.active()) {
+                menu->addAction("Pins...", this, [this, key = inside_key(module)] { edit_pins(key); });
+                if (doc_.uses(inside_key(module)) > 1)
+                    menu->addAction("Make independent", this, [this, ref] { doc_.make_independent(ref); });
+            }
+            menu->addSeparator();
+        }
+        // Parameters with a few choices, such as the colour of an LCD.
+        if (const ModuleInfo *m = doc_.store.module(doc_.parts()[sel.begin()->index]->module)) {
+            const Part &part = *doc_.parts()[sel.begin()->index];
+            bool any = false;
+            for (const ParamInfo &p : m->params) {
+                if (!p.menu || p.choices.empty())
+                    continue;
+                QString title = QString::fromStdString(p.name);
+                title[0] = title[0].toUpper();
+                QMenu *choices = menu->addMenu(title);
+                choices->setEnabled(!runner_.active() || p.looks);
+                const auto now = part.params.find(p.name);
+                const std::string current = now == part.params.end() ? p.value : now->second;
+                for (std::size_t i = 0; i < p.choices.size(); i++) {
+                    const std::string &c = p.choices[i];
+                    QAction *a = choices->addAction(QString::fromStdString(i < p.labels.size() ? p.labels[i] : c), this, [this, ref, full, name = p.name, c] {
+                        if (runner_.active())
+                            doc_.set_knob(full, name, c);
+                        else
+                            doc_.set_param(ref, name, c);
+                    });
+                    a->setCheckable(true);
+                    a->setChecked(c == current);
+                }
+                any = true;
+            }
+            if (any)
+                menu->addSeparator();
+        }
+        // Units of the same chip that are not on the sheet yet.
+        const std::string &module = doc_.parts()[sel.begin()->index]->module;
+        const Symbol &symbol = doc_.store.symbol(module);
+        if (const ModuleInfo *m = doc_.store.module(module); m && symbol.units > 1 && !runner_.active() && doc_.view() == View::Sheet) {
+            std::set<int> placed;
+            for (const Part &p : doc_.sheet().parts)
+                if (p.ref == ref)
+                    placed.insert(p.unit);
+            auto add_unit = [&](QMenu *to, int u, const QString &text) {
+                to->addAction(text, this, [this, ref, u] {
+                    canvas_->place_unit(ref, u);
+                    canvas_->setFocus();
+                });
+            };
+            QMenu *units = nullptr;
+            for (int u = 1; u <= symbol.units; u++) {
+                if (placed.contains(u))
+                    continue;
+                if (symbol.is_power_unit(u, *m)) {
+                    add_unit(menu, u, "Place supply pins");
+                    continue;
+                }
+                if (!units)
+                    units = new QMenu("Place unit", menu);
+                add_unit(units, u, QString::fromStdString(ref) + QChar('A' + u - 1));
+            }
+            if (units)
+                menu->addMenu(units);
+            menu->addSeparator();
+        }
+    }
+    if (doc_.view() == View::Board)
+        board_menu(menu);
+    auto add = [&](std::initializer_list<const char *> names) {
+        for (const char *n : names)
+            menu->addAction(actions_.at(n));
+        menu->addSeparator();
+    };
+    if (doc_.view() == View::Pcb) {
+        if (sel.empty()) {
+            add({"Track", "Other side", "Text"});
+            add({"Update from the schematic", "Fit the board to the parts", "Route the missing connections",
+                 "Add a copper plane..."});
+            add({"Zoom to fit", "Check design", "Fabrication files..."});
+        } else {
+            add({"Properties"});
+            add({"Move", "Rotate", "Mirror"});
+            add({"Delete"});
+        }
+        return menu;
+    }
+    if (sel.empty()) {
+        if (doc_.view() == View::Sheet)
+            add({"Part...", "Wire", "Label", "New subcircuit...", "Text"});
+        else
+            menu->addAction(boards_), add({"Part...", "Wire", "Flat wire", "Text"});
+        if (doc_.view() == View::Board && doc_.project().has_sheet)
+            add({"Next part of the schematic", "Place the rest for me", "Wire the rest for me"});
+        add({"Paste"});
+        add({"Zoom to fit", "Check design"});
+    } else {
+        add({"Properties"});
+        if (doc_.view() == View::Sheet)
+            add({"Move", "Rotate", "Mirror"});
+        else
+            add({"Move", "Rotate"});
+        add({"Cut", "Copy", "Duplicate", "Delete"});
+    }
+    return menu;
+}
+
+static void set_look(Terminal &t, const Part *p) {
+    const auto param = [p](const char *key, const char *usual) {
+        return QString::fromStdString(p && p->params.contains(key) ? p->params.at(key) : usual);
+    };
+    t.set_phosphor(param("phosphor", "green"));
+    t.set_persistence(param("persist", "short"));
+}
+
+Terminal *MainWindow::terminal(const std::string &ref) {
+    Terminal *&t = terminals_[ref];
+    if (!t) {
+        t = new Terminal(this);
+        t->setWindowFlag(Qt::Window);
+        t->setWindowTitle(QString::fromStdString(ref) + " - Theseus");
+        connect(t, &Terminal::typed, this,
+                [this, ref](const QByteArray &b) { runner_.input(ref, "tty", b.toStdString()); });
+        connect(t, &Terminal::changed, this, [this, ref](const QString &param, const QString &value) {
+            doc_.set_knob(ref, param.toStdString(), value.toStdString());
+        });
+        set_look(*t, doc_.find(ref));
+        find_place(ref, *t);
+    }
+    return t;
+}
+
+RecorderWindow *MainWindow::recorder(const std::string &ref) {
+    RecorderWindow *&w = recorders_[ref];
+    if (!w) {
+        const Part *part = doc_.find(ref);
+        w = new RecorderWindow(part->module == "oscilloscope", part->params);
+        w->setParent(this, Qt::Window);
+        w->setWindowTitle(QString::fromStdString(ref) + " - Theseus");
+        connect(w, &RecorderWindow::send, this,
+                [this, ref](const QByteArray &b) { runner_.input(ref, "arm", b.toStdString()); });
+        connect(w, &RecorderWindow::changed, this, [this, ref](const QString &param, const QString &value) {
+            doc_.set_knob(ref, param.toStdString(), value.toStdString());
+        });
+        find_place(ref, *w);
+    }
+    return w;
+}
+
+DebuggerWindow *MainWindow::debugger(const std::string &ref) {
+    DebuggerWindow *&w = debuggers_[ref];
+    if (!w) {
+        w = new DebuggerWindow(QString::fromStdString(ref));
+        w->setParent(this, Qt::Window);
+        auto go_on = [this] {
+            for (auto &[r, rec] : recorders_)
+                rec->set_paused(false);
+            update_state();
+            show_debuggers();
+        };
+        connect(w, &DebuggerWindow::go, this, [this, go_on] {
+            runner_.set_paused(false);
+            go_on();
+        });
+        connect(w, &DebuggerWindow::pause, this, [this] {
+            runner_.set_paused(true);
+            for (auto &[r, rec] : recorders_)
+                rec->set_paused(true);
+            update_state();
+        });
+        connect(w, &DebuggerWindow::step, this, [this, ref, go_on] {
+            runner_.resume(ref, true);
+            go_on();
+        });
+        connect(w, &DebuggerWindow::step_over, this, [this, ref, go_on](std::uint64_t next) {
+            runner_.resume(ref, false, next);
+            go_on();
+        });
+        connect(w, &DebuggerWindow::run_to, this, [this, ref, go_on](std::uint64_t at) {
+            runner_.resume(ref, false, at);
+            go_on();
+        });
+        connect(w, &DebuggerWindow::breakpoints_changed, this, [this, ref, w = w] {
+            runner_.set_breakpoints(ref, {w->breakpoints().begin(), w->breakpoints().end()});
+        });
+        show_debuggers();
+        find_place(ref + " debugger", *w);
+    }
+    return w;
+}
+
+void MainWindow::show_debuggers() {
+    debuggers_still_ = runner_.still();
+    const auto memories = runner_.memories();
+    for (auto &[ref, w] : debuggers_)
+        w->show_state(runner_.cpu(ref), memories, runner_.active() && !runner_.still());
+}
+
+SupplyWindow *MainWindow::supply(const std::string &ref) {
+    auto load = [this, ref](SupplyWindow *w) {
+        if (const Part *p = doc_.find(ref))
+            w->load(p->params);
+    };
+    SupplyWindow *&w = supplies_[ref];
+    if (!w) {
+        w = new SupplyWindow;
+        w->setParent(this, Qt::Window);
+        w->setWindowTitle(QString::fromStdString(ref) + " - Theseus");
+        w->set_running(runner_.active());
+        connect(w, &SupplyWindow::changed, this, [this, ref](const QString &param, const QString &value) {
+            doc_.set_knob(ref, param.toStdString(), value.toStdString());
+            runner_.input(ref, "set", (param + "=" + value).toStdString());
+        });
+        connect(&doc_, &Document::changed, w, [load, w = w] { load(w); });
+        load(w);
+        find_place(ref, *w);
+    }
+    return w;
+}
+
+GeneratorWindow *MainWindow::generator(const std::string &ref) {
+    auto load = [this, ref](GeneratorWindow *w) {
+        if (const Part *p = doc_.find(ref))
+            w->load(p->params);
+    };
+    GeneratorWindow *&w = generators_[ref];
+    if (!w) {
+        w = new GeneratorWindow;
+        w->setParent(this, Qt::Window);
+        w->setWindowTitle(QString::fromStdString(ref) + " - Theseus");
+        connect(w, &GeneratorWindow::changed, this, [this, ref](const QString &param, const QString &value) {
+            doc_.set_knob(ref, param.toStdString(), value.toStdString());
+            runner_.input(ref, "set", (param + "=" + value).toStdString());
+        });
+        connect(&doc_, &Document::changed, w, [load, w = w] { load(w); });
+        load(w);
+        find_place(ref, *w);
+    }
+    return w;
+}
+
+FunctionWindow *MainWindow::function_generator(const std::string &ref) {
+    auto load = [this, ref](FunctionWindow *w) {
+        if (const Part *p = doc_.find(ref))
+            w->load(p->params);
+    };
+    FunctionWindow *&w = functions_[ref];
+    if (!w) {
+        w = new FunctionWindow;
+        w->setParent(this, Qt::Window);
+        w->setWindowTitle(QString::fromStdString(ref) + " - Theseus");
+        const auto send = [this, ref](const QString &param, const QString &value) {
+            runner_.input(ref, "set", (param + "=" + value).toStdString());
+        };
+        connect(w, &FunctionWindow::changed, this, [this, ref, send](const QString &param, const QString &value) {
+            doc_.set_knob(ref, param.toStdString(), value.toStdString());
+            send(param, value);
+        });
+        connect(w, &FunctionWindow::action, this, send);
+        connect(&doc_, &Document::changed, w, [load, w = w] { load(w); });
+        load(w);
+        find_place(ref, *w);
+    }
+    return w;
+}
+
+// Windows open when the power goes on. Those of parts that are gone or were changed go away.
+void MainWindow::begin_instruments(const Netlist &net) {
+    for (auto it = terminals_.begin(); it != terminals_.end();) {
+        const bool stays = instrument(it->first) == "serial-terminal";
+        if (!stays)
+            save_place(*it->second);
+        it = stays ? std::next(it) : terminals_.erase(it);
+    }
+    for (auto it = supplies_.begin(); it != supplies_.end();) {
+        const bool stays = instrument(it->first) == "bench-supply";
+        if (!stays)
+            save_place(*it->second);
+        it = stays ? std::next(it) : supplies_.erase(it);
+    }
+    for (auto it = generators_.begin(); it != generators_.end();) {
+        const bool stays = instrument(it->first) == "signal-generator";
+        if (!stays)
+            save_place(*it->second);
+        it = stays ? std::next(it) : generators_.erase(it);
+    }
+    for (auto it = functions_.begin(); it != functions_.end();) {
+        const bool stays = instrument(it->first) == "function-generator";
+        if (!stays)
+            save_place(*it->second);
+        it = stays ? std::next(it) : functions_.erase(it);
+    }
+    for (auto &[ref, w] : recorders_) // made anew, because Properties may have changed the knobs
+        save_place(*w);
+    recorders_.clear();
+    probes_.clear();
+    readings_.clear();
+    lights_.clear();
+    displays_.clear();
+    for (const auto &[ref, part] : doc_.everything()) {
+        const Part &p = *part;
+        const ModuleInfo *m = doc_.store.module(p.module);
+        if (p.module == "logic-probe" || p.module == "led" || p.module == "bench-supply" ||
+            (m && m->behavior.contains("instrument")))
+            probes_.push_back(ref);
+        if (m && m->behavior.contains("display")) {
+            probes_.push_back(ref);
+            displays_[ref];
+        }
+        if (p.module == "serial-terminal") {
+            Terminal *t = terminal(ref);
+            auto param = [&](const char *key, const char *otherwise) {
+                const auto it = p.params.find(key);
+                return QString::fromStdString(it == p.params.end() ? otherwise : it->second);
+            };
+            QString title = QString::fromStdString(ref);
+            if (const QString bridge = param("bridge", "none"); bridge == "port")
+                title += ", joined to " + param("port", "/dev/ttyUSB0");
+            else if (bridge == "pty")
+                title += param("link", "ttyTheseus").isEmpty() ? ", pseudo terminal"
+                                                               : ", pseudo terminal at " + param("link", "ttyTheseus");
+            t->setWindowTitle(title + " - Theseus");
+            set_look(*t, &p);
+            t->reset();
+            t->show();
+        }
+        if (p.module == "bench-supply") {
+            SupplyWindow *w = supply(ref);
+            w->set_running(true);
+            w->show();
+        }
+        if (p.module == "oscilloscope" || p.module == "logic-analyzer") {
+            std::vector<QString> names;
+            for (const PinInfo &pin : doc_.store.module(p.module)->pins) {
+                if (!pin.name.starts_with("CH"))
+                    continue;
+                const auto it = net.pin_nets.find({ref, pin.name});
+                names.push_back(it == net.pin_nets.end() ? QString() : QString::fromStdString(it->second));
+            }
+            RecorderWindow *w = recorder(ref);
+            w->show();
+            w->begin(std::move(names));
+        }
+    }
+}
+
+void MainWindow::make_programs(bool all) {
+    const Project &p = doc_.project();
+    if (p.builds.empty())
+        return;
+    if (p.file.empty())
+        throw std::runtime_error("Save the project first: its programs are made in its folder.");
+    QApplication::setOverrideCursor(Qt::WaitCursor);
+    const std::vector<Built> made = run_builds(p.builds, p.folder(), all);
+    QApplication::restoreOverrideCursor();
+    for (const Built &b : made)
+        if (!b.ok)
+            throw std::runtime_error(b.build->source + (b.ran ? " cannot be made:\n" : ": ") + b.text);
+}
+
+bool MainWindow::run() {
+    if (runner_.active()) {
+        runner_.set_paused(false);
+        for (auto &[ref, w] : recorders_)
+            w->set_paused(false);
+        update_state();
+        return true;
+    }
+    view_->stop();
+    messages_->clear();
+    shown_warnings_ = 0;
+    Netlist net;
+    try {
+        net = doc_.netlist();
+        if (net.circuit.at("components").empty())
+            throw std::runtime_error("There is no part yet. Open the parts drawers at the left edge, or press A.");
+        if (!net.without_supply.empty()) {
+            QStringList refs;
+            for (const std::string &r : net.without_supply)
+                refs << QString::fromStdString(r);
+            throw std::runtime_error((refs.join(", ") + ": " + kNoSupply).toStdString());
+        }
+        Runner::Options o;
+        const std::string &c = doc_.project().corner;
+        o.simulator.corner = c == "min" ? Corner::Min : c == "max" ? Corner::Max : Corner::Typ;
+        o.simulator.strict = doc_.project().strict;
+        o.speed = doc_.project().speed;
+        o.builds = doc_.project().builds;
+        make_programs(false);
+        wiring_ = runner_.start(net.circuit, doc_.project().folder(), doc_.store.library(), o);
+    } catch (const std::exception &e) {
+        wiring_.clear();
+        show_messages({});
+        add_message("Cannot run", QString::fromUtf8(e.what()), "error");
+        tools_->setCurrentIndex(1);
+        space_->right->open();
+        return false;
+    }
+    wiring_.insert(wiring_.begin(), net.warnings.begin(), net.warnings.end());
+    show_messages({});
+    for (EditView *view : {static_cast<EditView *>(canvas_), static_cast<EditView *>(board_), static_cast<EditView *>(pcb_)}) {
+        view->set_inner(net.inner);
+        view->set_running(true);
+    }
+    properties_->set_running(true);
+    begin_instruments(net);
+    if (ControlPanel::useful(doc_) && !QSettings().contains("panels/" + project_key()))
+        control_panel()->show();
+    for (auto &[ref, w] : debuggers_) // they stay open from one run to the next, with their breakpoints
+        runner_.set_breakpoints(ref, {w->breakpoints().begin(), w->breakpoints().end()});
+    show_debuggers();
+    poll_.start();
+    update_state();
+    return true;
+}
+
+void MainWindow::stop() {
+    if (!runner_.active())
+        return;
+    runner_.stop();
+    poll(); // what came last
+    sound_.silence();
+    poll_.stop();
+    for (auto &[ref, w] : recorders_)
+        w->end();
+    for (auto &[ref, w] : supplies_)
+        w->set_running(false);
+    show_debuggers();
+    canvas_->set_running(false);
+    board_->set_running(false);
+    pcb_->set_running(false);
+    if (control_panel_)
+        control_panel_->set_running(false);
+    properties_->set_running(false);
+    update_state();
+}
+
+void MainWindow::press(const QString &button, bool down) {
+    runner_.input(button.toStdString(), "press", std::string(1, down ? '\1' : '\0'));
+}
+
+void MainWindow::poll() {
+    const Runner::News n = runner_.take_news(levels_->isChecked());
+    if (!n.halted.empty()) { // a breakpoint or a step
+        for (auto &[ref, w] : recorders_)
+            w->set_paused(true);
+        update_state();
+        DebuggerWindow *w = debugger(n.halted);
+        w->show();
+        w->raise();
+        speed_label_->setText(time_text(n.now));
+    }
+    if (runner_.still() != debuggers_still_ || !n.halted.empty())
+        show_debuggers();
+    for (const auto &[ref, bytes] : n.output)
+        terminal(ref)->write(bytes);
+    for (const auto &[ref, samples] : n.sound)
+        sound_.add(ref, samples);
+    for (const auto &[ref, bytes] : n.latest) {
+        if (const auto it = recorders_.find(ref); it != recorders_.end()) {
+            it->second->frame(bytes);
+        } else if (const auto d = displays_.find(ref); d != displays_.end()) {
+            d->second = bytes;
+        } else if (bytes.size() == 1) {
+            lights_[ref] = static_cast<unsigned char>(bytes[0]);
+        } else if (SupplyReading s; bytes.size() == sizeof s && bytes.compare(bytes.size() - 5, 3, "PSU") == 0) {
+            std::memcpy(&s, bytes.data(), sizeof s);
+            if (const auto w = supplies_.find(ref); w != supplies_.end())
+                w->second->show_reading(s);
+        } else if (ProbeReading r; bytes.size() == sizeof r) {
+            std::memcpy(&r, bytes.data(), sizeof r);
+            readings_[ref] = r.level == 'A' || r.level == 'V' ? volts_text(r.value, r.level == 'A' ? "A" : "V")
+                             : r.hertz > 0                  ? hertz_text(r.hertz)
+                             : r.analog                     ? volts_text(r.value)
+                                                            : QString(QChar(r.level));
+        }
+    }
+    if (runner_.active() && !probes_.empty()) {
+        view_->set_readings(readings_);
+        view_->set_lights(lights_);
+        view_->set_displays(displays_);
+        if (control_panel_ && control_panel_->isVisible())
+            control_panel_->show_news(lights_, displays_, readings_);
+        if (polls_++ % 2 == 0)
+            for (const std::string &ref : probes_)
+                runner_.input(ref, "look", {});
+    }
+    if (levels_->isChecked() && runner_.active())
+        view_->set_levels(n.levels);
+    if (runner_.active() && !runner_.paused()) {
+        speed_label_->setText(time_text(n.now) + "    " + (n.speed > 0 ? QString::number(n.speed, 'f', 2) + "x" : ""));
+        const double limit = doc_.project().speed;
+        const bool slow = n.speed > 0 && n.speed < 0.97 * (limit > 0 ? std::min(limit, 1.0) : 1.0);
+        QPalette p = speed_label_->palette();
+        p.setColor(QPalette::WindowText, Theme::current()[slow ? "warning" : "text"]);
+        speed_label_->setPalette(p);
+    }
+    if (n.warnings.size() != shown_warnings_ || (n.error && runner_.active()))
+        show_messages(n.warnings);
+    if (n.error) {
+        add_message("Stopped", QString::fromStdString(*n.error), "error");
+        tools_->setCurrentIndex(1);
+        space_->right->open();
+        stop();
+    }
+}
+
+void MainWindow::changeEvent(QEvent *e) {
+    if (e->type() == QEvent::PaletteChange || e->type() == QEvent::ApplicationPaletteChange)
+        for (int k = 0; k < messages_->count(); k++) {
+            QListWidgetItem *i = messages_->item(k);
+            i->setForeground(Theme::current()[i->data(Qt::UserRole).toString().toStdString().c_str()]);
+        }
+    QMainWindow::changeEvent(e);
+}
+
+void MainWindow::add_message(const QString &where, const QString &text, const char *colour) {
+    auto *i = new QListWidgetItem(where + ": " + text);
+    i->setData(Qt::UserRole, QString(colour)); // the name, for another theme
+    i->setForeground(Theme::current()[colour]);
+    messages_->addItem(i);
+    tools_->setTabText(1, "Messages (" + QString::number(messages_->count()) + ")");
+}
+
+void MainWindow::show_messages(const std::vector<Warning> &list) {
+    messages_->clear();
+    tools_->setTabText(1, "Messages");
+    shown_warnings_ = list.size();
+    for (const std::vector<Warning> *from : {&std::as_const(wiring_), &list})
+        for (const Warning &w : *from) {
+            QString text = QString::fromStdString(w.message);
+            if (w.measured || w.required)
+                text += "; worst " + time_text(w.measured) + (w.required ? ", needs " + time_text(w.required) : "");
+            if (w.count > 1 || w.first)
+                text += " (first at " + time_text(w.first) + ")";
+            add_message(QString::fromStdString(w.source), text, "warning");
+        }
+}
+
+void MainWindow::check() {
+    messages_->clear();
+    tools_->setTabText(1, "Messages");
+    const std::vector<Problem> found = check_design(doc_.project(), doc_.root(), doc_.store);
+    for (const Problem &p : found)
+        add_message(QString::fromStdString(p.where), QString::fromStdString(p.text), "warning");
+    if (found.empty())
+        add_message("Design", "no problems found");
+    tools_->setCurrentIndex(1);
+    space_->right->open();
+}

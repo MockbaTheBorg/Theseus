@@ -1,0 +1,24 @@
+{
+  "api": 1,
+  "name": "27128",
+  "title": "16K x 8 EPROM",
+  "drawer": "Memory",
+  "prefix": "U",
+  "behavior": {"native": "module.so"},
+  "kicad": {"symbol": "Memory_EPROM:27128", "footprint": "Package_DIP:DIP-28_W15.24mm"},
+  "params": {
+    "image": {"default": "", "file": true, "pieces": true, "help": "Binary or Intel HEX file; blank means erased (FF)"},
+    "access_ns": {"default": 200, "min": "1", "max": "10k", "help": "Address and CE access time"},
+    "oe_ns": {"default": 75, "min": "1", "max": "10k", "help": "OE access time"}
+  },
+  "pins": [
+    {"name": "A[0..13]", "number": [10, 9, 8, 7, 6, 5, 4, 3, 25, 24, 21, 23, 2, 26], "type": "in"},
+    {"name": "D[0..7]", "number": [11, 12, 13, 15, 16, 17, 18, 19], "type": "tristate"},
+    {"name": "CE", "number": 20, "type": "in"},
+    {"name": "OE", "number": 22, "type": "in"},
+    {"name": "PGM", "number": 27, "type": "in"},
+    {"name": "VPP", "number": 1, "type": "power"},
+    {"name": "VCC", "number": 28, "type": "power"},
+    {"name": "GND", "number": 14, "type": "ground"}
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "api": 1,
+  "name": "cd4015",
+  "title": "Two 4-stage shift registers, serial in and parallel out. Delays are those at 5 V",
+  "drawer": "CMOS 4000",
+  "prefix": "U",
+  "kicad": {"footprint": "Package_DIP:DIP-16_W7.62mm"},
+  "packages": [{"footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"}],
+  "logic": "cd4000",
+  "behavior": {"native": "module.so"},
+  "pins": [
+    {"name": "DATA_A", "number": 7, "type": "in"},
+    {"name": "CLK_A", "number": 9, "type": "in"},
+    {"name": "RESET_A", "number": 6, "type": "in"},
+    {"name": "Q1A", "number": 5, "type": "out"},
+    {"name": "Q2A", "number": 4, "type": "out"},
+    {"name": "Q3A", "number": 3, "type": "out"},
+    {"name": "Q4A", "number": 10, "type": "out"},
+    {"name": "DATA_B", "number": 15, "type": "in"},
+    {"name": "CLK_B", "number": 1, "type": "in"},
+    {"name": "RESET_B", "number": 14, "type": "in"},
+    {"name": "Q1B", "number": 13, "type": "out"},
+    {"name": "Q2B", "number": 12, "type": "out"},
+    {"name": "Q3B", "number": 11, "type": "out"},
+    {"name": "Q4B", "number": 2, "type": "out"},
+    {"name": "VDD", "number": 16, "type": "power", "volts": [3, 18], "amperes": 1e-05},
+    {"name": "VSS", "number": 8, "type": "ground"}
+  ]
+}

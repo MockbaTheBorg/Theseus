@@ -1,0 +1,35 @@
+{
+  "api": 1,
+  "name": "74hc688",
+  "title": "8-bit equality comparator",
+  "drawer": "TTL 74xx",
+  "prefix": "U",
+  "kicad": {"symbol": "74xx:74HC688", "footprint": "Package_DIP:DIP-20_W7.62mm", "names": {"3": "Q0", "5": "Q1", "7": "Q2", "9": "Q3", "12": "Q4", "14": "Q5", "16": "Q6", "18": "Q7", "19": "~{P=Q}"}, "shapes": {"19": "line"}},
+  "packages": [{"footprint": "Package_SO:SOIC-20W_7.5x12.8mm_P1.27mm"}],
+  "logic": "hc",
+  "behavior": {
+    "native": "module.so"
+  },
+  "pins": [
+    {"name": "P0", "number": 2, "type": "in"},
+    {"name": "P1", "number": 4, "type": "in"},
+    {"name": "P2", "number": 6, "type": "in"},
+    {"name": "P3", "number": 8, "type": "in"},
+    {"name": "P4", "number": 11, "type": "in"},
+    {"name": "P5", "number": 13, "type": "in"},
+    {"name": "P6", "number": 15, "type": "in"},
+    {"name": "P7", "number": 17, "type": "in"},
+    {"name": "Q0", "number": 3, "type": "in"},
+    {"name": "Q1", "number": 5, "type": "in"},
+    {"name": "Q2", "number": 7, "type": "in"},
+    {"name": "Q3", "number": 9, "type": "in"},
+    {"name": "Q4", "number": 12, "type": "in"},
+    {"name": "Q5", "number": 14, "type": "in"},
+    {"name": "Q6", "number": 16, "type": "in"},
+    {"name": "Q7", "number": 18, "type": "in"},
+    {"name": "G", "number": 1, "type": "in"},
+    {"name": "P=Q", "number": 19, "type": "out"},
+    {"name": "VCC", "number": 20, "type": "power", "volts": [2, 6]},
+    {"name": "GND", "number": 10, "type": "ground"}
+  ]
+}

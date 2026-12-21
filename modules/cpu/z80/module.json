@@ -1,0 +1,34 @@
+{
+  "api": 1,
+  "name": "z80",
+  "title": "Z80 CPU (Z84C00, 40-pin DIP)",
+  "drawer": "CPUs",
+  "prefix": "U",
+  "behavior": { "native": "module.so" },
+  "params": {
+    "grade": { "default": "8", "values": ["4", "6", "8", "10"], "help": "Speed grade in MHz" },
+    "producer": { "default": "zilog", "values": ["zilog", "nec", "st"], "help": "Undocumented SCF/CCF flag behavior" },
+    "cmos": { "default": true, "help": "OUT (C),0 writes FF instead of 00" }
+  },
+  "kicad": { "symbol": "CPU:Z80CPU", "footprint": "Package_DIP:DIP-40_W15.24mm" },
+  "pins": [
+    { "name": "A[0..15]", "number": [30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 1, 2, 3, 4, 5], "type": "tristate" },
+    { "name": "D[0..7]", "number": [14, 15, 12, 8, 7, 9, 10, 13], "type": "bidir" },
+    { "name": "CLK", "number": 6, "type": "in" },
+    { "name": "M1", "number": 27, "type": "out" },
+    { "name": "MREQ", "number": 19, "type": "tristate" },
+    { "name": "IORQ", "number": 20, "type": "tristate" },
+    { "name": "RD", "number": 21, "type": "tristate" },
+    { "name": "WR", "number": 22, "type": "tristate" },
+    { "name": "RFSH", "number": 28, "type": "out" },
+    { "name": "HALT", "number": 18, "type": "out" },
+    { "name": "WAIT", "number": 24, "type": "in" },
+    { "name": "INT", "number": 16, "type": "in" },
+    { "name": "NMI", "number": 17, "type": "in" },
+    { "name": "RESET", "number": 26, "type": "in" },
+    { "name": "BUSRQ", "number": 25, "type": "in" },
+    { "name": "BUSAK", "number": 23, "type": "out" },
+    { "name": "VCC", "number": 11, "type": "power" },
+    { "name": "GND", "number": 29, "type": "ground" }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "api": 1,
+  "name": "74ls08",
+  "title": "Quad 2-input AND gate",
+  "drawer": "TTL 74xx",
+  "prefix": "U",
+  "symbol": {"use": "and2"},
+  "kicad": {"symbol": "74xx:74LS08", "footprint": "Package_DIP:DIP-14_W7.62mm"},
+  "packages": [{"footprint": "Package_SO:SOIC-14_3.9x8.7mm_P1.27mm"}],
+  "logic": "ls",
+  "behavior": {
+    "tplh": [3, 8, 15],
+    "tphl": [3, 10, 20],
+    "floating": "high",
+    "gates": [
+      {"op": "and", "in": ["1A", "1B"], "out": "1Y"},
+      {"op": "and", "in": ["2A", "2B"], "out": "2Y"},
+      {"op": "and", "in": ["3A", "3B"], "out": "3Y"},
+      {"op": "and", "in": ["4A", "4B"], "out": "4Y"}
+    ]
+  },
+  "pins": [
+    {"name": "1A", "number": 1, "type": "in"},
+    {"name": "1B", "number": 2, "type": "in"},
+    {"name": "1Y", "number": 3, "type": "out"},
+    {"name": "2A", "number": 4, "type": "in"},
+    {"name": "2B", "number": 5, "type": "in"},
+    {"name": "2Y", "number": 6, "type": "out"},
+    {"name": "3Y", "number": 8, "type": "out"},
+    {"name": "3A", "number": 9, "type": "in"},
+    {"name": "3B", "number": 10, "type": "in"},
+    {"name": "4Y", "number": 11, "type": "out"},
+    {"name": "4A", "number": 12, "type": "in"},
+    {"name": "4B", "number": 13, "type": "in"},
+    {"name": "VCC", "number": 14, "type": "power", "volts": [4.75, 5.25]},
+    {"name": "GND", "number": 7, "type": "ground"}
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "api": 1,
+  "name": "ha5002",
+  "title": "Buffer of 110 MHz and 200 mA (metal can)",
+  "drawer": "Amplifiers",
+  "prefix": "U",
+  "kicad": {"footprint": "Package_DIP:DIP-8_W7.62mm"},
+  "behavior": {
+    "models": {"buffer": {"gain": 200, "bandwidth": 110000000.0, "slew": 1300000000.0, "low_swing": 3.3, "high_swing": 3.3, "ohms": 1, "max_amperes": 0.4, "offset": 0.005, "bias": 2e-06, "input_ohms": 3000000.0, "supply": 0.0001, "low_input": 3, "high_input": 3, "least": 8}},
+    "analog": [
+      {"type": "opamp", "pins": ["IN", "o", "o", "V2+", "V2-"], "model": "buffer"},
+      {"type": "resistor", "pins": ["o", "OUT"], "ohms": 4},
+      {"type": "current", "pins": ["V1+", "V1-"], "amperes": 0.0082, "needs": 3}
+    ]
+  },
+  "pins": [
+    {"name": "V1+", "number": 1, "type": "power", "volts": [10, 36]},
+    {"name": "V2+", "number": 2, "type": "passive"},
+    {"name": "NC3", "number": 3, "type": "nc"},
+    {"name": "OUT", "number": 4, "type": "passive"},
+    {"name": "NC5", "number": 5, "type": "nc"},
+    {"name": "V2-", "number": 6, "type": "passive"},
+    {"name": "V1-", "number": 7, "type": "ground"},
+    {"name": "IN", "number": 8, "type": "passive"}
+  ]
+}
