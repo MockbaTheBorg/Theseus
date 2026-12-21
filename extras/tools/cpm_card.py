@@ -6,7 +6,7 @@ usage: cpm_card.py CARD list [DRIVE]
        cpm_card.py CARD get DRIVE NAME [FOLDER]
        cpm_card.py CARD remove DRIVE NAME...
 
-CARD is the image, such as circuits/searle-cpm/memory/CF1.bin. Stop the simulation first: it
+CARD is the image, such as extras/circuits/searle-cpm/memory/CF1.bin. Stop the simulation first: it
 rewrites the image when it ends. Only user area 0 is handled. The card must have been formatted.
 """
 import os

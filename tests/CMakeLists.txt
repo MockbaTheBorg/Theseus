@@ -26,7 +26,7 @@ add_test(NAME lcd COMMAND test_lcd ${CMAKE_BINARY_DIR}/modules)
 
 add_executable(test_design design.cpp)
 target_link_libraries(test_design PRIVATE theseus_design)
-add_test(NAME design COMMAND test_design ${CMAKE_BINARY_DIR}/modules ${CMAKE_SOURCE_DIR}/circuits/searle-z80)
+add_test(NAME design COMMAND test_design ${CMAKE_BINARY_DIR}/modules ${CMAKE_SOURCE_DIR}/circuits/z80-pio-leds)
 add_executable(test_build build.cpp)
 target_link_libraries(test_build PRIVATE theseus_firmware)
 add_test(NAME build COMMAND test_build)
@@ -37,7 +37,7 @@ add_dependencies(test_subcircuit theseus)
 add_test(NAME subcircuits COMMAND test_subcircuit ${CMAKE_BINARY_DIR}/modules)
 
 add_executable(test_abuse abuse.cpp)
-target_link_libraries(test_abuse PRIVATE theseus_core)
+target_link_libraries(test_abuse PRIVATE theseus_design)
 add_test(NAME abuse COMMAND test_abuse ${CMAKE_BINARY_DIR}/modules ${CMAKE_SOURCE_DIR}/circuits 80)
 
 add_executable(test_board board.cpp)
@@ -48,7 +48,11 @@ if(TARGET theseus_gui_parts)
   add_executable(test_gui gui.cpp)
   set_target_properties(test_gui PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}) # beside the themes
   target_link_libraries(test_gui PRIVATE theseus_gui_parts Qt6::Test)
-  add_test(NAME gui COMMAND test_gui ${CMAKE_BINARY_DIR}/modules ${CMAKE_SOURCE_DIR}/circuits/searle-z80)
+  # With the extras the window also draws the Searle computers, and runs them where their ROMs are there.
+  if(THESEUS_EXTRAS)
+    set(gui_searle searle=${CMAKE_SOURCE_DIR}/extras/circuits/searle-z80)
+  endif()
+  add_test(NAME gui COMMAND test_gui ${CMAKE_BINARY_DIR}/modules ${CMAKE_SOURCE_DIR}/circuits/z80-pio-leds ${gui_searle})
   add_executable(test_debugger debugger.cpp)
   target_link_libraries(test_debugger PRIVATE theseus_gui_parts)
   add_test(NAME debugger COMMAND test_debugger ${CMAKE_BINARY_DIR}/modules ${CMAKE_SOURCE_DIR}/circuits)
@@ -75,67 +79,6 @@ add_executable(test_z80_zex z80_zex.cpp)
 target_link_libraries(test_z80_zex PRIVATE theseus_core)
 add_dependencies(test_z80_zex modules_cpu_z80)
 # Not part of ctest: it takes a long time. See README.md.
-
-set(searle ${CMAKE_SOURCE_DIR}/circuits/searle-z80/circuit.json)
-if(EXISTS ${CMAKE_SOURCE_DIR}/local/searle/ROM.HEX)
-  set(basic --run 1ms --press RESET=1ms --expect "Memory top?" --send "\\r" --expect "56958 Bytes free"
-            --expect "Ok" --send "PRINT 6*7\\r" --expect " 42")
-  foreach(corner min typ max)
-    add_test(NAME searle-basic-${corner} COMMAND theseus run ${searle} --corner ${corner} ${basic})
-  endforeach()
-  # At the wrong baud rate nothing readable may arrive.
-  add_test(NAME searle-wrong-baud COMMAND theseus run ${searle} --set TERM.baud=9600 --timeout 50ms
-           --press RESET=1ms --expect "Grant")
-  set_tests_properties(searle-wrong-baud PROPERTIES WILL_FAIL TRUE)
-else()
-  message(STATUS "Searle ROM not found in local/searle: board tests skipped")
-endif()
-
-# BASIC-52 on an 80C32 finds out the speed of the terminal, calculates, and stores and runs a program.
-if(EXISTS ${CMAKE_SOURCE_DIR}/local/basic52/BASIC52.HEX)
-  foreach(corner min typ max)
-    add_test(NAME basic-52-${corner} COMMAND theseus run ${CMAKE_SOURCE_DIR}/circuits/basic-52/basic-52.theseus
-             --corner ${corner} --timeout 8s --run 1500ms --send " " --expect "READY" --expect ">"
-             --send "PRINT SQR(2),SIN(1)\\r" --expect "1.4142136  .8414709" --expect ">"
-             --send "10 FOR I=1 TO 5\\r20 PRINT I**3\\r30 NEXT I\\rRUN\\r" --expect "125" --expect ">")
-  endforeach()
-else()
-  message(STATUS "BASIC-52 not found in local/basic52: its tests skipped")
-endif()
-
-# The CP/M computer formats its disk, installs CP/M on it and boots it, all through the terminal.
-set(hex ${CMAKE_SOURCE_DIR}/local/cpm/z80sbcFiles/hexFiles)
-if(EXISTS ${hex}/ROM.HEX)
-  set(loaded --expect "Load complete" --expect ">")
-  set(install --timeout 5s --run 1ms --press COLD=1ms --expect "activate console" --send " " --expect ">"
-      --send-file ${hex}/FORM64.HEX ${loaded} --send "G5000\\r" --expect "Formatting complete" --expect ">"
-      --send-file ${hex}/CPM22.HEX ${loaded} --send-file ${hex}/CBIOS64.HEX ${loaded}
-      --send-file ${hex}/PUTSYS.HEX ${loaded} --send "G5000\\r" --expect "transfer complete" --expect ">"
-      --send XY --expect "A>" --send "SAVE 4 TEST.COM\\r" --expect "A>" --send "DIR\\r" --expect "A: TEST" --expect "A>")
-  foreach(corner min typ max)
-    add_test(NAME searle-cpm-${corner} COMMAND theseus run ${CMAKE_SOURCE_DIR}/circuits/searle-cpm/circuit.json
-             --corner ${corner} ${install})
-  endforeach()
-  foreach(port 1 2)
-    add_test(NAME searle-cpm-sio0-port${port} COMMAND theseus run
-             ${CMAKE_SOURCE_DIR}/circuits/searle-cpm-sio0/circuit.json --terminal TERM${port} ${install})
-  endforeach()
-  # The computer with an SD card boots CP/M from a card image that mkimage.py makes from Searle's files;
-  # then it writes on the card, from the schematic and from the protoboard.
-  set(sd ${CMAKE_SOURCE_DIR}/circuits/searle-cpm-sd)
-  set(cpm_pkg ${CMAKE_SOURCE_DIR}/local/cpm/z80sbcFiles/transientAppsPackage/CPM211FilesPkg.txt)
-  foreach(view sheet board)
-    set(card ${CMAKE_CURRENT_BINARY_DIR}/searle-cpm-sd-${view}.img)
-    set(on_board "")
-    if(view STREQUAL board)
-      set(on_board --board)
-    endif()
-    add_test(NAME searle-cpm-sd-${view} COMMAND sh -c "python3 ${sd}/mkimage.py ${hex}/CPM22.HEX ${card} --package ${cpm_pkg} --com DOWNLOAD.COM=${hex}/DOWNLOAD2.HEX && $<TARGET_FILE:theseus> run ${sd}/searle-cpm-sd.theseus ${on_board} --set DS1.image=${card} --terminal TERM1 --timeout 10s --run 1ms --press SW1=1ms --expect 'activate console' --send ' ' --expect 'A>' --send 'SAVE 40 TEST.COM\\r' --expect 'A>' --send 'PIP B:=A:PIP.COM\\r' --expect 'A>' --send 'DIR B:\\r' --expect 'B: PIP' --expect 'A>' --send 'DIR\\r' --expect 'TEST     COM' --expect 'A>'")
-    set_tests_properties(searle-cpm-sd-${view} PROPERTIES PASS_REGULAR_EXPRESSION "TEST     COM" FAIL_REGULAR_EXPRESSION "error")
-  endforeach()
-else()
-  message(STATUS "Searle CP/M files not found in local/cpm/z80sbcFiles: CP/M tests skipped")
-endif()
 
 # Every example runs without warnings, and one of its nets does what it should.
 # The programs of the projects are made from their sources, not kept in git. One test makes them all
@@ -233,28 +176,8 @@ board_example(examples/sound-effects " 4\\.0[0-9]* Hz" --measure SLFC=2s)
 board_example(examples/crystals " 2 Hz" --measure TWO_HERTZ=3s)
 board_example(examples/led-chaser " 7\\.[01][0-9]* Hz" --measure CLOCK=2s)
 board_example(examples/voltage-regulators "mean 4\\.99[0-9]* V" --run 20ms --measure +5V=1ms)
-if(EXISTS ${CMAKE_SOURCE_DIR}/local/basic52/BASIC52.HEX)
-  board_example(basic-52 " 42" --set U3.image=${CMAKE_SOURCE_DIR}/local/basic52/BASIC52.HEX --run 1500ms --send " "
-                --expect ">" --send "PRINT 6*7\\r" --expect " 42")
-endif()
 board_example(z80-pio-leds "1\\.[56][0-9]* Hz"
               --run 100ms --press SW2=20ms --measure LED1=2s)
-if(EXISTS ${CMAKE_SOURCE_DIR}/circuits/searle-z80/memory/U6.hex)
-  board_example(searle-z80 " 42" --set U6.image=${CMAKE_SOURCE_DIR}/circuits/searle-z80/memory/U6.hex --run 1ms --press SW1=1ms
-                --expect "Memory top?" --send "\\r" --expect "Ok" --send "PRINT 6*7\\r" --expect " 42")
-endif()
-# A whole computer that had no board of its own: it installs and boots CP/M.
-if(EXISTS ${hex}/ROM.HEX)
-  string(REPLACE "COLD=" "SW1=" install_on_board "${install}")
-  board_example(searle-cpm-sio0 "A: TEST" --set U4.image=${hex}/ROM.HEX --terminal TERM1 ${install_on_board})
-  # The same computer with its parts arranged and its tracks routed by Theseus, from the schematic alone.
-  add_test(NAME pcb-searle-cpm-sio0-lay COMMAND sh -c
-           "$<TARGET_FILE:theseus> arrange ${CMAKE_SOURCE_DIR}/circuits/searle-cpm-sio0/searle-cpm-sio0.theseus arranged-sio0.theseus --seconds 5 && $<TARGET_FILE:theseus> route arranged-sio0.theseus routed-sio0.theseus --seconds 15")
-  set_tests_properties(pcb-searle-cpm-sio0-lay PROPERTIES FIXTURES_SETUP routed-sio0)
-  add_test(NAME pcb-searle-cpm-sio0 COMMAND theseus run routed-sio0.theseus --pcb --set U4.image=${hex}/ROM.HEX
-           --terminal TERM1 ${install_on_board})
-  set_tests_properties(pcb-searle-cpm-sio0 PROPERTIES FIXTURES_REQUIRED routed-sio0)
-endif()
 
 # A VCD file has the voltages of analog nets as real numbers.
 add_test(NAME vcd-volts COMMAND sh -c "$<TARGET_FILE:theseus> run ${CMAKE_SOURCE_DIR}/circuits/examples/transistor-astable/transistor-astable.theseus --run 5ms --vcd vcd-test.vcd && grep -m1 'var real 64 . C2' vcd-test.vcd && grep -c '^r' vcd-test.vcd")

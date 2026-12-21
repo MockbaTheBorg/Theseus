@@ -1,6 +1,8 @@
 // Drives the real window with mouse and keys. SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// usage: test_gui MODULES SEARLE_FOLDER [FOLDER_FOR_SCREENSHOTS]
+// usage: test_gui MODULES FOLDER_OF_THE_PIO_BOARD [FOLDER_FOR_SCREENSHOTS] [searle=FOLDER_OF_THE_SEARLE_Z80]
+//
+// With searle=, a folder in extras/, the Searle computers are drawn and run too.
 #include <QApplication>
 #include <QDialog>
 #include <QDir>
@@ -2006,8 +2008,12 @@ int main(int argc, char **argv) {
     QApplication::setOrganizationName("Theseus");
     QApplication::setApplicationName("theseus-test");
     QApplication::setStyle(QStyleFactory::create("Fusion"));
-    if (argc > 3)
-        shots = argv[3];
+    QString searle_folder;
+    for (int i = 3; i < argc; i++)
+        if (const QString a = argv[i]; a.startsWith("searle="))
+            searle_folder = a.mid(7);
+        else
+            shots = a;
     Theme::load("dark").apply();
 
     Library lib;
@@ -2030,14 +2036,17 @@ int main(int argc, char **argv) {
     subcircuits(w);
     pcb(w, argv[2]);
     w.document().reset({});
-    searle(w, argv[2]);
+    if (!searle_folder.isEmpty())
+        searle(w, searle_folder);
     afterglow();
     every_instrument(w, argv[2]);
     operating(w, argv[2]);
     function_generator(w, argv[2]);
-    instruments(w, argv[2]);
+    if (!searle_folder.isEmpty())
+        instruments(w, searle_folder);
     analog(w, argv[2]);
-    cpm(w, argv[2]);
+    if (!searle_folder.isEmpty())
+        cpm(w, searle_folder);
     {
         // Nobody is there to answer questions.
         QTimer answer;

@@ -21,7 +21,8 @@ Manual (DS40002198A); Microchip PIC18F2455/2550/4455/4550 (DS39632E); Texas Inst
 *MC6850/MC68A50/MC68B50*; the Z80 SIO and PIO are from the same Zilog book. Pins and timing of the
 LTC1043 are from its Linear Technology datasheet.
 
-`circuits/searle-z80` describes Grant Searle's design
-(http://searle.x10host.com/z80/SimpleZ80.html), and so do `circuits/searle-cpm` and
-`circuits/searle-cpm-sio0` (http://searle.x10host.com/cpm/index.html). His ROMs and CP/M files are not
+`extras/circuits/searle-z80` describes Grant Searle's design
+(http://searle.x10host.com/z80/SimpleZ80.html), and so do `extras/circuits/searle-cpm` and
+`extras/circuits/searle-cpm-sio0` (http://searle.x10host.com/cpm/index.html). His ROMs and CP/M files are not
 included: they may be used for non-commercial purposes only, and they contain Microsoft BASIC and CP/M.
+`extras/README.md` tells where to get them.
