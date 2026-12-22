@@ -20,7 +20,9 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <map>
 #include <random>
+#include <set>
 #include <QTimer>
 
 #include "copper_pdf.h"
@@ -1250,6 +1252,32 @@ void supplies(MainWindow &w) {
 }
 
 // A divider on a printed circuit board: its middle track is drawn by hand, from the front to the back.
+// In each view no two commands answer to the same key, and every command has a name of its own.
+void keys(MainWindow &w, const QString &folder) {
+    Document &d = w.document();
+    w.open(folder + "/../../../tests/pcb/divider.theseus");
+    if (!d.project().has_board)
+        d.add_board();
+    std::set<QString> names;
+    for (const QAction *a : w.findChildren<QAction *>())
+        if (a->objectName().contains('.'))
+            CHECK(names.insert(a->objectName()).second);
+    CHECK(names.size() > 70);
+    for (View v : {View::Sheet, View::Board, View::Pcb}) {
+        d.set_view(v);
+        std::map<QString, QString> taken;
+        for (const QAction *a : w.findChildren<QAction *>())
+            if (a->objectName().contains('.') && a->isVisible())
+                for (const QKeySequence &k : a->shortcuts())
+                    if (const auto [at, fresh] = taken.emplace(k.toString(), a->objectName()); !fresh) {
+                        std::printf("%s and %s share %s\n", qPrintable(at->second), qPrintable(a->objectName()),
+                                    qPrintable(k.toString()));
+                        failures++;
+                    }
+    }
+    d.reset({});
+}
+
 void pcb(MainWindow &w, const QString &folder) {
     Document &d = w.document();
     Hand h{w};
@@ -2144,6 +2172,7 @@ int main(int argc, char **argv) {
     supplies(w);
     subcircuits(w);
     pcb(w, argv[2]);
+    keys(w, argv[2]);
     w.document().reset({});
     if (!searle_folder.isEmpty())
         searle(w, searle_folder);

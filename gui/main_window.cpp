@@ -209,23 +209,13 @@ MainWindow::MainWindow(const Library &lib) : doc_(lib) {
 // ---------------------------------------------------------------- menus
 
 void MainWindow::build_menus() {
-    auto add = [this](QMenu *menu, const QString &text, const QKeySequence &key, auto slot) {
-        QAction *a = menu->addAction(text);
-        a->setShortcut(key);
-        actions_[QString(text).remove('&')] = a;
-        connect(a, &QAction::triggered, this, slot);
-        return a;
-    };
-    auto edits = [this](QAction *a, bool selection = false) {
-        editing_.push_back(a);
-        if (selection)
-            with_selection_.push_back(a);
-        return a;
-    };
+    using K = QKeySequence;
+    Commands &c = commands_;
 
-    QMenu *file = menuBar()->addMenu("&File");
-    add(file, "&New project...", QKeySequence::New, [this] { new_project(); });
-    add(file, "&Open...", QKeySequence::Open, [this] {
+    // ---- the commands
+
+    c.add({"file.new", "&New project...", {K::New}}, [this] { new_project(); });
+    c.add({"file.open", "&Open...", {K::Open}}, [this] {
         if (!keep_changes())
             return;
         const QString f = QFileDialog::getOpenFileName(this, "Open project", QSettings().value("files/folder").toString(),
@@ -233,110 +223,84 @@ void MainWindow::build_menus() {
         if (!f.isEmpty())
             open(f);
     });
-    recent_ = file->addMenu("Open &recent");
-    connect(recent_, &QMenu::aboutToShow, this, &MainWindow::fill_recent);
-    file->addSeparator();
-    save_ = add(file, "&Save", QKeySequence::Save, [this] { save(); });
-    add(file, "Save &as...", QKeySequence::SaveAs, [this] { save_as("Save project as", "Save"); });
-    file->addSeparator();
-    add(file, "&Export image...", {}, [this] { export_image(); });
-    add(file, "&Build sheet...", {}, [this] { export_build_sheet(); });
-    on_pcb_.push_back(add(file, "&Fabrication files...", {}, [this] { export_fabrication(); }));
-    on_pcb_.push_back(add(file, "&Copper to print and etch (.pdf)...", {}, [this] { export_copper(); }));
-    on_pcb_.push_back(add(file, "Board for &KiCad...", {}, [this] { export_kicad(); }));
-    on_pcb_.push_back(add(file, "Board for an outside &router (.dsn)...", {}, [this] { export_dsn(); }));
-    file->addSeparator();
-    add(file, "&Quit", QKeySequence::Quit, [this] { close(); });
+    save_ = c.add({"file.save", "&Save", {K::Save}}, [this] { save(); });
+    c.add({"file.save_as", "Save &as...", {K::SaveAs}}, [this] { save_as("Save project as", "Save"); });
+    c.add({"file.export_image", "&Export image..."}, [this] { export_image(); });
+    c.add({"file.export_build_sheet", "&Build sheet..."}, [this] { export_build_sheet(); });
+    c.add({"file.export_fabrication", "&Fabrication files...", {}, kOnPcb}, [this] { export_fabrication(); });
+    c.add({"file.export_copper", "&Copper to print and etch (.pdf)...", {}, kOnPcb}, [this] { export_copper(); });
+    c.add({"file.export_kicad", "Board for &KiCad...", {}, kOnPcb}, [this] { export_kicad(); });
+    c.add({"file.export_dsn", "Board for an outside &router (.dsn)...", {}, kOnPcb}, [this] { export_dsn(); });
+    c.add({"file.quit", "&Quit", {K::Quit}}, [this] { close(); });
 
-    QMenu *edit = menuBar()->addMenu("&Edit");
-    undo_ = add(edit, "&Undo", QKeySequence::Undo, [this] { doc_.undo(); });
-    redo_ = add(edit, "&Redo", QKeySequence::Redo, [this] { doc_.redo(); });
-    redo_->setShortcuts({QKeySequence("Ctrl+Shift+Z"), QKeySequence("Ctrl+Y")});
-    edit->addSeparator();
-    edits(add(edit, "Cu&t", QKeySequence::Cut,
-              [this] {
-                  doc_.copy_selected();
-                  doc_.remove_selected();
-              }),
-          true);
-    QAction *copy = add(edit, "&Copy", QKeySequence::Copy, [this] { doc_.copy_selected(); });
-    with_selection_.push_back(copy);
-    edits(add(edit, "&Paste", QKeySequence::Paste, [this] { view_->paste(); }));
-    edits(add(edit, "&Duplicate", QKeySequence("Ctrl+D"), [this] { view_->duplicate(); }), true);
-    edits(add(edit, "D&elete", QKeySequence::Delete, [this] {
+    undo_ = c.add({"edit.undo", "&Undo", {K::Undo}}, [this] { doc_.undo(); });
+    redo_ = c.add({"edit.redo", "&Redo", {K("Ctrl+Shift+Z"), K("Ctrl+Y")}}, [this] { doc_.redo(); });
+    c.add({"edit.cut", "Cu&t", {K::Cut}, kEverywhere, kStill | kSelection}, [this] {
+        doc_.copy_selected();
+        doc_.remove_selected();
+    });
+    c.add({"edit.copy", "&Copy", {K::Copy}, kEverywhere, kSelection}, [this] { doc_.copy_selected(); });
+    c.add({"edit.paste", "&Paste", {K::Paste}, kEverywhere, kStill}, [this] { view_->paste(); });
+    c.add({"edit.duplicate", "&Duplicate", {K("Ctrl+D")}, kEverywhere, kStill | kSelection}, [this] { view_->duplicate(); });
+    c.add({"edit.delete", "D&elete", {K::Delete}, kEverywhere, kStill | kSelection}, [this] {
         const bool some = !doc_.selection().empty(), undo = doc_.can_undo();
         const auto before = doc_.parts().size();
         doc_.remove_selected();
         if (some && undo == doc_.can_undo() && doc_.parts().size() == before && !doc_.path().empty())
             statusBar()->showMessage("Pins are taken away with Pins... in the properties of the subcircuit", 5000);
-    }), true);
-    add(edit, "Select &all", QKeySequence::SelectAll, [this] { doc_.select(view_->everything()); });
-    edit->addSeparator();
-    edits(add(edit, "&Move", QKeySequence("M"), [this] { view_->start_move(); }), true);
-    edits(add(edit, "R&otate", QKeySequence("R"), [this] { view_->transform(false); }));
-    edits(add(edit, "M&irror", QKeySequence("X"), [this] { view_->transform(true); }));
-    edits(add(edit, "Properties", QKeySequence("E"),
-              [this] {
-                  tools_->setCurrentIndex(0);
-                  space_->right->open();
-                  properties_->edit();
-              }),
-          true);
-    edit->addSeparator();
-    add(edit, "Cancel", QKeySequence("Esc"), [this] { view_->cancel(); });
+    });
+    c.add({"edit.select_all", "Select &all", {K::SelectAll}}, [this] { doc_.select(view_->everything()); });
+    c.add({"edit.move", "&Move", {K("M")}, kEverywhere, kStill | kSelection}, [this] { view_->start_move(); });
+    c.add({"edit.rotate", "R&otate", {K("R")}, kEverywhere, kStill}, [this] { view_->transform(false); });
+    c.add({"edit.mirror", "M&irror", {K("X")}, kEverywhere, kStill}, [this] { view_->transform(true); });
+    c.add({"edit.properties", "Properties", {K("E")}, kEverywhere, kStill | kSelection}, [this] {
+        tools_->setCurrentIndex(0);
+        space_->right->open();
+        properties_->edit();
+    });
+    c.add({"edit.cancel", "Cancel", {K("Esc")}}, [this] { view_->cancel(); });
 
-    QMenu *view = menuBar()->addMenu("&View");
-    show_sheet_ = add(view, "&Schematic", QKeySequence("Ctrl+1"), [this] { doc_.set_view(View::Sheet); });
-    show_board_ = add(view, "Proto&board", QKeySequence("Ctrl+2"), [this] {
+    show_sheet_ = c.add_toggle({"view.sheet", "&Schematic", {K("Ctrl+1")}}, [this](bool) { doc_.set_view(View::Sheet); });
+    show_board_ = c.add_toggle({"view.board", "Proto&board", {K("Ctrl+2")}}, [this](bool) {
         if (doc_.project().has_board)
             doc_.set_view(View::Board);
         else
             doc_.add_board();
     });
-    show_pcb_ = add(view, "Printed &circuit board", QKeySequence("Ctrl+3"), [this] {
+    show_pcb_ = c.add_toggle({"view.pcb", "Printed &circuit board", {K("Ctrl+3")}}, [this](bool) {
         if (doc_.project().has_pcb)
             doc_.set_view(View::Pcb);
         else
             doc_.add_pcb();
     });
-    add(view, "Re&load symbols", QKeySequence("Ctrl+Shift+L"), [this] {
+    c.add({"view.reload_symbols", "Re&load symbols", {K("Ctrl+Shift+L")}}, [this] {
         if (runner_.active())
             return;
         doc_.reload_symbols();
         statusBar()->showMessage("Symbols read again from the modules", 4000);
     });
-    show_sheet_->setCheckable(true);
-    show_board_->setCheckable(true);
-    show_pcb_->setCheckable(true);
-    view->addSeparator();
-    add(view, "Zoom to &fit", QKeySequence("Home"), [this] { view_->fit(); });
-    QAction *in = add(view, "Zoom &in", QKeySequence::ZoomIn, [this] { view_->zoom(1.25); });
-    in->setShortcuts({QKeySequence("Ctrl++"), QKeySequence("Ctrl+="), QKeySequence("F1")});
-    QAction *out = add(view, "Zoom &out", QKeySequence::ZoomOut, [this] { view_->zoom(0.8); });
-    out->setShortcuts({QKeySequence("Ctrl+-"), QKeySequence("F2")});
-    view->addSeparator();
-    levels_ = add(view, "Colour wires by &level", {}, [this](bool on) {
+    c.add({"view.fit", "Zoom to &fit", {K("Home")}}, [this] { view_->fit(); });
+    c.add({"view.zoom_in", "Zoom &in", {K::ZoomIn, K("Ctrl++"), K("Ctrl+="), K("F1")}}, [this] { view_->zoom(1.25); });
+    c.add({"view.zoom_out", "Zoom &out", {K::ZoomOut, K("Ctrl+-"), K("F2")}}, [this] { view_->zoom(0.8); });
+    levels_ = c.add_toggle({"view.levels", "Colour wires by &level"}, [this](bool on) {
         QSettings().setValue("view/levels", on);
         if (!on)
             view_->set_levels({});
     });
-    levels_->setCheckable(true);
     levels_->setChecked(QSettings().value("view/levels", false).toBool());
     levels_->setToolTip("While a simulation runs");
-    missing_ = add(view, "Show &missing connections", {}, [this](bool on) {
+    missing_ = c.add_toggle({"view.missing", "Show &missing connections"}, [this](bool on) {
         QSettings().setValue("view/missing", on);
         board_->show_missing(on);
         pcb_->show_missing(on);
     });
-    missing_->setCheckable(true);
     missing_->setChecked(QSettings().value("view/missing", true).toBool());
     board_->show_missing(missing_->isChecked());
     pcb_->show_missing(missing_->isChecked());
-    on_board_.push_back(add(view, "&Wires to cut...", {}, [this] { WireList(doc_.board(), this).exec(); }));
-    view->addSeparator();
-    add(view, "&Parts", QKeySequence("F3"), [this] { space_->left->set_pinned(!space_->left->pinned()); });
-    add(view, "&Tools", QKeySequence("F4"), [this] { space_->right->set_pinned(!space_->right->pinned()); });
-    add(view, "&Control panel", QKeySequence("F6"), [this] {
+    c.add({"view.wires_to_cut", "&Wires to cut...", {}, kOnBoard}, [this] { WireList(doc_.board(), this).exec(); });
+    c.add({"view.parts", "&Parts", {K("F3")}}, [this] { space_->left->set_pinned(!space_->left->pinned()); });
+    c.add({"view.tools", "&Tools", {K("F4")}}, [this] { space_->right->set_pinned(!space_->right->pinned()); });
+    c.add({"view.control_panel", "&Control panel", {K("F6")}}, [this] {
         ControlPanel *p = control_panel();
         if (const QString key = project_key(); !key.isEmpty())
             QSettings().remove("panels/" + key);
@@ -344,6 +308,117 @@ void MainWindow::build_menus() {
         p->raise();
         p->activateWindow();
     });
+
+    c.add({"place.part", "&Part...", {K("A")}, kNotOnPcb, kStill}, [this] {
+        space_->left->open();
+        drawers_->focus_search();
+    });
+    c.add({"place.wire", "&Wire", {K("W")}, kEverywhere, kStill}, [this] { view_->draw_wire(); });
+    c.add({"place.flat_wire", "&Flat wire", {K("Shift+W")}, kOnBoard, kStill}, [this] { board_->begin_wire(true); });
+    c.add({"place.flip_corner", "Flip wire &corner", {K("/")}, kEverywhere, kStill}, [this] { view_->flip_corner(); });
+    c.add({"place.label", "&Label", {K("L")}, kOnSheet, kStill}, [this] { canvas_->set_tool(Canvas::AddLabel); });
+    c.add({"place.no_connect", "Pin left &open", {K("Q")}, kOnSheet, kStill}, [this] { canvas_->set_tool(Canvas::AddNoConnect); });
+    c.add({"place.subcircuit", "New &subcircuit...", {}, kNotOnPcb, kStill}, [this] { new_subcircuit(); });
+    c.add({"place.text", "&Text", {K("T")}, kEverywhere, kStill}, [this] { view_->add_note(); });
+    c.add({"place.next_part", "&Next part of the schematic", {K("N")}, kOnBoard, kStill | kSheetAndBoard}, [this] {
+        if (!board_->place_next())
+            statusBar()->showMessage("Every part of the schematic is on the board", 5000);
+    });
+    c.add({"place.rest", "Place the &rest for me", {}, kOnBoard, kStill | kSheetAndBoard}, [this] { board_->place_rest(); });
+    c.add({"place.wire_rest", "Wire the r&est for me", {}, kOnBoard, kStill | kSheetAndBoard}, [this] { board_->wire_rest(); });
+    c.add({"place.vcc", "&VCC", {K("V")}, kNotOnPcb, kStill}, [this] { view_->place_module("vcc"); });
+    c.add({"place.gnd", "&GND", {K("G")}, kNotOnPcb, kStill}, [this] { view_->place_module("gnd"); });
+
+    c.add({"pcb.track", "&Track", {}, kOnPcb, kStill}, [this] { pcb_->draw_wire(); });
+    c.add({"pcb.other_side", "Other &side", {K("V")}, kOnPcb, kStill}, [this] { pcb_->switch_layer(); });
+    c.add({"pcb.finish_track", "&Finish the track", {K("F")}, kOnPcb, kStill}, [this] { pcb_->finish_track(); });
+    c.add({"pcb.select_net", "Select the &net", {K("U")}, kOnPcb}, [this] { pcb_->select_net(); });
+    c.add({"pcb.net_classes", "Net &classes...", {}, kOnPcb, kStill}, [this] { pcb_->edit_classes(); });
+    c.add({"pcb.update", "&Update from the schematic", {}, kOnPcb, kStill}, [this] { pcb_->update_from_sheet(); });
+    c.add({"pcb.fit_outline", "&Fit the board to the parts", {}, kOnPcb, kStill}, [this] { pcb_->fit_outline(); });
+    c.add({"pcb.lock", "&Lock or unlock the parts", {K("L")}, kOnPcb, kStill}, [this] { pcb_->lock_parts(); });
+    c.add({"pcb.arrange", "&Arrange the parts", {}, kOnPcb, kStill}, [this] { pcb_->arrange(); });
+    c.add({"pcb.route", "&Route the missing connections", {}, kOnPcb, kStill}, [this] { pcb_->autoroute(); });
+    c.add({"pcb.route_and_move", "Route all again and &move parts", {}, kOnPcb, kStill}, [this] { pcb_->route_and_move(); });
+    c.add({"pcb.route_time", "Router &time...", {}, kOnPcb, kStill}, [this] { pcb_->edit_route_time(); });
+    c.add({"pcb.tidy", "Tid&y the tracks", {}, kOnPcb, kStill}, [this] { pcb_->tidy(); });
+    c.add({"pcb.import_ses", "Take the routes of an outside router (.ses)...", {}, kOnPcb, kStill}, [this] { import_ses(); });
+    c.add({"pcb.unroute", "Remove all &tracks and vias", {}, kOnPcb, kStill}, [this] { pcb_->unroute(); });
+    c.add({"pcb.add_plane", "Add a copper &plane...", {}, kOnPcb, kStill}, [this] { pcb_->add_zone(); });
+    c.add({"pcb.remove_planes", "Remove the copper planes", {}, kOnPcb, kStill}, [this] { pcb_->remove_zones(); });
+    for (const auto &[name, title, member] : {std::tuple{"pcb.rounded", "R&ound corners", &Pcb::rounded},
+                                               {"pcb.teardrops", "Tear&drops", &Pcb::teardrops},
+                                               {"pcb.names", "Names of the parts on the silkscreen", &Pcb::names}})
+        c.add_toggle({name, title, {}, kOnPcb, kStill}, [this, member](bool) {
+            Pcb b = doc_.pcb();
+            b.*member = !(b.*member);
+            doc_.commit(std::move(b), doc_.selection());
+        });
+    c.add({"pcb.settings", "&Board settings...", {}, kOnPcb, kStill}, [this] {
+        doc_.select({});
+        tools_->setCurrentIndex(0);
+        space_->right->open();
+        properties_->edit();
+    });
+
+    run_ = c.add({"simulate.run", "&Run", {K("F5")}}, [this] {
+        if (runner_.active() && !runner_.paused()) {
+            runner_.set_paused(true);
+            for (auto &[ref, w] : recorders_)
+                w->set_paused(true);
+            update_state();
+        } else {
+            run();
+        }
+    });
+    stop_ = c.add({"simulate.stop", "&Stop", {K("Shift+F5")}}, [this] { stop(); });
+    restart_ = c.add({"simulate.restart", "Power off and &on", {K("Ctrl+F5")}}, [this] {
+        stop();
+        run();
+    });
+    c.add({"simulate.programs", "&Programs..."}, [this] {
+        ProgramsDialog d(doc_.project().builds, doc_.project().folder(), this);
+        connect(&d, &ProgramsDialog::make, this, [this, &d] {
+            doc_.set_builds(d.result());
+            try {
+                make_programs(true);
+                d.report("Made.");
+            } catch (const std::exception &e) {
+                d.report(QString::fromUtf8(e.what()));
+            }
+        });
+        if (d.exec() == QDialog::Accepted)
+            doc_.set_builds(d.result());
+    });
+    c.add({"simulate.check", "&Check design", {K("F8")}}, [this] { check(); });
+
+    c.add({"help.keys", "&Keys and mouse", {K("Shift+F1")}}, [this] { show_keys(); });
+    c.add({"help.about", "&About Theseus"}, [this] {
+        QMessageBox::about(this, "About Theseus",
+                           "<b>Theseus</b><p>Simulates electronic circuits at the level of real pins and delays.</p>"
+                           "<p>GNU AGPL, version 3 or later. Symbols from the KiCad libraries (CC BY-SA 4.0); "
+                           "see THIRD_PARTY.md.</p>");
+    });
+
+    // ---- the menus
+
+    QMenu *file = menuBar()->addMenu("&File");
+    c.fill(file, {"file.new", "file.open"});
+    recent_ = file->addMenu("Open &recent");
+    connect(recent_, &QMenu::aboutToShow, this, &MainWindow::fill_recent);
+    c.fill(file, {"-", "file.save", "file.save_as", "-", "file.export_image", "file.export_build_sheet",
+                  "file.export_fabrication", "file.export_copper", "file.export_kicad", "file.export_dsn", "-",
+                  "file.quit"});
+
+    QMenu *edit = menuBar()->addMenu("&Edit");
+    c.fill(edit, {"edit.undo", "edit.redo", "-", "edit.cut", "edit.copy", "edit.paste", "edit.duplicate", "edit.delete",
+                  "edit.select_all", "-", "edit.move", "edit.rotate", "edit.mirror", "edit.properties", "-",
+                  "edit.cancel"});
+
+    QMenu *view = menuBar()->addMenu("&View");
+    c.fill(view, {"view.sheet", "view.board", "view.pcb", "view.reload_symbols", "-", "view.fit", "view.zoom_in",
+                  "view.zoom_out", "-", "view.levels", "view.missing", "view.wires_to_cut", "-", "view.parts",
+                  "view.tools", "view.control_panel"});
     instrument_menu_ = view->addMenu("&Instruments");
     connect(instrument_menu_, &QMenu::aboutToShow, this, [this] {
         instrument_menu_->clear();
@@ -358,22 +433,11 @@ void MainWindow::build_menus() {
     });
 
     QMenu *place = menuBar()->addMenu("&Place");
-    not_pcb_.push_back(edits(add(place, "&Part...", QKeySequence("A"), [this] {
-        space_->left->open();
-        drawers_->focus_search();
-    })));
-    edits(add(place, "&Wire", QKeySequence("W"), [this] { view_->draw_wire(); }));
-    on_board_.push_back(edits(add(place, "&Flat wire", QKeySequence("Shift+W"), [this] { board_->begin_wire(true); })));
-    edits(add(place, "Flip wire &corner", QKeySequence("/"), [this] { view_->flip_corner(); }));
-    on_sheet_.push_back(
-        edits(add(place, "&Label", QKeySequence("L"), [this] { canvas_->set_tool(Canvas::AddLabel); })));
-    on_sheet_.push_back(
-        edits(add(place, "Pin left &open", QKeySequence("Q"), [this] { canvas_->set_tool(Canvas::AddNoConnect); })));
-    not_pcb_.push_back(edits(add(place, "New &subcircuit...", {}, [this] { new_subcircuit(); })));
-    edits(add(place, "&Text", QKeySequence("T"), [this] { view_->add_note(); }));
+    c.fill(place, {"place.part", "place.wire", "place.flat_wire", "place.flip_corner", "place.label", "place.no_connect",
+                   "place.subcircuit", "place.text"});
     QMenu *boards = place->addMenu("Proto&board");
     boards_ = boards->menuAction();
-    on_board_.push_back(boards_);
+    c.limit(boards_, kOnBoard);
     for (const auto &[name, text] : kBoardPresets) {
         boards->addAction(QString::fromStdString(text), this, [this, name] {
             board_->place_board(name);
@@ -386,78 +450,24 @@ void MainWindow::build_menus() {
     QAction *standing = boards->addAction("New boards stand upright", this, [](bool on) { set_vertical_boards(on); });
     standing->setCheckable(true);
     connect(boards, &QMenu::aboutToShow, standing, [standing] { standing->setChecked(vertical_boards()); });
-    on_board_.push_back(place->addSeparator());
-    for (QAction *a : {edits(add(place, "&Next part of the schematic", QKeySequence("N"),
-                                 [this] {
-                                     if (!board_->place_next())
-                                         statusBar()->showMessage("Every part of the schematic is on the board", 5000);
-                                 })),
-                       edits(add(place, "Place the &rest for me", {}, [this] { board_->place_rest(); })),
-                       edits(add(place, "Wire the r&est for me", {}, [this] { board_->wire_rest(); }))}) {
-        on_board_.push_back(a);
-        with_both_.push_back(a);
-    }
-    place->addSeparator();
-    not_pcb_.push_back(edits(add(place, "&VCC", QKeySequence("V"), [this] { view_->place_module("vcc"); })));
-    not_pcb_.push_back(edits(add(place, "&GND", QKeySequence("G"), [this] { view_->place_module("gnd"); })));
+    c.limit(place->addSeparator(), kOnBoard);
+    c.fill(place, {"place.next_part", "place.rest", "place.wire_rest", "-", "place.vcc", "place.gnd"});
 
     QMenu *pcb = menuBar()->addMenu("P&CB");
-    on_pcb_.push_back(pcb->menuAction());
-    on_pcb_.push_back(edits(add(pcb, "&Track", {}, [this] { pcb_->draw_wire(); })));
-    on_pcb_.push_back(edits(add(pcb, "Other &side", QKeySequence("V"), [this] { pcb_->switch_layer(); })));
-    on_pcb_.push_back(edits(add(pcb, "&Finish the track", QKeySequence("F"), [this] { pcb_->finish_track(); })));
-    on_pcb_.push_back(add(pcb, "Select the &net", QKeySequence("U"), [this] { pcb_->select_net(); }));
-    on_pcb_.push_back(edits(add(pcb, "Net &classes...", {}, [this] { pcb_->edit_classes(); })));
-    pcb->addSeparator();
-    on_pcb_.push_back(edits(add(pcb, "&Update from the schematic", {}, [this] { pcb_->update_from_sheet(); })));
-    on_pcb_.push_back(edits(add(pcb, "&Fit the board to the parts", {}, [this] { pcb_->fit_outline(); })));
-    on_pcb_.push_back(edits(add(pcb, "&Lock or unlock the parts", QKeySequence("L"), [this] { pcb_->lock_parts(); })));
-    on_pcb_.push_back(edits(add(pcb, "&Arrange the parts", {}, [this] { pcb_->arrange(); })));
-    pcb->addSeparator();
-    on_pcb_.push_back(edits(add(pcb, "&Route the missing connections", {}, [this] { pcb_->autoroute(); })));
-    on_pcb_.push_back(edits(add(pcb, "Route all again and &move parts", {}, [this] { pcb_->route_and_move(); })));
-    on_pcb_.push_back(edits(add(pcb, "Router &time...", {}, [this] { pcb_->edit_route_time(); })));
-    on_pcb_.push_back(edits(add(pcb, "Tid&y the tracks", {}, [this] { pcb_->tidy(); })));
-    on_pcb_.push_back(edits(add(pcb, "Take the routes of an outside router (.ses)...", {}, [this] { import_ses(); })));
-    on_pcb_.push_back(edits(add(pcb, "Remove all &tracks and vias", {}, [this] { pcb_->unroute(); })));
-    on_pcb_.push_back(edits(add(pcb, "Add a copper &plane...", {}, [this] { pcb_->add_zone(); })));
-    on_pcb_.push_back(edits(add(pcb, "Remove the copper planes", {}, [this] { pcb_->remove_zones(); })));
-    pcb->addSeparator();
-    for (const auto &[title, member] : {std::pair{"R&ound corners", &Pcb::rounded}, {"Tear&drops", &Pcb::teardrops},
-                                        {"Names of the parts on the silkscreen", &Pcb::names}}) {
-        QAction *a = edits(add(pcb, title, {}, [this, member] {
-            Pcb b = doc_.pcb();
-            b.*member = !(b.*member);
-            doc_.commit(std::move(b), doc_.selection());
-        }));
-        a->setCheckable(true);
-        connect(pcb, &QMenu::aboutToShow, a, [this, a, member] { a->setChecked(doc_.project().has_pcb && doc_.pcb().*member); });
-        on_pcb_.push_back(a);
-    }
-    on_pcb_.push_back(edits(add(pcb, "&Board settings...", {}, [this] {
-        doc_.select({});
-        tools_->setCurrentIndex(0);
-        space_->right->open();
-        properties_->edit();
-    })));
+    c.limit(pcb->menuAction(), kOnPcb);
+    c.fill(pcb, {"pcb.track", "pcb.other_side", "pcb.finish_track", "pcb.select_net", "pcb.net_classes", "-",
+                 "pcb.update", "pcb.fit_outline", "pcb.lock", "pcb.arrange", "-", "pcb.route", "pcb.route_and_move",
+                 "pcb.route_time", "pcb.tidy", "pcb.import_ses", "pcb.unroute", "pcb.add_plane", "pcb.remove_planes",
+                 "-", "pcb.rounded", "pcb.teardrops", "pcb.names", "pcb.settings"});
+    connect(pcb, &QMenu::aboutToShow, this, [this] {
+        const bool has = doc_.project().has_pcb;
+        commands_["pcb.rounded"]->setChecked(has && doc_.pcb().rounded);
+        commands_["pcb.teardrops"]->setChecked(has && doc_.pcb().teardrops);
+        commands_["pcb.names"]->setChecked(has && doc_.pcb().names);
+    });
 
     QMenu *simulate = menuBar()->addMenu("&Simulate");
-    run_ = add(simulate, "&Run", QKeySequence("F5"), [this] {
-        if (runner_.active() && !runner_.paused()) {
-            runner_.set_paused(true);
-            for (auto &[ref, w] : recorders_)
-                w->set_paused(true);
-            update_state();
-        } else {
-            run();
-        }
-    });
-    stop_ = add(simulate, "&Stop", QKeySequence("Shift+F5"), [this] { stop(); });
-    restart_ = add(simulate, "Power off and &on", QKeySequence("Ctrl+F5"), [this] {
-        stop();
-        run();
-    });
-    simulate->addSeparator();
+    c.fill(simulate, {"simulate.run", "simulate.stop", "simulate.restart", "-"});
     QMenu *speed = simulate->addMenu("Speed &limit");
     auto *group = new QActionGroup(this);
     for (double x : {0.01, 0.1, 0.25, 0.5, 1.0, 2.0, 0.0}) {
@@ -483,22 +493,7 @@ void MainWindow::build_menus() {
             debuggers->addAction(runner_.active() ? "No chip of this circuit has a debugger" : "Run the circuit first")
                 ->setEnabled(false);
     });
-    simulate->addSeparator();
-    add(simulate, "&Programs...", QKeySequence(), [this] {
-        ProgramsDialog d(doc_.project().builds, doc_.project().folder(), this);
-        connect(&d, &ProgramsDialog::make, this, [this, &d] {
-            doc_.set_builds(d.result());
-            try {
-                make_programs(true);
-                d.report("Made.");
-            } catch (const std::exception &e) {
-                d.report(QString::fromUtf8(e.what()));
-            }
-        });
-        if (d.exec() == QDialog::Accepted)
-            doc_.set_builds(d.result());
-    });
-    add(simulate, "&Check design", QKeySequence("F8"), [this] { check(); });
+    c.fill(simulate, {"-", "simulate.programs", "simulate.check"});
 
     QMenu *preferences = menuBar()->addMenu("P&references");
     QMenu *colours = preferences->addMenu("&Colours");
@@ -526,42 +521,38 @@ void MainWindow::build_menus() {
     });
 
     QMenu *help = menuBar()->addMenu("&Help");
-    add(help, "&Keys and mouse", QKeySequence("Shift+F1"), [this] {
-        QMessageBox box(QMessageBox::NoIcon, "Keys and mouse", {}, QMessageBox::Close, this);
-        box.setTextFormat(Qt::RichText);
-        box.setText("<table cellpadding=3>"
-                    "<tr><td><b>Left or right edge</b></td><td>Rest the mouse there to open parts or tools</td></tr>"
-                    "<tr><td><b>Wheel</b></td><td>Zoom</td></tr>"
-                    "<tr><td><b>Middle or right button</b></td><td>Drag to pan</td></tr>"
-                    "<tr><td><b>Click an open pin</b></td><td>Starts a wire</td></tr>"
-                    "<tr><td><b>Drag a part</b></td><td>Wires follow</td></tr>"
-                    "<tr><td><b>Double click a subcircuit</b></td><td>Opens its contents in a tab</td></tr>"
-                    "<tr><td><b>Right click</b></td><td>Menu of a part or of the sheet</td></tr>"
-                    "<tr><td><b>Double click</b></td><td>Properties of a part; while running, opens a terminal</td></tr>"
-                    "<tr><td><b>A W L T Q V G</b></td><td>Part, wire, label, text, open pin, VCC, GND</td></tr>"
-                    "<tr><td><b>M R X E Del</b></td><td>Move, rotate, mirror, properties, delete</td></tr>"
-                    "<tr><td><b>/ Esc Home</b></td><td>Flip wire corner, cancel, zoom to fit</td></tr>"
-                    "<tr><td><b>Ctrl+1 Ctrl+2 Ctrl+3</b></td><td>Schematic, protoboard, printed circuit board</td></tr>"
-                    "<tr><td><b>On a protoboard</b></td><td>Click a free hole to start a wire, drag the end of a wire or "
-                    "lead to another hole, N takes the next part of the schematic, Shift+W draws flat wires, where "
-                    "Shift+click makes corners. Drag the middle of a flat wire to move it aside; 0 to 9 are its colours</td></tr>"
-                    "<tr><td><b>On a printed circuit board</b></td><td>W draws a track from a pad, V goes to the other "
-                    "side with a via, / turns the corner, double click ends; R turns a part, X puts it on the other side; "
-                    "drag the edge of the board to size it</td></tr>"
-                    "<tr><td><b>F5 Shift+F5 F8</b></td><td>Run or pause, stop, check design</td></tr>"
-                    "<tr><td><b>While running</b></td><td>Click push buttons on the sheet to press them</td></tr>"
-                    "<tr><td><b>Scope and analyzer</b></td><td>Space runs or stops, S records once, the wheel changes the "
-                    "time or zooms, left and right click set cursors A and B; "
-                    "on the analyzer Shift+click sets B, and right click opens the menu of a trace</td></tr>"
-                    "</table>");
-        box.exec();
-    });
-    add(help, "&About Theseus", {}, [this] {
-        QMessageBox::about(this, "About Theseus",
-                           "<b>Theseus</b><p>Simulates electronic circuits at the level of real pins and delays.</p>"
-                           "<p>GNU AGPL, version 3 or later. Symbols from the KiCad libraries (CC BY-SA 4.0); "
-                           "see THIRD_PARTY.md.</p>");
-    });
+    c.fill(help, {"help.keys", "help.about"});
+}
+
+void MainWindow::show_keys() {
+    QMessageBox box(QMessageBox::NoIcon, "Keys and mouse", {}, QMessageBox::Close, this);
+    box.setTextFormat(Qt::RichText);
+    box.setText("<table cellpadding=3>"
+                "<tr><td><b>Left or right edge</b></td><td>Rest the mouse there to open parts or tools</td></tr>"
+                "<tr><td><b>Wheel</b></td><td>Zoom</td></tr>"
+                "<tr><td><b>Middle or right button</b></td><td>Drag to pan</td></tr>"
+                "<tr><td><b>Click an open pin</b></td><td>Starts a wire</td></tr>"
+                "<tr><td><b>Drag a part</b></td><td>Wires follow</td></tr>"
+                "<tr><td><b>Double click a subcircuit</b></td><td>Opens its contents in a tab</td></tr>"
+                "<tr><td><b>Right click</b></td><td>Menu of a part or of the sheet</td></tr>"
+                "<tr><td><b>Double click</b></td><td>Properties of a part; while running, opens a terminal</td></tr>"
+                "<tr><td><b>A W L T Q V G</b></td><td>Part, wire, label, text, open pin, VCC, GND</td></tr>"
+                "<tr><td><b>M R X E Del</b></td><td>Move, rotate, mirror, properties, delete</td></tr>"
+                "<tr><td><b>/ Esc Home</b></td><td>Flip wire corner, cancel, zoom to fit</td></tr>"
+                "<tr><td><b>Ctrl+1 Ctrl+2 Ctrl+3</b></td><td>Schematic, protoboard, printed circuit board</td></tr>"
+                "<tr><td><b>On a protoboard</b></td><td>Click a free hole to start a wire, drag the end of a wire or "
+                "lead to another hole, N takes the next part of the schematic, Shift+W draws flat wires, where "
+                "Shift+click makes corners. Drag the middle of a flat wire to move it aside; 0 to 9 are its colours</td></tr>"
+                "<tr><td><b>On a printed circuit board</b></td><td>W draws a track from a pad, V goes to the other "
+                "side with a via, / turns the corner, double click ends; R turns a part, X puts it on the other side; "
+                "drag the edge of the board to size it</td></tr>"
+                "<tr><td><b>F5 Shift+F5 F8</b></td><td>Run or pause, stop, check design</td></tr>"
+                "<tr><td><b>While running</b></td><td>Click push buttons on the sheet to press them</td></tr>"
+                "<tr><td><b>Scope and analyzer</b></td><td>Space runs or stops, S records once, the wheel changes the "
+                "time or zooms, left and right click set cursors A and B; "
+                "on the analyzer Shift+click sets B, and right click opens the menu of a trace</td></tr>"
+                "</table>");
+    box.exec();
 }
 
 void MainWindow::build_strip() {
@@ -657,35 +648,14 @@ void MainWindow::update_state() {
     const bool running = runner_.active(), paused = runner_.paused();
     setWindowTitle(QString::fromStdString(doc_.project().name) + "[*] - Theseus");
     setWindowModified(doc_.modified());
-    undo_->setEnabled(!running && doc_.can_undo());
-    redo_->setEnabled(!running && doc_.can_redo());
-    for (QAction *a : editing_)
-        a->setEnabled(!running);
-    for (QAction *a : with_selection_)
-        a->setEnabled(!doc_.selection().empty() && (!running || a->shortcut() == QKeySequence(QKeySequence::Copy)));
     const Project &project = doc_.project();
     const bool board = doc_.view() == View::Board, pcb = doc_.view() == View::Pcb, sheet = !board && !pcb;
     const bool both = project.has_sheet && project.has_board;
     const View root = doc_.root();
     const bool main = doc_.path().empty();
-    for (QAction *a : on_sheet_) {
-        a->setVisible(sheet);
-        a->setEnabled(sheet && !running);
-    }
-    for (QAction *a : on_board_) {
-        a->setVisible(board);
-        a->setEnabled(board && !running);
-    }
-    for (QAction *a : on_pcb_) {
-        a->setVisible(pcb);
-        a->setEnabled(pcb && !running);
-    }
-    for (QAction *a : not_pcb_) {
-        a->setVisible(!pcb);
-        a->setEnabled(!pcb && !running);
-    }
-    for (QAction *a : with_both_)
-        a->setEnabled(board && both && !running);
+    commands_.update({doc_.view(), running, !doc_.selection().empty(), both});
+    undo_->setEnabled(!running && doc_.can_undo());
+    redo_->setEnabled(!running && doc_.can_redo());
     missing_->setVisible(both || project.has_pcb);
     // While it runs, only the view that runs can be shown, and the contents of its subcircuits.
     show_sheet_->setChecked(sheet && main);
@@ -1419,18 +1389,18 @@ QMenu *MainWindow::sheet_menu() {
         board_menu(menu);
     auto add = [&](std::initializer_list<const char *> names) {
         for (const char *n : names)
-            menu->addAction(actions_.at(n));
+            menu->addAction(commands_[n]);
         menu->addSeparator();
     };
     if (doc_.view() == View::Pcb) {
         if (sel.empty()) {
-            add({"Track", "Other side", "Text"});
-            add({"Update from the schematic", "Fit the board to the parts", "Route the missing connections",
-                 "Add a copper plane..."});
-            add({"Zoom to fit", "Check design", "Fabrication files..."});
+            add({"pcb.track", "pcb.other_side", "place.text"});
+            add({"pcb.update", "pcb.fit_outline", "pcb.route",
+                 "pcb.add_plane"});
+            add({"view.fit", "simulate.check", "file.export_fabrication"});
         } else if (std::all_of(sel.begin(), sel.end(), [](const ItemId &i) { return i.kind == ItemId::Wire || i.kind == ItemId::Via; })) {
             menu->addAction("Select the track", this, [this] { pcb_->select_tracks(); });
-            menu->addAction(actions_.at("Select the net"));
+            menu->addAction(commands_["pcb.select_net"]);
             menu->addSeparator();
             if (!runner_.active()) {
                 menu->addAction("Route the track again", this, [this] { pcb_->reroute(PcbView::Tracks); });
@@ -1440,32 +1410,32 @@ QMenu *MainWindow::sheet_menu() {
                 menu->addAction("Remove the tracks of the net", this, [this] { pcb_->remove_tracks(PcbView::Nets); });
                 menu->addSeparator();
             }
-            add({"Properties"});
+            add({"edit.properties"});
         } else {
-            add({"Properties"});
+            add({"edit.properties"});
             if (std::any_of(sel.begin(), sel.end(), [](const ItemId &i) { return i.kind == ItemId::Part; }))
-                add({"Lock or unlock the parts"});
-            add({"Move", "Rotate", "Mirror"});
-            add({"Delete"});
+                add({"pcb.lock"});
+            add({"edit.move", "edit.rotate", "edit.mirror"});
+            add({"edit.delete"});
         }
         return menu;
     }
     if (sel.empty()) {
         if (doc_.view() == View::Sheet)
-            add({"Part...", "Wire", "Label", "New subcircuit...", "Text"});
+            add({"place.part", "place.wire", "place.label", "place.subcircuit", "place.text"});
         else
-            menu->addAction(boards_), add({"Part...", "Wire", "Flat wire", "Text"});
+            menu->addAction(boards_), add({"place.part", "place.wire", "place.flat_wire", "place.text"});
         if (doc_.view() == View::Board && doc_.project().has_sheet)
-            add({"Next part of the schematic", "Place the rest for me", "Wire the rest for me"});
-        add({"Paste"});
-        add({"Zoom to fit", "Check design"});
+            add({"place.next_part", "place.rest", "place.wire_rest"});
+        add({"edit.paste"});
+        add({"view.fit", "simulate.check"});
     } else {
-        add({"Properties"});
+        add({"edit.properties"});
         if (doc_.view() == View::Sheet)
-            add({"Move", "Rotate", "Mirror"});
+            add({"edit.move", "edit.rotate", "edit.mirror"});
         else
-            add({"Move", "Rotate"});
-        add({"Cut", "Copy", "Duplicate", "Delete"});
+            add({"edit.move", "edit.rotate"});
+        add({"edit.cut", "edit.copy", "edit.duplicate", "edit.delete"});
     }
     return menu;
 }

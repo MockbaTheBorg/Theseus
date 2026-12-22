@@ -39,7 +39,7 @@ target_link_libraries(theseus PRIVATE theseus_firmware)
 find_package(Qt6 6.5 COMPONENTS Widgets Test)
 if(Qt6_FOUND)
   add_library(theseus_gui_parts STATIC
-    gui/board_render.cpp gui/board_view.cpp gui/canvas.cpp gui/control_panel.cpp gui/copper_pdf.cpp gui/document.cpp gui/function_window.cpp gui/drawers.cpp gui/edge_panel.cpp gui/edit_view.cpp gui/main_window.cpp gui/net_classes.cpp gui/pcb_view.cpp gui/pins_dialog.cpp gui/programs_dialog.cpp gui/debugger_window.cpp gui/properties.cpp gui/protocols.cpp gui/recorder_window.cpp
+    gui/actions.cpp gui/board_render.cpp gui/board_view.cpp gui/canvas.cpp gui/control_panel.cpp gui/copper_pdf.cpp gui/document.cpp gui/function_window.cpp gui/drawers.cpp gui/edge_panel.cpp gui/edit_view.cpp gui/main_window.cpp gui/net_classes.cpp gui/pcb_view.cpp gui/pins_dialog.cpp gui/programs_dialog.cpp gui/debugger_window.cpp gui/properties.cpp gui/protocols.cpp gui/recorder_window.cpp
     gui/render.cpp gui/runner.cpp gui/sound.cpp gui/panel.cpp gui/phosphor.cpp gui/generator_window.cpp gui/supply_window.cpp gui/terminal.cpp gui/theme.cpp gui/vt100.cpp gui/wire_list.cpp gui/build_sheet.cpp)
   set_target_properties(theseus_gui_parts PROPERTIES AUTOMOC ON)
   target_include_directories(theseus_gui_parts PUBLIC gui)

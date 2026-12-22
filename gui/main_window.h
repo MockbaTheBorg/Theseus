@@ -11,6 +11,7 @@
 #include <QToolButton>
 #include <map>
 
+#include "actions.h"
 #include "board_view.h"
 #include "canvas.h"
 #include "control_panel.h"
@@ -68,6 +69,7 @@ class MainWindow : public QMainWindow {
 
   private:
     void build_menus();
+    void show_keys();
     void build_strip();
     void apply_theme(const QString &name);
     bool keep_changes(); // asks; false: the user wants to stay
@@ -141,6 +143,5 @@ class MainWindow : public QMainWindow {
 
     QMenu *recent_, *instrument_menu_;
     QAction *save_, *undo_, *redo_, *run_, *stop_, *restart_, *levels_, *missing_, *show_sheet_, *show_board_, *show_pcb_, *boards_;
-    std::map<QString, QAction *> actions_; // by name
-    std::vector<QAction *> editing_, with_selection_, on_sheet_, on_board_, with_both_, on_pcb_, not_pcb_;
+    Commands commands_{this};
 };
