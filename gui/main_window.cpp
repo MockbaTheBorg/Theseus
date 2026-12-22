@@ -363,7 +363,7 @@ void MainWindow::build_menus() {
         space_->left->open();
         drawers_->focus_search();
     });
-    c.add({"place.wire", "&Wire", {K("W")}, kEverywhere, kStill}, [this] { view_->draw_wire(); });
+    c.add({"place.wire", "&Wire", {K("W")}, kNotOnPcb, kStill}, [this] { view_->draw_wire(); });
     c.add({"place.flat_wire", "&Flat wire", {K("Shift+W")}, kOnBoard, kStill}, [this] { board_->begin_wire(true); });
     c.add({"place.flip_corner", "Flip wire &corner", {K("/")}, kEverywhere, kStill}, [this] { view_->flip_corner(); });
     c.add({"place.label", "&Label", {K("L")}, kOnSheet, kStill}, [this] { canvas_->set_tool(Canvas::AddLabel); });
@@ -381,7 +381,7 @@ void MainWindow::build_menus() {
     c.add({"place.vcc", "&VCC", {K("P")}, kNotOnPcb, kStill}, [this] { view_->place_module("vcc"); });
     c.add({"place.gnd", "&GND", {K("Shift+P")}, kNotOnPcb, kStill}, [this] { view_->place_module("gnd"); });
 
-    c.add({"place.track", "&Track", {}, kOnPcb, kStill}, [this] { pcb_->draw_wire(); });
+    c.add({"place.track", "&Track", {K("W")}, kOnPcb, kStill}, [this] { pcb_->draw_wire(); });
     c.add({"place.other_side", "Other &side", {K("V")}, kOnPcb, kStill}, [this] { pcb_->switch_layer(); });
     c.add({"place.finish_here", "&End here", {K("Return"), K("Enter")}, kEverywhere, kStill, true},
           [this] { view_->finish_here(); });
@@ -668,8 +668,11 @@ void MainWindow::build_menus() {
 
     QMenu *help = menuBar()->addMenu("&Help");
     c.fill(help, {"help.keys", "help.manual", "-"});
-    if (desktop_menu::available())
+    if (desktop_menu::available()) {
         c.fill(help, {"help.desktop_menu", "-"});
+        // The entry may have been made or taken away by another copy of Theseus since.
+        connect(help, &QMenu::aboutToShow, this, [this] { commands_["help.desktop_menu"]->setChecked(desktop_menu::present()); });
+    }
     c.fill(help, {"help.about"});
 }
 

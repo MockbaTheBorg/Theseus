@@ -127,7 +127,7 @@ Place:
 | Keys | Command |
 | --- | --- |
 | `A` | Part (schematic and protoboard) |
-| `W` | Wire |
+| `W` | Wire (schematic and protoboard) |
 | `Shift+W` | Flat wire (protoboard) |
 | `/` | Flip wire corner |
 | `L` | Label (schematic) |
@@ -137,6 +137,7 @@ Place:
 | `N` | Next part of the schematic (protoboard) |
 | `P` | VCC (schematic and protoboard) |
 | `Shift+P` | GND (schematic and protoboard) |
+| `W` | Track (printed circuit board) |
 | `V` | Other side (printed circuit board) |
 | `Return` `Enter` | End here |
 | `Backspace` | Take back the last segment |

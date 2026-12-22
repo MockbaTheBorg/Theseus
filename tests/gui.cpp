@@ -11,6 +11,7 @@
 #include <QPainter>
 #include <QInputMethodEvent>
 #include <QMenu>
+#include <QMenuBar>
 #include <QSettings>
 #include <QStyleFactory>
 #include <QSignalSpy>
@@ -598,7 +599,9 @@ void desktop_entry(MainWindow &w) {
     QTemporaryDir home; // not the user's own
     qputenv("XDG_DATA_HOME", home.path().toUtf8());
     QAction *a = w.findChild<QAction *>("help.desktop_menu");
-    CHECK(a && !a->isChecked());
+    CHECK(a);
+    Q_EMIT w.menuBar()->actions().back()->menu()->aboutToShow(); // Help, now looking at the folder above
+    CHECK(!a->isChecked());
     a->trigger();
     QFile entry(home.filePath("applications/theseus.desktop"));
     CHECK(a->isChecked() && entry.open(QIODevice::ReadOnly));
