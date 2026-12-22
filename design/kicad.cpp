@@ -164,6 +164,12 @@ void write_kicad_pcb(const Pcb &b, const SymbolStore &store, const Netlist *shee
         o += "  (via (at " + xy(v.at) + ") (size " + mm(v.size) + ") (drill " + mm(v.drill) +
              ") (layers \"F.Cu\" \"B.Cu\") (net " + std::to_string(net_of(nets.vias, i)) + ") " + w.stamp() + ")\n";
     }
+    if (b.single())
+        for (const Track &t : b.tracks)
+            if (t.layer == Front)
+                for (const auto &[a, c] : jumper_dashes(b, t))
+                    o += "  (gr_line (start " + xy(a) + ") (end " + xy(c) + ") (stroke (width 0.15) (type solid)) (layer \"F.SilkS\") " +
+                         w.stamp() + ")\n";
     const Box &e = b.outline;
     o += "  (gr_rect (start " + xy({e.left, e.top}) + ") (end " + xy({e.right, e.bottom}) +
          ") (stroke (width 0.1) (type default)) (fill none) (layer \"Edge.Cuts\") " + w.stamp() + ")\n";

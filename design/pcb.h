@@ -132,6 +132,9 @@ void prefer_packages(Pcb &, const SymbolStore &, bool smd);
 void set_footprint(PcbPart &, const SymbolStore &, const std::string &footprint);
 // A line of the silkscreen of a part, where it is on the board.
 std::vector<std::pair<Point, Point>> silk_of(const PcbPart &, const SymbolStore &);
+// The dashes that mark where a wire jumper goes, on the silkscreen of the front. They stop short of the solder
+// rings at its ends.
+std::vector<std::pair<Point, Point>> jumper_dashes(const Pcb &, const Track &);
 // What a parts list calls a part: its first setting that is a number, such as 10k, or else its module.
 std::string value_of(const PcbPart &);
 // What the silkscreen calls a part, in short: "Z80" or "74LS32", and "4.7K" for a resistor. Empty for parts that need no

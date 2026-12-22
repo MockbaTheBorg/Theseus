@@ -398,6 +398,8 @@ layers takes up all tracks.
 - The router uses a jumper only where a way around would be much longer, or where there is none.
 - To lay one by hand, press V while you draw a track, then click where its other hole goes.
 - Jumpers carry current in the simulation, and count in the checks, the drill file and the silkscreen.
+- On the silkscreen of the front a jumper is a dashed line between its holes, so whoever builds the board sees
+  where a wire goes. The Gerber files and the board for KiCad both have it.
 
 Without jumpers, the router may leave connections open. A window then lists their nets and offers jumpers. It means
 that no way was found in the time given, not that there is none.

@@ -140,6 +140,24 @@ std::vector<std::pair<Point, Point>> silk_of(const PcbPart &x, const SymbolStore
     return out;
 }
 
+std::vector<std::pair<Point, Point>> jumper_dashes(const Pcb &b, const Track &t) {
+    constexpr double kDash = 60, kGap = 40;
+    std::vector<std::pair<Point, Point>> out;
+    const double dx = t.b.x - t.a.x, dy = t.b.y - t.a.y, length = std::hypot(dx, dy);
+    const double end = b.rules.via / 2.0 + 30; // the ring, and a little more
+    const double room = length - 2 * end;
+    if (room < kDash)
+        return out;
+    const int n = int((room + kGap) / (kDash + kGap));
+    const double first = end + (room - (n * kDash + (n - 1) * kGap)) / 2; // the same space left at both ends
+    auto at = [&](double d) { return Point{int(std::lround(t.a.x + dx * d / length)), int(std::lround(t.a.y + dy * d / length))}; };
+    for (int i = 0; i < n; i++) {
+        const double d = first + i * (kDash + kGap);
+        out.push_back({at(d), at(d + kDash)});
+    }
+    return out;
+}
+
 std::string value_of(const PcbPart &x) {
     for (const auto &[name, value] : x.params)
         if (!value.empty() && std::isdigit(static_cast<unsigned char>(value[0])))
@@ -698,7 +716,8 @@ std::vector<std::string> write_fabrication(const Pcb &b, const SymbolStore &stor
                 mask.flash(Pad::Round, v.size + 2 * kMask, v.size + 2 * kMask, v.at);
             for (const Track &t : b.tracks)
                 if (front && t.layer == Front)
-                    silk.line(t.a, t.b, kSilk);
+                    for (const auto &[a, c] : jumper_dashes(b, t))
+                        silk.line(a, c, kSilk);
         }
         for (const PcbPart &p : b.parts)
             if (p.place.mirror != front)

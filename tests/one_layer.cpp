@@ -65,6 +65,16 @@ void jumpers(const Library &lib, const fs::path &examples) {
     }
     CHECK(holes == 2 && under == 1);
 
+    // On the silkscreen a jumper is a dashed line, clear of the rings at its ends.
+    {
+        Pcb d;
+        d.rules.via = 180;
+        const auto dashes = jumper_dashes(d, {{0, 0}, {0, 1000}, kJumper, Front});
+        CHECK(dashes.size() == 8 && dashes.front().first == (Point{0, 120}) && dashes.front().second == (Point{0, 180}) &&
+              dashes.back().second == (Point{0, 880}));
+        CHECK(jumper_dashes(d, {{0, 0}, {240, 0}, kJumper, Front}).empty());
+    }
+
     // Saved and read again; another number of layers takes the tracks up.
     p.pcb.rounded = p.pcb.teardrops = true;
     p.pcb.names = false;
