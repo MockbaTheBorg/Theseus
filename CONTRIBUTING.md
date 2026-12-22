@@ -124,6 +124,28 @@ Every module comes with tests, and `make test` passes with them, with no new war
   program built from them.
 - Write for the users of Theseus: short paragraphs, lists and steps, and nothing about how the part was made.
 
+## Sign-off
+
+Each commit carries a sign-off line, which `git commit -s` adds:
+
+```
+Signed-off-by: Your Name <you@example.com>
+```
+
+With it you state that:
+
+1. You wrote the contribution yourself, or have the right to give it, and it holds nothing taken from code
+   under other terms.
+2. You give it under the GNU AGPL 3.0 or later, as the rest of Theseus.
+3. You also give the holder of the copyright of Theseus, who keeps the repository at
+   https://github.com/MockbaTheBorg/Theseus, and anyone that holder passes this right on to, a worldwide,
+   royalty-free, non-exclusive and irrevocable license to use, copy, change and hand out the contribution, and
+   to license it under other terms as well, commercial ones included.
+4. You keep the copyright of your contribution, and may use it as you like.
+5. You know that the contribution and the sign-off, with your name and address, are kept in public for good.
+
+Use your real name. A pull request without a sign-off on every commit cannot be taken.
+
 ## The pull request
 
 - One commit or a few, each with a message that says what changed for the user.
@@ -137,3 +159,4 @@ Before sending it, check:
 - [ ] Builds on Linux; uses only the C++ standard library and the SDK.
 - [ ] Tests added, and `make test` passes.
 - [ ] `docs/devices.md` lists the part; the manual has its section if it needs one.
+- [ ] Every commit has its `Signed-off-by` line.
