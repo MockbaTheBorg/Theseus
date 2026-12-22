@@ -16,6 +16,25 @@ knows only primitives.
 
 See the [list of devices](docs/devices.md).
 
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/schematic.png" alt="Schematic of a Z80 computer while it runs"></td>
+    <td width="50%"><img src="docs/images/protoboard.png" alt="The same computer wired on protoboards"></td>
+  </tr>
+  <tr>
+    <td>A Z80 with a PIO runs its program on the schematic: the LEDs light as they would on the bench.</td>
+    <td>The same circuit on protoboards, placed and wired by Theseus, ready to build from its build sheet.</td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/pcb.png" alt="Printed circuit board of the same computer"></td>
+    <td><img src="docs/images/oscilloscope.png" alt="Oscilloscope with four channels"></td>
+  </tr>
+  <tr>
+    <td>Its printed circuit board, laid out by the router with round corners and teardrops.</td>
+    <td>The oscilloscope shows a sweep, its filtered copy, bursts and their trigger.</td>
+  </tr>
+</table>
+
 ## Build
 
 Needs CMake 3.25, Ninja and a C++20 compiler, on Linux. The graphical program also needs Qt 6.5
