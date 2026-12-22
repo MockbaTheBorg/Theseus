@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "main_window.h"
+#include "about.h"
 #include "kicad.h"
 #include "copper_pdf.h"
 #include "specctra.h"
@@ -452,10 +453,10 @@ void MainWindow::build_menus() {
 
     c.add({"help.keys", "&Keys and mouse", {K("Shift+F1")}}, [this] { show_keys(); });
     c.add({"help.about", "&About Theseus"}, [this] {
-        QMessageBox::about(this, "About Theseus",
-                           "<b>Theseus</b><p>Simulates electronic circuits at the level of real pins and delays.</p>"
-                           "<p>GNU AGPL, version 3 or later. Symbols from the KiCad libraries (CC BY-SA 4.0); "
-                           "see THIRD_PARTY.md.</p>");
+        show_about(this, "Theseus",
+                   "<p>Designs and simulates electronic circuits at the level of real pins and delays.</p>"
+                   "<p>GNU AGPL, version 3 or later. Symbols from the KiCad libraries (CC BY-SA 4.0); "
+                   "see THIRD_PARTY.md.</p>");
     });
 
     for (const auto &[name, title, layers, jumpers] :

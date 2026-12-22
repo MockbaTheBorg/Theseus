@@ -19,11 +19,14 @@ int main(int argc, char **argv) {
     QApplication app(argc, argv);
     QApplication::setOrganizationName("Theseus");
     QApplication::setApplicationName("theseus");
+    QApplication::setApplicationVersion(THESEUS_VERSION);
+    app.setProperty("logo", "theseus");
     QApplication::setStyle(QStyleFactory::create("Fusion"));
 
     QCommandLineParser args;
     args.setApplicationDescription("Electronic circuit simulator");
     args.addHelpOption();
+    args.addVersionOption();
     args.addPositionalArgument("project", "Project to open (.theseus)", "[project]");
     const QCommandLineOption image("image", "Write a picture of the sheet to FILE and quit", "file");
     const QCommandLineOption run("run", "With --image: let the circuit run for MS milliseconds first", "ms");

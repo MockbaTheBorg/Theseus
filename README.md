@@ -1,4 +1,7 @@
-# Theseus
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="logos/theseus-wordmark-right-light.svg">
+  <img alt="Theseus" src="logos/theseus-wordmark-right.svg" width="420">
+</picture>
 
 An electronic circuit designer and simulator that works at the level of real pins and real delays, with
 the goal that a design which works here also works on the bench. Chips are modules; the program itself
@@ -16,7 +19,8 @@ See the [list of devices](docs/devices.md).
 ## Build
 
 Needs CMake 3.25, Ninja and a C++20 compiler, on Linux. The graphical program also needs Qt 6.5
-(`qt6-base-dev`); without it only the command line is built. With `libpulse-dev` loudspeakers can be heard.
+(`qt6-base-dev`), and its SVG plugins (`qt6-svg-plugins`) to show its logos; without Qt only the command line is
+built. With `libpulse-dev` loudspeakers can be heard.
 
 ```
 cmake -S . -B build -G Ninja

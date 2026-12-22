@@ -46,6 +46,7 @@ const char *const kUsage = R"(usage: theseus run CIRCUIT [options] [steps]     a
        theseus ses PROJECT FILE.ses NEW_PROJECT     take the tracks and vias from what the autorouter gave back
        theseus build PROJECT [--all]                make the programs of a project; --all also those that are new
        theseus list [--modules DIR]
+       theseus --version                            print the version
 
 options
   --modules DIR            module folder (default: modules next to this program)
@@ -749,6 +750,10 @@ bool make_programs(const Project &project, bool all) {
 }
 
 int main_(std::vector<std::string> args) {
+    if (args.size() == 1 && args[0] == "--version") {
+        std::printf("Theseus " THESEUS_VERSION "\n");
+        return 0;
+    }
     if (args.empty() || (args[0] != "run" && args[0] != "list" && args[0] != "board" && args[0] != "build" &&
                          args[0] != "pcb" && args[0] != "gerber" && args[0] != "route" && args[0] != "arrange" && args[0] != "kicad" &&
                          args[0] != "dsn" && args[0] != "ses"))

@@ -18,7 +18,8 @@ class Theme {
     static Theme load(const QString &name);
 
     QColor operator[](const char *key) const { return colors_.value(QLatin1String(key), Qt::magenta); }
-    void apply() const; // to every window
+    void apply() const; // to every window, with the logo for its colours
+    bool dark() const { return dark_; }
 
     // What is in use now. Widgets read it whenever they paint.
     static const Theme &current() { return current_; }

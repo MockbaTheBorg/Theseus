@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "theme.h"
 
+#include "about.h"
+
 #include <QApplication>
 #include <QDir>
 #include <QFileInfo>
@@ -95,6 +97,7 @@ void Theme::apply() const {
     for (auto role : {QPalette::WindowText, QPalette::Text, QPalette::ButtonText})
         p.setColor(QPalette::Disabled, role, t["text_dim"]);
     QApplication::setPalette(p);
+    QApplication::setWindowIcon(logo_icon());
     for (QWidget *w : QApplication::allWidgets())
         w->update();
 }

@@ -2331,6 +2331,8 @@ int main(int argc, char **argv) {
     pcb(w, argv[2]);
     keys(w, argv[2]);
     w.document().reset({});
+    CHECK(QFile(":/logos/theseus-wordmark-light.svg").exists() && QFile(":/logos/theseus-boat.svg").exists());
+    CHECK(!QApplication::windowIcon().pixmap(32).isNull()); // the SVG plugin is there
     sizes(w);
     if (!searle_folder.isEmpty())
         searle(w, searle_folder);

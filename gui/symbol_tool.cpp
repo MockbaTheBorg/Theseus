@@ -12,6 +12,7 @@
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMainWindow>
+#include <QMenuBar>
 #include <QMessageBox>
 #include <QMouseEvent>
 #include <QPainter>
@@ -39,6 +40,7 @@
 #include <optional>
 #include <set>
 
+#include "about.h"
 #include "render.h"
 #include "symbol.h"
 #include "theme.h"
@@ -337,6 +339,11 @@ class Window : public QMainWindow {
   public:
     Window(Library &lib, fs::path source, fs::path build) : lib_(lib), store_(lib), source_(std::move(source)), build_(std::move(build)) {
         setWindowTitle("Theseus symbols");
+        menuBar()->addMenu("&Help")->addAction("&About the symbol editor", this, [this] {
+            show_about(this, "Theseus symbol editor",
+                       "<p>Shows and edits the symbols of the modules of Theseus, in KiCad's format.</p>"
+                       "<p>GNU AGPL, version 3 or later.</p>");
+        });
         auto *split = new QSplitter;
         setCentralWidget(split);
 
@@ -824,10 +831,13 @@ int main(int argc, char **argv) {
     QApplication app(argc, argv);
     QApplication::setOrganizationName("Theseus");
     QApplication::setApplicationName("theseus"); // the theme of Theseus
+    QApplication::setApplicationVersion(THESEUS_VERSION);
+    app.setProperty("logo", "theseus-boat");
     QApplication::setStyle(QStyleFactory::create("Fusion"));
     QCommandLineParser args;
     args.setApplicationDescription("Looks at and edits the symbols of Theseus modules");
     args.addHelpOption();
+    args.addVersionOption();
     args.addPositionalArgument("module", "Module to open, such as 74ls00", "[module]");
     const QCommandLineOption modules("modules", "Module folder of the sources (default: the one Theseus was built from)", "dir");
     const QCommandLineOption image("image", "Write a picture of the symbol to FILE and quit", "file");
