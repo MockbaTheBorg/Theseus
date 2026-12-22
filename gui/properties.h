@@ -27,6 +27,7 @@ class Properties : public QWidget {
     void show_subcircuit(const theseus::Part &, QFormLayout *);
     void show_pin(const theseus::Part &, QFormLayout *);
     void show_text(bool label, int index, QFormLayout *);
+    void show_plot(int index, QFormLayout *);
     void show_wires(QFormLayout *);
     void show_tracks(QFormLayout *); // of a printed circuit board
     void show_pcb_text(int index, QFormLayout *);

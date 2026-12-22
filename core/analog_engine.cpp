@@ -2,6 +2,7 @@
 #include "analog_engine.h"
 
 #include <algorithm>
+#include <map>
 #include <numeric>
 #include <stdexcept>
 #include <utility>
@@ -273,6 +274,99 @@ int AnalogEngine::finish() {
         c->island.prepare();
     }
     return static_cast<int>(pins_.size());
+}
+
+// ---------------------------------------------------------------- analyses
+
+bool AnalogEngine::rest() {
+    if (!started_)
+        throw std::logic_error("rest() before start()");
+    bool good = true;
+    for (auto &c : cells_)
+        if (c->island.nodes > 0)
+            good &= c->island.rest();
+    return good;
+}
+
+Device *AnalogEngine::source(int module, int net) {
+    const auto place = places_.find(net);
+    for (Owned &o : devices_)
+        if (o.module == module && !std::isnan(o.device->held())) {
+            if (net < 0)
+                return o.device.get();
+            const Terminal *plus = o.device->terminals()[0];
+            if (place != places_.end() && o.cell == place->second.cell && plus->node == place->second.terminal.node)
+                return o.device.get();
+        }
+    return nullptr;
+}
+
+int AnalogEngine::source_net(const Device &source) const {
+    for (const Owned &o : devices_)
+        if (o.device.get() == &source) {
+            const Terminal *plus = o.device->terminals()[0];
+            for (const auto &[net, p] : places_)
+                if (p.cell == o.cell && p.terminal.node == plus->node && plus->node >= 0)
+                    return net;
+        }
+    return -1;
+}
+
+double AnalogEngine::rest_volts(int net) const {
+    if (const int rail = supplies_.find_rail(net); rail >= 0)
+        return rail_volts_.empty() ? 0 : rail_volts_[rail];
+    const auto a = analog_of_.find(net);
+    if (a == analog_of_.end())
+        return std::nan("");
+    const Place &p = places_.at(a->second);
+    return p.cell < 0 ? *p.terminal.offset : cells_[p.cell]->island.v(p.terminal);
+}
+
+std::vector<std::vector<std::complex<double>>> AnalogEngine::response(Device &source, const std::vector<int> &nets,
+                                                                      const std::vector<double> &hertz) {
+    int cell = -1;
+    for (const Owned &o : devices_)
+        if (o.device.get() == &source)
+            cell = o.cell;
+    if (cell < 0)
+        throw std::logic_error("response() of a device that is not here");
+    analog::Island &island = cells_[cell]->island;
+    island.linearize(source);
+    std::vector<int> nodes; // of the island, or -1: the net does not move
+    for (int net : nets) {
+        const auto a = analog_of_.find(net);
+        if (a == analog_of_.end() && supplies_.find_rail(net) < 0)
+            throw std::runtime_error("net '" + sim_.net_name(net) + "' is not analog");
+        const Place *p = a == analog_of_.end() ? nullptr : &places_.at(a->second);
+        nodes.push_back(p && p->cell == cell ? p->terminal.node : -1);
+    }
+    std::vector<std::vector<std::complex<double>>> all;
+    for (double f : hertz) {
+        const std::vector<std::complex<double>> x = island.respond(f);
+        auto &row = all.emplace_back();
+        for (int n : nodes)
+            row.push_back(n < 0 ? 0.0 : x[n]);
+    }
+    return all;
+}
+
+AnalogEngine::Draw AnalogEngine::draw(int module) {
+    std::map<std::pair<int, int>, int> net_at; // (cell, node) to net
+    for (const auto &[net, p] : places_)
+        net_at[{p.cell, p.terminal.node}] = net;
+    Draw d;
+    for (Owned &o : devices_) {
+        if (o.module != module || o.cell < 0)
+            continue;
+        analog::Island &island = cells_[o.cell]->island;
+        for (const auto &[t, amperes] : island.currents(*o.device)) {
+            d.watts += island.v(*t) * amperes;
+            if (t->node >= 0)
+                if (const auto n = net_at.find({o.cell, t->node}); n != net_at.end())
+                    d.amperes[n->second] += amperes;
+        }
+    }
+    return d;
 }
 
 // ---------------------------------------------------------------- running

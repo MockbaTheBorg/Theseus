@@ -155,6 +155,11 @@ void Resonance::load(Island &i) {
     i.branch(a, b, amperes, all);
 }
 
+bool Inductor::admittance(std::complex<double> s, std::complex<double> &y) const {
+    y = 1.0 / (ohms + s * henries) + 1 / (20 * std::sqrt(henries / 10e-12)); // with the loss of load()
+    return true;
+}
+
 void Inductor::load(Island &i) {
     // With the resistance of its wire in series: v = amperes * ohms + d(flux)/dt.
     const double v = i.v(a, b);
@@ -749,7 +754,7 @@ double Generator::volts(double t) const {
 
 void Generator::load(Island &i) {
     const double g = 1 / std::max(ohms, 1e-3);
-    i.branch(plus, minus, g * (i.v(plus, minus) - volts(i.time)), g);
+    i.branch(plus, minus, g * (i.v(plus, minus) - (i.at_rest ? held() : volts(i.time))), g);
 }
 
 double Generator::next_corner(double t) const {
@@ -765,8 +770,17 @@ void FunctionOutput::load(Island &i) {
         f.set_trigger(closed, i.time);
     const bool on = channel >= 0 && (sync || functions[channel].settings().output);
     const double g = on ? 1.0 / 50 : 1e-9; // a relay opens the output
-    const double v = !on ? 0 : sync ? (functions[channel].sync(i.time) ? 3.3 : 0) : functions[channel].volts(i.time);
+    const double v = !on ? 0 : i.at_rest ? held() : sync ? (functions[channel].sync(i.time) ? 3.3 : 0) : functions[channel].volts(i.time);
     i.branch(plus, minus, g * (i.v(plus, minus) - v), g);
+}
+
+double FunctionOutput::held() const {
+    if (!std::isnan(held_))
+        return held_;
+    if (channel < 0 || sync)
+        return 0;
+    const FunctionSettings &s = functions[channel].settings();
+    return s.matched ? 2 * s.offset : s.offset; // inside, before the 50 ohms
 }
 
 double FunctionOutput::next_corner(double t) const {

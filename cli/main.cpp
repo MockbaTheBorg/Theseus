@@ -22,6 +22,7 @@
 #include "kicad.h"
 #include "specctra.h"
 #include "place.h"
+#include "plot.h"
 #include "route.h"
 #include "theseus/image.h"
 #include "make_room.h"
@@ -45,6 +46,7 @@ const char *const kUsage = R"(usage: theseus run CIRCUIT [options] [steps]     a
        theseus dsn PROJECT FILE.dsn                 write the board for an outside autorouter
        theseus ses PROJECT FILE.ses NEW_PROJECT     take the tracks and vias from what the autorouter gave back
        theseus build PROJECT [--all]                make the programs of a project; --all also those that are new
+       theseus plot PROJECT [NEW_PROJECT]           compute the plots on its sheets and tell what they show
        theseus list [--modules DIR]
        theseus --version                            print the version
 
@@ -584,6 +586,52 @@ int pcb(std::vector<std::string> files) {
     return 0;
 }
 
+// Computes every plot, on the sheet and inside subcircuits, and prints what they found.
+int plots(const std::vector<std::string> &files) {
+    if (files.empty() || files.size() > 2)
+        throw UsageError("plot needs a project, and maybe one to write");
+    const Library lib = library();
+    SymbolStore store(lib);
+    Project p;
+    p.load(files[0]);
+    define(store, p.insides);
+    int failed = 0, count = 0;
+    auto sheet = [&](Schematic &s, const std::string &where) {
+        if (s.plots.empty())
+            return;
+        const Netlist net = plot_netlist(s, p.insides, store);
+        for (std::size_t i = 0; i < s.plots.size(); i++) {
+            Plot &plot = s.plots[i];
+            plot.result = compute_plot(plot, net, p.folder(), lib);
+            const PlotResult &r = plot.result;
+            count++;
+            std::printf("%s plot %zu (%s):", where.c_str(), i + 1, plot.kind.c_str());
+            if (!r.error.empty()) {
+                failed++;
+                std::printf(" error: %s\n", r.error.c_str());
+                continue;
+            }
+            std::printf("\n");
+            for (const auto &[name, value] : r.rows)
+                std::printf("  %s: %s\n", name.c_str(), value.c_str());
+            for (const Trace &t : r.traces)
+                if (!t.right && !t.y.empty())
+                    std::printf("  %s: %zu points, %s to %s\n", t.name.c_str(), t.y.size(), si_text(t.y.front(), r.y_unit).c_str(),
+                                si_text(t.y.back(), r.y_unit).c_str());
+            for (const std::string &m : r.marks)
+                std::printf("  %s\n", m.c_str());
+        }
+    };
+    sheet(p.schematic, "sheet");
+    for (auto &[key, inside] : p.insides)
+        sheet(inside.sheet, key);
+    if (!count)
+        std::printf("the project has no plots\n");
+    if (files.size() == 2)
+        save_as(p, files[1], lib);
+    return failed ? 1 : 0;
+}
+
 // Lays the tracks that the board misses, and tells what is left and what the rules say.
 int route(std::vector<std::string> files) {
     const auto at = std::find(files.begin(), files.end(), "--move-parts");
@@ -756,12 +804,14 @@ int main_(std::vector<std::string> args) {
     }
     if (args.empty() || (args[0] != "run" && args[0] != "list" && args[0] != "board" && args[0] != "build" &&
                          args[0] != "pcb" && args[0] != "gerber" && args[0] != "route" && args[0] != "arrange" && args[0] != "kicad" &&
-                         args[0] != "dsn" && args[0] != "ses"))
+                         args[0] != "dsn" && args[0] != "ses" && args[0] != "plot"))
         throw UsageError("");
     if (args[0] == "pcb")
         return pcb({args.begin() + 1, args.end()});
     if (args[0] == "route")
         return route({args.begin() + 1, args.end()});
+    if (args[0] == "plot")
+        return plots({args.begin() + 1, args.end()});
     if (args[0] == "arrange")
         return arrange({args.begin() + 1, args.end()});
     if (args[0] == "gerber")

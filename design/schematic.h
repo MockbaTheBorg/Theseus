@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "plot.h"
 #include "symbol.h"
 
 namespace theseus {
@@ -43,8 +44,9 @@ struct Schematic {
     std::vector<Label> labels;
     std::vector<Note> notes;
     std::vector<Point> no_connects; // pins left open on purpose
+    std::vector<Plot> plots;
 
-    bool empty() const { return parts.empty() && wires.empty() && labels.empty() && notes.empty(); }
+    bool empty() const { return parts.empty() && wires.empty() && labels.empty() && notes.empty() && plots.empty(); }
     std::string free_reference(const std::string &prefix) const; // U1, U2...
     // Lowest unit of `ref` that is not on the sheet, or 0.
     int free_unit(const std::string &ref, const SymbolStore &) const;

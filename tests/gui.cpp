@@ -523,6 +523,75 @@ void sizes(MainWindow &w) {
     d.reset({});
 }
 
+// Plots on the sheet: computed when asked, out of date when the circuit changes, also on inner sheets.
+void plots(MainWindow &w, const QString &folder) {
+    Document &d = w.document();
+    Hand h{w};
+    auto key = [&] { return circuit_key(plot_netlist(d.sheet(), d.project().insides, d.store)); };
+    CHECK(w.open(folder + "/../opamp-filter/opamp-filter.theseus"));
+    w.canvas().fit();
+    QTest::qWait(20);
+    CHECK(d.sheet().plots.size() == 2 && d.sheet().plots[0].result.made_from == key()); // the example is up to date
+    shoot(w, "plots");
+    d.select({{ItemId::Plot, 0}});
+    w.findChild<QAction *>("edit.properties")->trigger();
+    QTest::qWait(50);
+    shoot(w, "plot-properties");
+    d.select({});
+    d.set_param("R1", "ohms", "20k");
+    CHECK(d.sheet().plots[0].result.made_from != key());
+    w.findChild<QAction *>("simulate.plots")->trigger();
+    const PlotResult &r = d.sheet().plots[0].result;
+    CHECK(r.made_from == key() && r.error.empty() && r.traces.size() == 2);
+    CHECK(std::any_of(r.marks.begin(), r.marks.end(), [](const std::string &m) { return m.starts_with("OUT: −3 dB at 6"); }));
+    d.undo();
+    CHECK(d.sheet().plots[0].result.made_from != key()); // undone: the old result is out of date again
+    d.undo();
+    CHECK(d.sheet().plots[0].result.made_from == key());
+
+    // A new plot guesses its source and its net, and is computed alone when it is selected.
+    w.findChild<QAction *>("place.plot")->trigger();
+    CHECK(w.canvas().tool() == Canvas::Place);
+    h.click({2540, 22860});
+    CHECK(d.sheet().plots.size() == 3 && w.canvas().tool() == Canvas::Select);
+    const Plot &added = d.sheet().plots[2];
+    CHECK(added.setting("source") == "SG1" && added.setting("output") == "OUT" && added.result.made_from.empty());
+    CHECK((d.selection() == Selection{{ItemId::Plot, 2}}));
+    w.findChild<QAction *>("simulate.plots")->trigger();
+    CHECK(d.sheet().plots[2].result.error.empty() && !d.sheet().plots[2].result.traces.empty());
+    {
+        std::unique_ptr<QMenu> m(w.sheet_menu());
+        CHECK(action(*m, "Compute the plots") != nullptr);
+    }
+    h.key(Qt::Key_Delete);
+    CHECK(d.sheet().plots.size() == 2);
+
+    // On an inner sheet a plot sees that sheet alone: its pins lead nowhere.
+    Project empty;
+    d.reset(std::move(empty));
+    Schematic s;
+    s.parts.push_back({"U1", "sub:" + d.add_inside(new_inside(*d.store.module("74hct04"))), 1, {{0, 0}, 0, false}, {}, {}, false});
+    d.commit(s);
+    CHECK(d.open("U1"));
+    s = d.sheet();
+    const int x = 30000;
+    s.parts.push_back({"SG1", "signal-generator", 1, {{x, 0}, 0, false}, {}, {}, false});
+    s.parts.push_back({"#PWR", "gnd", 1, {{x, 508}, 0, false}, {}, {}, false});
+    s.parts.push_back({"R1", "resistor", 1, {{x + 2540, 0}, 0, false}, {}, {}, false});
+    s.parts.push_back({"C1", "capacitor", 1, {{x + 5080, 0}, 0, false}, {}, {}, false});
+    s.parts.push_back({"#PWR", "gnd", 1, {{x + 5080, 381}, 0, false}, {}, {}, false});
+    for (const auto &[net, at] : {std::pair{"IN", Point{x, -508}}, {"IN", {x + 2540, -381}}, {"OUT", {x + 2540, 381}}, {"OUT", {x + 5080, -381}}})
+        s.labels.push_back({net, at, 0});
+    Plot p;
+    p.at = {x, 2540};
+    p.settings = {{"source", "SG1"}, {"output", "OUT"}};
+    s.plots.push_back(p);
+    d.commit(s);
+    CHECK(d.compute_plots(false) == 0);
+    CHECK(d.sheet().plots[0].result.marks.size() == 2 && d.sheet().plots[0].result.marks[1] == "−3 dB at 159 Hz");
+    d.reset({});
+}
+
 // The colour and size of an LCD come from its right-click menu.
 void display_menu(MainWindow &w) {
     Hand h{w};
@@ -2334,6 +2403,7 @@ int main(int argc, char **argv) {
     CHECK(QFile(":/logos/theseus-wordmark-light.svg").exists() && QFile(":/logos/theseus-boat.svg").exists());
     CHECK(!QApplication::windowIcon().pixmap(32).isNull()); // the SVG plugin is there
     sizes(w);
+    plots(w, argv[2]);
     if (!searle_folder.isEmpty())
         searle(w, searle_folder);
     afterglow();

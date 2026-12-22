@@ -10,15 +10,16 @@
 8. [Printed circuit boards](#printed-circuit-boards)
 9. [Running a circuit](#running-a-circuit)
 10. [Analog circuits](#analog-circuits)
-11. [Instruments](#instruments)
-12. [Debugger](#debugger)
-13. [Programs](#programs)
-14. [Chips](#chips)
-15. [Example circuits](#example-circuits)
-16. [Extras](#extras)
-17. [Symbol editor](#symbol-editor)
-18. [Command line](#command-line)
-19. [Tests](#tests)
+11. [Plots](#plots)
+12. [Instruments](#instruments)
+13. [Debugger](#debugger)
+14. [Programs](#programs)
+15. [Chips](#chips)
+16. [Example circuits](#example-circuits)
+17. [Extras](#extras)
+18. [Symbol editor](#symbol-editor)
+19. [Command line](#command-line)
+20. [Tests](#tests)
 
 ## Getting started
 
@@ -151,6 +152,7 @@ Simulate:
 | `F5` | Run |
 | `Shift+F5` | Stop |
 | `Ctrl+F5` | Power off and on |
+| `F9` | Compute the plots (schematic) |
 
 Tools:
 
@@ -722,6 +724,60 @@ Other:
 
 - The SA32-11SRWA has rows of pins 5 mm apart, which no protoboard takes without shorts. It stands beside the board.
 
+## Plots
+
+A plot is a graph or a table on the schematic. It shows what the circuit does, computed from the models of its
+parts, without running it. Its result is saved with the project, so the sheet keeps it when it is printed or
+exported.
+
+To add one:
+
+1. Choose Place > Plot, or Plot in the menu of the right mouse button.
+2. Click where it goes. It guesses its source and its net: the first generator, and a net called `OUT`.
+3. Double click it to choose what it shows, in the properties.
+4. Press F9 to compute it.
+
+F9 computes every plot of the sheet, or only the selected ones. Plots never compute by themselves. When the
+circuit changes, a plot says "out of date" and its curves fade until F9 computes it again. Moving parts does not
+make it out of date.
+
+What a plot can show:
+
+- **Frequency response**: the gain and the phase from a source to some nets, from one frequency to another.
+  It marks the peak, the points 3 dB below it and where the gain falls to 1.
+- **DC sweep**: the voltages of some nets while the voltage of a source goes from one value to another.
+- **At rest**: the voltages of nets, and the currents and power of parts, when nothing changes any more.
+- **Curves of a part**: a diode, a transistor or a MOSFET of the sheet, measured alone. A diode shows its current
+  against its voltage. A transistor shows its collector current against the collector-emitter voltage, for some
+  base currents, and its current gain. A MOSFET shows its drain current against the drain-source voltage, for some
+  gate voltages.
+
+Settings:
+
+- `source`: a signal generator or a function generator of the sheet, such as `SG1`. A pin chooses a channel of
+  the function generator, such as `FG1.CH2`.
+- `output`, `nets` and `parts`: names separated by commas. A net is a label, such as `OUT`, or a pin, such as
+  `U1.6`.
+- `input`: the net that the gain is measured against. Without it, the output of the source.
+- `from`, `to` and `points` set the frequencies or the voltages. Numbers take units such as `10k` or `1M`.
+- `title`: the text above the plot.
+- Width and height set its size on the sheet.
+
+How it is computed:
+
+- "At rest" means that capacitors are charged and inductors carry a steady current. Sources give their offset.
+- The frequency response is that of small signals around the state of rest: a large signal clips and distorts,
+  a small one does not. Run the circuit with an oscilloscope to see a large one.
+- Supplies stay still. They count as ground for signals.
+- Relays, switches and digital outputs stay as they are. Comparators and gates that switch near their threshold
+  are not shown well.
+- A circuit that oscillates has no state of rest, and the plot says so.
+- The DC sweep sets the voltage that the source gives without a load.
+- On the sheet of a subcircuit, a plot sees that sheet alone. Its pins lead nowhere, so the sheet needs its own
+  source.
+
+The examples `transistor-preamp` and `opamp-filter` have plots.
+
 ## Instruments
 
 Instruments are parts in the drawer "Instruments". Use any number of them, and wire them or connect them by
@@ -1205,6 +1261,13 @@ All the instruments:
 
 - `function-generator`: a sweep through a filter, and bursts, on an oscilloscope.
 
+Plots:
+
+- `transistor-preamp`: a common emitter stage with a 2N3904, with its frequency response, its state of rest and
+  the curves of its transistor.
+- `opamp-filter`: a fourth-order low-pass filter of 1 kHz with a TL072, with its frequency response and a DC sweep
+  that shows how far its output reaches.
+
 Analog and logic:
 
 - voltage dividers, a transistor astable, a Colpitts oscillator, a UJT oscillator;
@@ -1353,6 +1416,8 @@ Building:
 - `theseus gerber PROJECT FOLDER` writes the fabrication files.
 - `theseus kicad PROJECT FILE.kicad_pcb` writes the board for KiCad.
 - `theseus dsn PROJECT FILE.dsn` and `theseus ses PROJECT FILE.ses NEW_PROJECT` go to an outside router and back.
+- `theseus plot PROJECT [NEW_PROJECT]` computes the plots of all sheets and prints what they show. With a second
+  project, it writes the results there.
 
 The graphical program:
 

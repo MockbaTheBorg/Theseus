@@ -13,10 +13,6 @@ using namespace theseus;
 
 namespace render {
 
-namespace {
-
-constexpr double kText = 127;
-
 QColor tint(QColor c, const Style &s) {
     if (s.selected)
         c = Theme::current()["selection"];
@@ -24,6 +20,10 @@ QColor tint(QColor c, const Style &s) {
         c.setAlphaF(0.65f);
     return c;
 }
+
+namespace {
+
+constexpr double kText = 127;
 
 // KiCad writes ~{NAME} for a name with a bar over it.
 struct Piece {

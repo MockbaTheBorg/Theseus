@@ -71,6 +71,10 @@ Box Schematic::bounds(const SymbolStore &store) const {
         add(l.at);
     for (const Note &n : notes)
         add(n.at);
+    for (const Plot &p : plots) {
+        add(p.at);
+        add({p.at.x + p.width, p.at.y + p.height});
+    }
     return b;
 }
 

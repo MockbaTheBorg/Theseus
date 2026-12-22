@@ -312,6 +312,120 @@ bool Island::solve() {
     return false;
 }
 
+// ---------------------------------------------------------------- analyses
+
+bool Island::rest() {
+    at_rest = true;
+    phase_ = Static;
+    alpha_ = 0;
+    factored_for_ = -1;
+    exact_ = false;
+    return solve();
+}
+
+// Every device but an inductor gives a Jacobian that is g + alpha * c, because its reactances go through
+// charge(). The same with alpha = j * omega is the small-signal model at that angular frequency.
+void Island::linearize(Device &source) {
+    const auto n = static_cast<std::size_t>(nodes);
+    Linear &m = linear_model_;
+    m = {};
+    std::complex<double> y;
+    for (Device *d : devices)
+        if (d->admittance(1.0, y))
+            m.own.push_back(d);
+    auto jacobian_at = [&](double alpha) {
+        phase_ = Start;
+        alpha_ = alpha;
+        std::fill(jacobian_.begin(), jacobian_.end(), 0);
+        std::fill(f_.begin(), f_.end(), 0);
+        for (Device *d : devices)
+            if (std::find(m.own.begin(), m.own.end(), d) == m.own.end())
+                d->load(*this);
+        return jacobian_;
+    };
+    const std::vector<double> plus = jacobian_at(1), minus = jacobian_at(-1);
+    m.g.resize(n * n);
+    m.c.resize(n * n);
+    for (std::size_t i = 0; i < n * n; i++) {
+        m.g[i] = (plus[i] + minus[i]) / 2;
+        m.c[i] = (plus[i] - minus[i]) / 2;
+    }
+    for (std::size_t i = 0; i < n; i++)
+        m.g[i * n + i] += kGmin;
+    // What 1 V more at the source does to the currents: its conductance is in g already.
+    phase_ = Static;
+    alpha_ = 0;
+    const double held = source.held();
+    auto currents_for = [&](double volts) {
+        source.hold(volts);
+        std::fill(f_.begin(), f_.end(), 0);
+        source.load(*this);
+        return f_;
+    };
+    const std::vector<double> before = currents_for(held), after = currents_for(held + 1);
+    source.hold(held);
+    m.b.resize(n);
+    for (std::size_t i = 0; i < n; i++)
+        m.b[i] = before[i] - after[i];
+}
+
+std::vector<std::complex<double>> Island::respond(double hertz) const {
+    using Complex = std::complex<double>;
+    const auto n = static_cast<std::size_t>(nodes);
+    const Linear &m = linear_model_;
+    const double w = 2 * M_PI * hertz;
+    std::vector<Complex> a(n * n), x(m.b.begin(), m.b.end());
+    for (std::size_t i = 0; i < n * n; i++)
+        a[i] = {m.g[i], w * m.c[i]};
+    for (Device *d : m.own) {
+        Complex y;
+        d->admittance({0, w}, y);
+        const std::vector<Terminal *> t = d->terminals();
+        const int p = t[0]->node, q = t[1]->node;
+        if (p >= 0)
+            a[p * n + p] += y;
+        if (q >= 0)
+            a[q * n + q] += y;
+        if (p >= 0 && q >= 0)
+            a[p * n + q] -= y, a[q * n + p] -= y;
+    }
+    for (std::size_t k = 0; k < n; k++) { // Gauss with partial pivoting: islands are small
+        std::size_t best = k;
+        for (std::size_t r = k + 1; r < n; r++)
+            if (std::abs(a[r * n + k]) > std::abs(a[best * n + k]))
+                best = r;
+        if (best != k) {
+            std::swap_ranges(&a[k * n], &a[k * n] + n, &a[best * n]);
+            std::swap(x[k], x[best]);
+        }
+        if (std::abs(a[k * n + k]) < 1e-30)
+            a[k * n + k] = 1e-30;
+        for (std::size_t r = k + 1; r < n; r++) {
+            const Complex factor = a[r * n + k] / a[k * n + k];
+            if (factor == Complex{})
+                continue;
+            for (std::size_t c = k; c < n; c++)
+                a[r * n + c] -= factor * a[k * n + c];
+            x[r] -= factor * x[k];
+        }
+    }
+    for (std::size_t k = n; k-- > 0;) {
+        for (std::size_t c = k + 1; c < n; c++)
+            x[k] -= a[k * n + c] * x[c];
+        x[k] /= a[k * n + k];
+    }
+    return x;
+}
+
+std::vector<std::pair<const Terminal *, double>> Island::currents(Device &d) {
+    std::vector<std::pair<const Terminal *, double>> list;
+    recording_ = &list;
+    std::fill(f_.begin(), f_.end(), 0);
+    d.load(*this);
+    recording_ = nullptr;
+    return list;
+}
+
 // One short step with a method that forgets the currents before the jump.
 bool Island::restart() {
     factored_for_ = -1; // a switch or a value may have changed

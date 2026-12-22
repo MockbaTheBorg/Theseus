@@ -369,6 +369,7 @@ void MainWindow::build_menus() {
     c.add({"place.no_connect", "Pin left &open", {K("Q")}, kOnSheet, kStill}, [this] { canvas_->set_tool(Canvas::AddNoConnect); });
     c.add({"place.subcircuit", "New &subcircuit...", {}, kNotOnPcb, kStill}, [this] { new_subcircuit(); });
     c.add({"place.text", "&Text", {K("T")}, kEverywhere, kStill}, [this] { view_->add_note(); });
+    c.add({"place.plot", "Pl&ot", {}, kOnSheet, kStill}, [this] { canvas_->add_plot(); });
     c.add({"place.via", "Vi&a", {K("D")}, kOnPcb, kStill}, [this] { pcb_->place_via(); });
     c.add({"place.next_part", "&Next part of the schematic", {K("N")}, kOnBoard, kStill | kSheetAndBoard}, [this] {
         if (!board_->place_next())
@@ -450,6 +451,19 @@ void MainWindow::build_menus() {
             doc_.set_builds(d.result());
     });
     c.add({"tools.check", "&Check design", {K("F8")}}, [this] { check(); });
+    c.add({"simulate.plots", "&Compute the plots", {K("F9")}, kOnSheet, kStill}, [this] {
+        if (doc_.sheet().plots.empty()) {
+            statusBar()->showMessage("This sheet has no plots. Place > Plot adds one", 5000);
+            return;
+        }
+        const Selection &sel = doc_.selection();
+        const bool chosen = std::any_of(sel.begin(), sel.end(), [](const ItemId &i) { return i.kind == ItemId::Plot; });
+        const int failed = doc_.compute_plots(chosen);
+        statusBar()->showMessage(failed == 0 ? QString("Computed")
+                                 : failed == 1 ? QString("A plot could not be computed: it says why")
+                                               : QString::number(failed) + " plots could not be computed: they say why",
+                                 5000);
+    });
 
     c.add({"help.keys", "&Keys and mouse", {K("Shift+F1")}}, [this] { show_keys(); });
     c.add({"help.about", "&About Theseus"}, [this] {
@@ -539,7 +553,7 @@ void MainWindow::build_menus() {
 
     QMenu *place = menuBar()->addMenu("&Place");
     c.fill(place, {"place.part", "place.next_part", "place.wire", "place.track", "place.flat_wire", "place.label",
-                   "place.vcc", "place.gnd", "place.no_connect", "place.via", "place.text", "place.plane", "place.subcircuit", "-"});
+                   "place.vcc", "place.gnd", "place.no_connect", "place.via", "place.text", "place.plot", "place.plane", "place.subcircuit", "-"});
     QMenu *boards = place->addMenu("Proto&board");
     boards_ = boards->menuAction();
     c.limit(boards_, kOnBoard);
@@ -584,7 +598,7 @@ void MainWindow::build_menus() {
     });
 
     QMenu *simulate = menuBar()->addMenu("&Simulate");
-    c.fill(simulate, {"simulate.run", "simulate.stop", "simulate.restart", "-"});
+    c.fill(simulate, {"simulate.run", "simulate.stop", "simulate.restart", "-", "simulate.plots", "-"});
     QMenu *speed = simulate->addMenu("Speed &limit");
     auto *group = new QActionGroup(this);
     for (double x : {0.01, 0.1, 0.25, 0.5, 1.0, 2.0, 0.0}) {
@@ -1561,7 +1575,7 @@ QMenu *MainWindow::sheet_menu() {
         if (doc_.view() == View::Board)
             menu->addAction(boards_);
         add({"place.part", "place.next_part", "place.wire", "place.track", "place.flat_wire", "place.label",
-             "place.subcircuit", "place.text", "place.plane"});
+             "place.subcircuit", "place.text", "place.plot", "place.plane"});
         add({"place.rest", "place.wire_rest", "route.missing"});
         add({"edit.paste"});
         add({"view.fit", "tools.check"});
@@ -1576,7 +1590,10 @@ QMenu *MainWindow::sheet_menu() {
         const bool shaped = std::any_of(sel.begin(), sel.end(), [](const ItemId &i) {
             return i.kind == ItemId::Part || i.kind == ItemId::Label || i.kind == ItemId::Note;
         });
-        const bool described = shaped || std::any_of(sel.begin(), sel.end(), [](const ItemId &i) { return i.kind == ItemId::Board; });
+        const bool plots = std::any_of(sel.begin(), sel.end(), [](const ItemId &i) { return i.kind == ItemId::Plot; });
+        const bool described = shaped || plots || std::any_of(sel.begin(), sel.end(), [](const ItemId &i) { return i.kind == ItemId::Board; });
+        if (plots)
+            add({"simulate.plots"});
         if (described)
             add({"edit.properties"});
         if (!shaped)

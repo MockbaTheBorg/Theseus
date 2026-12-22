@@ -29,6 +29,12 @@ void Canvas::rebuild() {
         netlist_ = {};
         netlist_error_ = QString::fromStdString(e.what());
     }
+    plot_key_.clear();
+    if (!doc_.sheet().plots.empty())
+        try {
+            plot_key_ = circuit_key(plot_netlist(doc_.sheet(), doc_.project().insides, doc_.store));
+        } catch (const std::exception &) {
+        }
     show_hover();
     update();
 }
@@ -112,6 +118,8 @@ void Canvas::draw(QPainter &p, QSize size, double scale, QPointF offset, bool gr
         render::label(p, s.labels[i], style(ItemId::Label, i));
     for (std::size_t i = 0; i < s.notes.size(); i++)
         render::note(p, s.notes[i], style(ItemId::Note, i));
+    for (std::size_t i = 0; i < s.plots.size(); i++)
+        render::plot(p, s.plots[i], style(ItemId::Plot, i), s.plots[i].result.made_from != plot_key_);
     for (std::size_t i = 0; i < s.no_connects.size(); i++)
         render::no_connect(p, s.no_connects[i], style(ItemId::NoConnect, i));
 }
@@ -137,6 +145,8 @@ void Canvas::paintEvent(QPaintEvent *) {
             render::label(p, l, ghost);
         for (const Note &n : ghost_.notes)
             render::note(p, n, ghost);
+        for (const Plot &x : ghost_.plots)
+            render::plot(p, x, ghost, false);
         for (Point n : ghost_.no_connects)
             render::no_connect(p, n, ghost);
         p.restore();
@@ -251,8 +261,31 @@ void Canvas::hang_clipboard(std::optional<QPointF> grab) {
         l.at = l.at - middle;
     for (Note &n : ghost_.notes)
         n.at = n.at - middle;
+    for (Plot &x : ghost_.plots)
+        x.at = x.at - middle;
     for (Point &n : ghost_.no_connects)
         n = n - middle;
+    update();
+}
+
+void Canvas::add_plot() {
+    if (running_)
+        return;
+    set_tool(Place);
+    ghost_ = {};
+    ghost_is_paste_ = false;
+    // A guess at what it shows: the first generator on the sheet, and a net called OUT.
+    Plot x;
+    for (const Part &p : doc_.sheet().parts)
+        if (p.module == "signal-generator" || p.module == "function-generator") {
+            x.settings["source"] = p.ref;
+            break;
+        }
+    for (const Label &l : doc_.sheet().labels)
+        if (l.text == "OUT")
+            x.settings["output"] = "OUT";
+    x.at = snap(-x.width / 2.0, -x.height / 2.0);
+    ghost_.plots.push_back(std::move(x));
     update();
 }
 
@@ -288,6 +321,7 @@ void Canvas::transform(bool mirror) {
     add(ItemId::Label, ghost_.labels.size());
     add(ItemId::Note, ghost_.notes.size());
     add(ItemId::NoConnect, ghost_.no_connects.size());
+    add(ItemId::Plot, ghost_.plots.size());
     ghost_ = transformed(ghost_, all, {}, mirror, doc_.store);
     update();
 }
@@ -333,6 +367,11 @@ void Canvas::drop_ghost() {
     }
     for (Point n : ghost_.no_connects)
         s.no_connects.push_back(n + at);
+    for (Plot x : ghost_.plots) {
+        x.at = x.at + at;
+        s.plots.push_back(std::move(x));
+        sel.insert({ItemId::Plot, static_cast<int>(s.plots.size()) - 1});
+    }
 
     const bool single = !ghost_is_paste_ && ghost_.parts.size() == 1;
     Part next = single ? ghost_.parts[0] : Part{};
@@ -438,6 +477,8 @@ Box Canvas::selection_box() const {
             only.notes.push_back(s.notes[at]);
         else if (i.kind == ItemId::NoConnect && at < s.no_connects.size())
             only.no_connects.push_back(s.no_connects[at]);
+        else if (i.kind == ItemId::Plot && at < s.plots.size())
+            only.plots.push_back(s.plots[at]);
     }
     return only.bounds(doc_.store);
 }
@@ -536,6 +577,9 @@ std::optional<ItemId> Canvas::item_at(QPointF p) const {
     for (std::size_t i = 0; i < s.notes.size(); i++)
         if (render::note_area(s.notes[i]).contains(p))
             return ItemId{ItemId::Note, static_cast<int>(i)};
+    for (std::size_t i = s.plots.size(); i-- > 0;) // the one drawn last is on top
+        if (render::plot_area(s.plots[i]).contains(p))
+            return ItemId{ItemId::Plot, static_cast<int>(i)};
     return {};
 }
 
@@ -723,6 +767,7 @@ void Canvas::mouseReleaseEvent(QMouseEvent *e) {
         all(ItemId::Label, s.labels.size(), [&](auto i) { return has(s.labels[i].at); });
         all(ItemId::Note, s.notes.size(), [&](auto i) { return r.contains(render::note_area(s.notes[i])); });
         all(ItemId::NoConnect, s.no_connects.size(), [&](auto i) { return has(s.no_connects[i]); });
+        all(ItemId::Plot, s.plots.size(), [&](auto i) { return r.contains(render::plot_area(s.plots[i])); });
         if (r.width() * scale_ > 3 || r.height() * scale_ > 3)
             doc_.select(sel);
         update();
@@ -767,6 +812,11 @@ void Canvas::show_hover() {
             text = net(netlist_.wire_nets[i]);
         } else if (hit->kind == ItemId::Label && i < netlist_.label_nets.size()) {
             text = net(netlist_.label_nets[i]);
+        } else if (hit->kind == ItemId::Plot) {
+            const Plot &x = s.plots[i];
+            text = x.result.made_from.empty()       ? "Plot   F9 computes it, double click changes what it shows"
+                   : x.result.made_from != plot_key_ ? "Plot   out of date: the circuit has changed. F9 computes it again"
+                                                     : "Plot   double click changes what it shows";
         } else if (hit->kind == ItemId::Part) {
             const Part &x = s.parts[i];
             const ModuleInfo *m = doc_.store.module(x.module);
@@ -813,5 +863,6 @@ Selection Canvas::everything() const {
     put(ItemId::Label, s.labels.size());
     put(ItemId::Note, s.notes.size());
     put(ItemId::NoConnect, s.no_connects.size());
+    put(ItemId::Plot, s.plots.size());
     return all;
 }

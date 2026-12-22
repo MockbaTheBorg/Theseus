@@ -19,6 +19,7 @@ class Canvas : public EditView {
     void place_unit(const std::string &ref, int unit); // another unit of a chip on the sheet
     void draw_wire() override { set_tool(DrawWire); }
     void add_note() override { set_tool(AddNote); }
+    void add_plot(); // hangs a new plot on the mouse
     void start_move() override;
     void transform(bool mirror) override;
     void flip_corner() override;
@@ -76,6 +77,7 @@ class Canvas : public EditView {
 
     std::vector<theseus::Point> junctions_, open_pins_;
     theseus::Netlist netlist_;
+    std::string plot_key_; // of the circuit that the plots analyse: those of another are out of date
     QString netlist_error_;
 
     void show_path(); // another sheet is shown

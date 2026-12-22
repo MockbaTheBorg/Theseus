@@ -74,6 +74,24 @@ class AnalogEngine : public Module, public NetSolver {
     void watch_voltage(Module &, int net, bool on) override;
     void supplies_changed();
 
+    // ---- analyses, for plots on the sheet. Afterwards the circuit cannot run on.
+    // Puts every island at rest; see analog::Island::rest(). False if one of them has no solution.
+    bool rest();
+    // A source of a module: the output of a generator, or the one on `net`. Null: it has none.
+    analog::Device *source(int module, int net = -1);
+    int source_net(const analog::Device &source) const; // where its output is, or -1
+    // After rest(): the voltage of a net. NaN for a net that is not analog.
+    double rest_volts(int net) const;
+    // After rest(): for each frequency, the change of each net for 1 V more inside the source.
+    std::vector<std::vector<std::complex<double>>> response(analog::Device &source, const std::vector<int> &nets,
+                                                            const std::vector<double> &hertz);
+    // After rest(): the power that a module takes, and the current into each of its pins on analog nets.
+    struct Draw {
+        double watts = 0;
+        std::unordered_map<int, double> amperes; // by net
+    };
+    Draw draw(int module);
+
     struct Statistics {
         int islands = 0, nodes = 0;
         std::uint64_t steps = 0, rejected = 0, rounds = 0, failures = 0;

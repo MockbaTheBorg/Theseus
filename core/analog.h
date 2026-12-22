@@ -9,12 +9,17 @@
 // itself, needs none of that: every voltage moves along the same exponential, from where it is
 // towards where it would end. One step then goes straight to the moment at which a detector switches.
 //
+// For plots on the sheet an island can also be solved at rest, and linearized around that state for its
+// response to small signals; see Island::rest() and Island::linearize().
+//
 // This file knows nothing about digital simulation; see analog_engine.h for that.
 #pragma once
 
 #include <cmath>
+#include <complex>
 #include <cstdint>
 #include <memory>
+#include <utility>
 #include <vector>
 
 namespace theseus::analog {
@@ -61,6 +66,18 @@ class Device {
     virtual double next_corner(double time) const { (void)time; return INFINITY; }
     virtual double max_step(double time) const { (void)time; return INFINITY; }
 
+    // ---- for analyses at rest
+    // A source: the voltage that it holds at rest. NaN: it is no source.
+    virtual double held() const { return NAN; }
+    virtual void hold(double volts) { (void)volts; }
+    // The admittance from its first terminal to its second at the complex frequency s, for a device whose
+    // derivatives are not those of Island::charge() alone: an inductor, whose flux depends on the step
+    // differently. False: Island::linearize() finds it from load().
+    virtual bool admittance(std::complex<double> s, std::complex<double> &y) const {
+        (void)s, (void)y;
+        return false;
+    }
+
     const char *trouble = nullptr, *trouble_text = nullptr; // set by elapse(), read by the owner
 
   protected:
@@ -96,6 +113,8 @@ class Island {
     void current(const Terminal &t, double i) { // leaves the node
         if (t.node >= 0)
             f_[t.node] += i;
+        if (recording_) [[unlikely]]
+            recording_->emplace_back(&t, i);
     }
     void slope(const Terminal &t, const Terminal &by, double g) {
         if (t.node >= 0 && by.node >= 0) {
@@ -146,6 +165,18 @@ class Island {
 
     std::uint64_t iterations = 0, steps = 0, rejected = 0, failures = 0;
 
+    // ---- analyses. Afterwards the island cannot run on.
+    bool at_rest = false; // sources give the voltages that they hold, see Device::held()
+    // The voltages at which nothing changes any more: capacitors open, inductors closed, sources held.
+    // Starts from the voltages that it has, so that a sweep follows its curve.
+    bool rest();
+    // The small-signal model around the voltages that it has, for a source that is one of its devices.
+    void linearize(Device &source);
+    // The change of each node for 1 V more at the source, at a frequency.
+    std::vector<std::complex<double>> respond(double hertz) const;
+    // The current that each terminal of a device takes from its node now, for the voltages that it has.
+    std::vector<std::pair<const Terminal *, double>> currents(Device &);
+
   private:
     enum Phase { Static, Start, First, Second };
     // `most` limits how far a voltage moves in one round, for circuits that are hard to solve.
@@ -163,6 +194,11 @@ class Island {
     void follow(double h); // moves along the exponential that exponential() found
 
     std::vector<double> jacobian_, f_, lu_;
+    std::vector<std::pair<const Terminal *, double>> *recording_ = nullptr;
+    struct Linear { // around a state: the Jacobian is g + alpha * c; the rest are devices with an admittance
+        std::vector<double> g, c, b;
+        std::vector<Device *> own;
+    } linear_model_;
     std::vector<int> pivot_;
 
     // Larger circuits have mostly zeros in their matrix. Then the nodes are eliminated in an order that keeps it

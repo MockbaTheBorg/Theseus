@@ -79,6 +79,7 @@ class Inductor : public Device {
     std::vector<Terminal *> terminals() override { return {&a, &b}; }
     void setup(Island &i) override { i.add_reactance(flux_); }
     void load(Island &) override;
+    bool admittance(std::complex<double> s, std::complex<double> &y) const override;
     Terminal a, b;
     double henries, ohms;
 
@@ -103,6 +104,10 @@ class Resonance : public Device {
     }
     void load(Island &) override;
     double max_step(double) const override { return longest; }
+    bool admittance(std::complex<double> s, std::complex<double> &y) const override {
+        y = 1.0 / (ohms + s * henries + 1.0 / (s * farads));
+        return true;
+    }
     Terminal a, b;
     double henries, farads, ohms, longest;
 
@@ -536,10 +541,15 @@ class Generator : public Device {
     void load(Island &) override;
     double next_corner(double time) const override;
     double max_step(double) const override { return shape == Square ? 0.5 / hertz : 1 / (hertz * 60); }
+    double held() const override { return std::isnan(held_) ? offset : held_; }
+    void hold(double volts) override { held_ = volts; }
     double volts(double time) const;
     Terminal plus, minus;
     Shape shape;
     double hertz, amplitude, offset, ohms;
+
+  private:
+    double held_ = NAN;
 };
 
 // An output of a function generator, or its sync output. Each has the whole function, because it may be in a
@@ -556,10 +566,15 @@ class FunctionOutput : public Device, public Contact {
         for (Function &f : functions)
             f.align(time);
     }
+    double held() const override;
+    void hold(double volts) override { held_ = volts; }
     Terminal plus, minus;
     Function functions[2]; // of both channels
     int channel = 0;       // -1: none
     bool sync = false;
+
+  private:
+    double held_ = NAN;
 };
 
 // Measures the voltage between two points, or the current through itself.

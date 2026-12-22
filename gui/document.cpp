@@ -100,6 +100,12 @@ Schematic change(const Schematic &from, const Selection &sel, const SymbolStore 
         case ItemId::NoConnect:
             s.no_connects[i] = point(s.no_connects[i]);
             break;
+        case ItemId::Plot: { // its middle follows, and it stays upright
+            Plot &p = s.plots[i];
+            const Point middle = point({p.at.x + p.width / 2, p.at.y + p.height / 2});
+            p.at = snap(middle.x - p.width / 2, middle.y - p.height / 2);
+            break;
+        }
         case ItemId::Board:
         case ItemId::Via:
             break;
@@ -664,8 +670,36 @@ void Document::remove_selected() {
     erase(s.labels, selection_, ItemId::Label);
     erase(s.notes, selection_, ItemId::Note);
     erase(s.no_connects, selection_, ItemId::NoConnect);
+    erase(s.plots, selection_, ItemId::Plot);
     s.tidy(store);
     commit(std::move(s));
+}
+
+int Document::compute_plots(bool selected_only) {
+    Schematic s = sheet();
+    Netlist net;
+    std::string broken;
+    try {
+        net = plot_netlist(s, project_.insides, store);
+    } catch (const std::exception &e) {
+        broken = e.what();
+    }
+    int failed = 0;
+    for (std::size_t i = 0; i < s.plots.size(); i++) {
+        if (selected_only && !selection_.contains({ItemId::Plot, static_cast<int>(i)}))
+            continue;
+        PlotResult &r = s.plots[i].result;
+        if (broken.empty()) {
+            r = compute_plot(s.plots[i], net, project_.folder(), store.library());
+        } else {
+            r = {};
+            r.error = broken;
+        }
+        failed += !r.error.empty();
+    }
+    const Selection keep = selection_;
+    commit(std::move(s), keep);
+    return failed;
 }
 
 void Document::transform_selected(bool mirror) {
@@ -685,6 +719,8 @@ void Document::transform_selected(bool mirror) {
                 only.labels.push_back(sheet().labels[id.index]);
             if (id.kind == ItemId::Note)
                 only.notes.push_back(sheet().notes[id.index]);
+            if (id.kind == ItemId::Plot)
+                only.plots.push_back(sheet().plots[id.index]);
         }
         const Box b = only.bounds(store);
         centre = snap((b.left + b.right) / 2.0, (b.top + b.bottom) / 2.0);
@@ -726,6 +762,9 @@ void Document::copy_selected() const {
             break;
         case ItemId::NoConnect:
             clipboard_.no_connects.push_back(sheet().no_connects[id.index]);
+            break;
+        case ItemId::Plot:
+            clipboard_.plots.push_back(sheet().plots[id.index]);
             break;
         case ItemId::Board:
         case ItemId::Via:

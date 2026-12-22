@@ -7,7 +7,7 @@
 #include "project.h"
 
 struct ItemId {
-    enum Kind { Part, Wire, Label, Note, NoConnect, Board, Via }; // tracks of a PCB are wires
+    enum Kind { Part, Wire, Label, Note, NoConnect, Board, Via, Plot }; // tracks of a PCB are wires
     Kind kind;
     int index;
     friend auto operator<=>(const ItemId &, const ItemId &) = default;
@@ -91,6 +91,9 @@ class Document : public QObject {
     void set_param(const std::string &ref, const std::string &name, const std::string &value);
     // Another size of a part, such as a longer pin header, in every view. Wires stay on the pins that remain.
     void set_size(const std::string &ref, const std::string &size);
+    // Computes the plots of the sheet that is worked on, or only the selected ones. Returns how many could not be
+    // computed.
+    int compute_plots(bool selected_only);
     // For supply symbols, which have no reference of their own: changes the selected ones.
     void set_selected_param(const std::string &name, const std::string &value);
     // The same without a step to undo, for the knobs of instruments. Works while a simulation runs.

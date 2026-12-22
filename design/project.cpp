@@ -109,6 +109,8 @@ Schematic read_sheet(const json &j) {
         s.notes.push_back({o.at("text"), point(o.at("at")), o.value("size", 127)});
     for (const json &o : j.value("no_connects", json::array()))
         s.no_connects.push_back(point(o));
+    for (const json &o : j.value("plots", json::array()))
+        s.plots.push_back(plot_from_json(o));
     return s;
 }
 
@@ -270,6 +272,10 @@ void Project::save() const {
         for (Point p : s.no_connects)
             items.push_back(point(p));
         list("no_connects", items);
+        items.clear();
+        for (const Plot &p : s.plots)
+            items.push_back(plot_json(p));
+        list("plots", items);
     };
     write_sheet(schematic);
     if (has_board) {

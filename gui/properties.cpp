@@ -2,6 +2,7 @@
 #include "properties.h"
 
 #include <cmath>
+#include <functional>
 
 #include "supplies.h"
 
@@ -98,6 +99,8 @@ void Properties::rebuild() {
         show_boards(f);
     } else if (doc_.view() == View::Pcb && sel.size() == 1 && sel.begin()->kind == ItemId::Note) {
         show_pcb_text(sel.begin()->index, f);
+    } else if (sel.size() == 1 && sel.begin()->kind == ItemId::Plot) {
+        show_plot(sel.begin()->index, f);
     } else if (sel.size() == 1 && (sel.begin()->kind == ItemId::Label || sel.begin()->kind == ItemId::Note)) {
         show_text(sel.begin()->kind == ItemId::Label, sel.begin()->index, f);
     } else if (sel.empty()) {
@@ -363,6 +366,72 @@ void Properties::show_text(bool label, int index, QFormLayout *f) {
         auto &list_text = label ? c.labels.at(index).text : c.notes.at(index).text;
         list_text = e->text().trimmed().replace("\\n", "\n").toStdString();
         doc_.commit(std::move(c), doc_.selection());
+    });
+}
+
+void Properties::show_plot(int index, QFormLayout *f) {
+    const Plot &plot = doc_.sheet().plots.at(static_cast<std::size_t>(index));
+    auto change = [this, index](const std::function<void(Plot &)> &how) {
+        Schematic s = doc_.sheet();
+        how(s.plots.at(static_cast<std::size_t>(index)));
+        doc_.commit(std::move(s), doc_.selection());
+    };
+    f->addRow(new QLabel("<b>Plot</b>"));
+    auto *kind = new QComboBox;
+    static const std::map<std::string, QString> names = {
+        {"ac", "Frequency response"}, {"dc", "DC sweep"}, {"point", "At rest"}, {"curves", "Curves of a part"}};
+    for (const std::string &k : plot_kinds())
+        kind->addItem(names.at(k), QString::fromStdString(k));
+    kind->setCurrentIndex(kind->findData(QString::fromStdString(plot.kind)));
+    f->addRow("Shows", kind);
+    first_ = kind;
+    connect(kind, &QComboBox::activated, this, [change, kind](int) {
+        change([kind](Plot &p) {
+            p.kind = kind->currentData().toString().toStdString();
+            std::erase_if(p.settings, [&](const auto &s) { // only what means the same in every kind
+                return s.first != "source" && s.first != "output" && s.first != "title";
+            });
+            p.result = {};
+        });
+    });
+    for (const PlotSetting &s : plot_settings(plot.kind)) {
+        const auto now = plot.settings.find(s.name);
+        auto *e = new QLineEdit(now == plot.settings.end() ? QString() : QString::fromStdString(now->second));
+        e->setPlaceholderText(QString::fromStdString(s.value));
+        e->setToolTip(QString::fromStdString(s.help));
+        QString title = QString::fromStdString(s.name);
+        title[0] = title[0].toUpper();
+        f->addRow(title, e);
+        connect(e, &QLineEdit::editingFinished, this, [change, e, name = s.name] {
+            if (!e->isModified())
+                return;
+            e->setModified(false);
+            change([&](Plot &p) {
+                if (const std::string v = e->text().trimmed().toStdString(); v.empty())
+                    p.settings.erase(name);
+                else
+                    p.settings[name] = v;
+            });
+        });
+    }
+    for (const auto &[label, member] : {std::pair{"Width", &Plot::width}, {"Height", &Plot::height}}) {
+        auto *size = new QDoubleSpinBox;
+        size->setRange(20, 400);
+        size->setSingleStep(kGrid / 100.0);
+        size->setDecimals(2);
+        size->setSuffix(" mm");
+        size->setValue(plot.*member / 100.0);
+        f->addRow(label, size);
+        connect(size, &QDoubleSpinBox::editingFinished, this, [change, size, member] {
+            const int v = static_cast<int>(std::lround(size->value() * 100 / kGrid)) * kGrid;
+            change([&](Plot &p) { p.*member = v; });
+        });
+    }
+    auto *compute = new QPushButton("Compute (F9)");
+    f->addRow(compute);
+    connect(compute, &QPushButton::clicked, this, [this] {
+        if (doc_.compute_plots(true))
+            Q_EMIT failed("The plot could not be computed: see what it says");
     });
 }
 

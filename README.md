@@ -11,6 +11,7 @@ knows only primitives.
 - Event-driven digital engine with the delays of the datasheets, and an analog engine where a circuit needs it.
 - CPUs that run their real programs cycle by cycle: Z80, the 8051 family, PICs, AVRs and MSP430s, with a debugger.
 - Bench instruments: oscilloscope, logic analyzer, signal generator, bench supply, serial terminal, meters.
+- Plots on the schematic: frequency response, DC sweeps, the state of rest and the curves of transistors.
 - Build sheets for protoboards, Gerber, drill and KiCad files for boards, and an autorouter.
 - Warnings for timing violations, overloads, wrong voltages and wiring errors.
 
