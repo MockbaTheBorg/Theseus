@@ -99,6 +99,7 @@ properties and messages. Shift+F1 lists keys and mouse actions. Started without 
 - [Manual](docs/manual.md)
 - [Devices](docs/devices.md)
 - [Module API](docs/module-api.md)
+- [Contributing a part](CONTRIBUTING.md)
 - [Third-party code](THIRD_PARTY.md)
 
 ## License
