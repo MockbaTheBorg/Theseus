@@ -173,6 +173,7 @@ void names(const Library &lib) {
     CHECK(name("resistor", {{"ohms", "4700"}}) == "4.7K" && name("resistor", {{"ohms", "1M"}}) == "1M");
     CHECK(name("capacitor", {{"farads", "100n"}}) == "100N" && name("electrolytic") == "10U");
     CHECK(name("z80") == "Z80" && name("74ls32") == "74LS32" && name("led").empty() && name("button").empty());
+    CHECK(name("clock", {{"frequency", ".2"}}) == "0.2" && name("clock", {{"frequency", "4M"}}) == "4M"); // not 200M
     Pcb b;
     PcbPart x;
     x.ref = "U1";
@@ -189,6 +190,26 @@ void names(const Library &lib) {
 
 } // namespace
 
+// A pad gets a teardrop on a short track too: a shorter one.
+void short_teardrops(const Library &lib) {
+    SymbolStore store(lib);
+    Schematic s;
+    s.parts = {{"TP1", "pad", 1, {{0, 0}, 0, false}, {}, {}, false}, {"TP2", "pad", 1, {{0, 1016}, 0, false}, {}, {}, false}};
+    s.wires = {{{-254, 0}, {-254, 1016}}};
+    Pcb b;
+    b.outline = {0, 0, 3000, 3000};
+    b.parts = {{"TP1", "pad", 1, {{1000, 1000}, 0, false}, {}, {}, false}, {"TP2", "pad", 1, {{2000, 1500}, 0, false}, {}, {}, false}};
+    // 2.54 mm from TP1 to a corner, then on to TP2; and the same from TP2 along a slant of 1.8 mm.
+    b.tracks = {{{1000, 1000}, {1000, 1254}, 25, Back}, {{1000, 1254}, {1873, 1373}, 25, Back}, {{1873, 1373}, {2000, 1500}, 25, Back}};
+    b.layers = 1;
+    b.teardrops = true;
+    const Netlist sheet = extract_netlist(s, store);
+    const std::vector<PlacedPad> pads = placed_pads(b, store);
+    const Smooth smooth = smoothed(b, pads, intended_nets(b, store, sheet));
+    for (const PlacedPad &p : pads)
+        CHECK(std::count_if(smooth.drops.begin(), smooth.drops.end(), [&](const Drop &d) { return d.outline[0] == p.at; }) == 1);
+}
+
 int main(int argc, char **argv) {
     if (argc != 3)
         return 2;
@@ -199,6 +220,7 @@ int main(int argc, char **argv) {
     jumpers(lib, circuits / "examples");
     making_room(lib, circuits / "examples");
     round_copper(lib, circuits / "examples/z80-pio-leds");
+    short_teardrops(lib);
     std::printf("%s\n", failures ? "FAILED" : "one layer ok");
     return failures != 0;
 }

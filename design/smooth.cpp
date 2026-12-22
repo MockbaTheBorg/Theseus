@@ -110,10 +110,14 @@ Smooth smoothed(const Pcb &b, const std::vector<PlacedPad> &pads, const CopperNe
             const double along = dot(off, d), aside = dot(off, n); // of the end of the track, from the centre
             if (std::abs(aside) > 0.4 * r)
                 continue;
-            for (const auto &[far, angle] : {std::pair{2.4, 1.2}, {2.0, 1.0}, {1.6, 0.8}}) {
-                const double tip = r * far;
-                if (tip - along > l * 0.6)
+            // As long as it can be, up to most of the track; on a short track a short one. A corner at the other end
+            // then keeps no room for its bend.
+            double last = 0;
+            for (const auto &[far, angle] : {std::pair{2.4, 1.2}, {2.0, 1.0}, {1.6, 0.8}, {1.3, 0.7}}) {
+                const double tip = std::min(r * far, along + l * 0.9);
+                if (tip < r * 1.25 || tip == last)
                     continue;
+                last = tip;
                 // Each side leaves the pad and bends into the edge of the track.
                 std::vector<Point> sides[2];
                 for (const int s : {0, 1}) {

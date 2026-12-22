@@ -157,9 +157,12 @@ std::string silk_name(const PcbPart &x, const SymbolStore &store) {
             const auto it = x.params.find(p.name);
             out = it == x.params.end() ? p.value : it->second;
             if (double v = 0; parse_number(out, v) && v > 0) { // 4700 as 4.7K
+                // No milli: the silkscreen has capitals only, and M is mega. 0.2 Hz stays 0.2.
                 static const std::pair<double, const char *> kScales[] = {{1e9, "G"}, {1e6, "M"}, {1e3, "K"}, {1, ""},
-                                                                          {1e-3, "m"}, {1e-6, "U"}, {1e-9, "N"}, {1e-12, "P"}};
+                                                                          {1e-6, "U"}, {1e-9, "N"}, {1e-12, "P"}};
                 const auto *scale = std::find_if(std::begin(kScales), std::end(kScales) - 1, [&](const auto &k) { return v >= k.first * 0.99999; });
+                if (v >= 1e-3 && v < 1)
+                    scale = &kScales[3];
                 char s[32];
                 std::snprintf(s, sizeof s, "%.5g%s", v / scale->first, scale->second);
                 out = s;
