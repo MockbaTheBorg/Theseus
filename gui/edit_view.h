@@ -25,9 +25,13 @@ class EditView : public QWidget {
     virtual void take_back() = 0;
     virtual void cancel() = 0;
     virtual Selection everything() const = 0;
+    // Wires, tracks and labels of the net of what is selected, or of what is under the mouse.
+    virtual void select_net() = 0;
 
     void stop() { stop_tools(); } // what is being placed or drawn
     void fit();
+    void fit_selection();
+    void set_grid(bool on) { grid_ = on, update(); }
     void zoom(double factor, QPointF about);
     void zoom(double factor) { zoom(factor, rect().center()); }
 
@@ -44,6 +48,7 @@ class EditView : public QWidget {
 
     QPointF to_sheet(QPointF) const;
     virtual theseus::Box content() const = 0;
+    virtual theseus::Box selection_box() const = 0; // around what is selected
     virtual void draw(QPainter &, QSize, double scale, QPointF offset, bool grid) const = 0; // also for export
 
   Q_SIGNALS:
@@ -64,6 +69,7 @@ class EditView : public QWidget {
     void dragLeaveEvent(QDragLeaveEvent *) override;
     void dropEvent(QDropEvent *) override;
 
+    void fit_box(const theseus::Box &);
     virtual void stop_tools() = 0;
     // The clipboard hangs on the mouse, held at the point given (in sheet units) or by its middle.
     virtual void hang_clipboard(std::optional<QPointF> grab) = 0;
@@ -82,6 +88,7 @@ class EditView : public QWidget {
     QPointF offset_;     // of the origin, in pixels
     bool fitted_ = false;
     QPointF mouse_;      // last position, in pixels
+    bool grid_ = true;
     bool inside_ = false;
 
     bool running_ = false;

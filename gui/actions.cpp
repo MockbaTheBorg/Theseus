@@ -70,6 +70,68 @@ void Commands::fill(QMenu *menu, std::initializer_list<const char *> names) cons
             menu->addAction((*this)[n]);
 }
 
+std::vector<Commands::Keyed> Commands::keyed() const {
+    static const std::map<std::string, QString> menus{
+        {"file", "File"},   {"edit", "Edit"},         {"view", "View"},   {"place", "Place"}, {"route", "Route"},
+        {"board", "Board"}, {"simulate", "Simulate"}, {"tools", "Tools"}, {"help", "Help"}};
+    std::vector<Keyed> out;
+    for (const auto &[c, a] : entries_) {
+        if (a->shortcuts().isEmpty())
+            continue;
+        QStringList keys;
+        for (const QKeySequence &k : a->shortcuts())
+            keys << k.toString(QKeySequence::PortableText);
+        QString text = c.text;
+        text.remove('&');
+        if (text.endsWith("..."))
+            text.chop(3);
+        const unsigned w = c.where;
+        const QString where = w == kOnSheet ? "schematic" : w == kOnBoard ? "protoboard" : w == kOnPcb ? "printed circuit board"
+                              : w == kNotOnPcb ? "schematic and protoboard" : "";
+        const auto menu = menus.find(c.name.substr(0, c.name.find('.')));
+        out.push_back({menu == menus.end() ? QString() : menu->second, keys.join("  "), text, where});
+    }
+    return out;
+}
+
+namespace {
+
+std::vector<Commands::Keyed> by_menu(std::vector<Commands::Keyed> all) {
+    std::stable_sort(all.begin(), all.end(), [](const Commands::Keyed &a, const Commands::Keyed &b) {
+        static const QStringList order{"File", "Edit", "View", "Place", "Route", "Board", "Simulate", "Tools", "Help"};
+        return order.indexOf(a.menu) < order.indexOf(b.menu);
+    });
+    return all;
+}
+
+} // namespace
+
+QString Commands::keys_markdown() const {
+    QString md, menu;
+    for (const Keyed &k : by_menu(keyed())) {
+        if (k.menu != menu)
+            md += "\n" + (menu = k.menu) + ":\n\n| Keys | Command |\n| --- | --- |\n";
+        QStringList keys = k.keys.split("  ");
+        for (QString &x : keys)
+            x = "`" + x + "`";
+        md += "| " + keys.join(" ") + " | " + k.text + (k.where.isEmpty() ? "" : " (" + k.where + ")") + " |\n";
+    }
+    return md.mid(1);
+}
+
+QString Commands::keys_html() const {
+    const std::vector<Keyed> all = by_menu(keyed());
+    QString html = "<table cellpadding=2>";
+    QString menu;
+    for (const Keyed &k : all) {
+        if (k.menu != menu)
+            html += "<tr><td colspan=3><br><b>" + (menu = k.menu) + "</b></td></tr>";
+        html += "<tr><td><b>" + k.keys.toHtmlEscaped() + "</b>&nbsp;&nbsp;</td><td>" + k.text.toHtmlEscaped() +
+                "&nbsp;&nbsp;</td><td><i>" + k.where + "</i></td></tr>";
+    }
+    return html + "</table>";
+}
+
 void Commands::update(const State &s) const {
     const unsigned here = bit(s.view);
     for (const auto &[c, a] : entries_) {

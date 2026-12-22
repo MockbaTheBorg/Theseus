@@ -25,6 +25,8 @@ class PcbView : public EditView {
     void transform(bool mirror) override; // a quarter turn, or to the other side of the board
     void flip_corner() override;          // of the track being drawn
     bool drawing() const override;
+    theseus::Box selection_box() const override;
+    void place_via(); // alone, where the mouse is; while drawing, as V
     void finish_here() override;
     void take_back() override; // the last segment, and the via, as with undo
     void cancel() override;
@@ -40,7 +42,7 @@ class PcbView : public EditView {
     void add_zone();  // a copper plane, asking for its net and side
     void remove_zones();
     void fit_outline(); // the edge of the board around the parts and tracks
-    void select_net();  // the tracks and vias of the net of what is selected, or under the mouse
+    void select_net() override; // the tracks and vias of the net of what is selected, or under the mouse
     // Of the tracks that the selected segments and vias belong to, each from one pad or fork to the next, or of their
     // whole nets.
     enum Extent { Tracks, Nets };

@@ -120,7 +120,7 @@ void Canvas::paintEvent(QPaintEvent *) {
     const Theme &t = Theme::current();
     QPainter p(this);
     p.fillRect(rect(), t["background"]);
-    draw(p, size(), scale_, offset_, true);
+    draw(p, size(), scale_, offset_, grid_);
 
     const QPointF here = to_sheet(mouse_);
     const Point at = snap(here.x(), here.y());
@@ -392,6 +392,54 @@ void Canvas::click_wire(Point at) {
         wire_.push_back(w.b);
     if (connectable(at))
         finish_wire();
+}
+
+void Canvas::select_net() {
+    const Schematic &s = doc_.sheet();
+    std::set<std::string> nets;
+    auto add = [&](const ItemId &i) {
+        if (i.kind == ItemId::Wire && std::size_t(i.index) < netlist_.wire_nets.size())
+            nets.insert(netlist_.wire_nets[std::size_t(i.index)]);
+        else if (i.kind == ItemId::Label && std::size_t(i.index) < netlist_.label_nets.size())
+            nets.insert(netlist_.label_nets[std::size_t(i.index)]);
+    };
+    for (const ItemId &i : doc_.selection())
+        add(i);
+    if (nets.empty())
+        if (const auto hit = item_at(to_sheet(mouse_)))
+            add(*hit);
+    nets.erase("");
+    if (nets.empty()) {
+        Q_EMIT refused("Select a wire or a label, or point at one, to select its net");
+        return;
+    }
+    Selection sel;
+    for (std::size_t i = 0; i < s.wires.size() && i < netlist_.wire_nets.size(); i++)
+        if (nets.contains(netlist_.wire_nets[i]))
+            sel.insert({ItemId::Wire, int(i)});
+    for (std::size_t i = 0; i < s.labels.size() && i < netlist_.label_nets.size(); i++)
+        if (nets.contains(netlist_.label_nets[i]))
+            sel.insert({ItemId::Label, int(i)});
+    doc_.select(sel);
+}
+
+Box Canvas::selection_box() const {
+    const Schematic &s = doc_.sheet();
+    Schematic only;
+    for (const ItemId &i : doc_.selection()) {
+        const auto at = std::size_t(i.index);
+        if (i.kind == ItemId::Part && at < s.parts.size())
+            only.parts.push_back(s.parts[at]);
+        else if (i.kind == ItemId::Wire && at < s.wires.size())
+            only.wires.push_back(s.wires[at]);
+        else if (i.kind == ItemId::Label && at < s.labels.size())
+            only.labels.push_back(s.labels[at]);
+        else if (i.kind == ItemId::Note && at < s.notes.size())
+            only.notes.push_back(s.notes[at]);
+        else if (i.kind == ItemId::NoConnect && at < s.no_connects.size())
+            only.no_connects.push_back(s.no_connects[at]);
+    }
+    return only.bounds(doc_.store);
 }
 
 bool Canvas::drawing() const {

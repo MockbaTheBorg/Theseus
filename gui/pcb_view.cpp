@@ -275,7 +275,7 @@ void PcbView::paintEvent(QPaintEvent *) {
     const Theme &t = Theme::current();
     QPainter p(this);
     p.fillRect(rect(), t["background"]);
-    draw(p, size(), scale_, offset_, true);
+    draw(p, size(), scale_, offset_, grid_);
     if (tool_ == Route && inside_) {
         const Point at = snapped(to_sheet(mouse_), false);
         const QColor colour = t[layer_ == Front ? "pcb_front" : "pcb_back"];
@@ -364,7 +364,7 @@ void PcbView::start_move() {
     if (doc_.selection().empty() || running_)
         return;
     if (all_locked()) {
-        Q_EMIT refused("Locked: press L to unlock it first");
+        Q_EMIT refused("Locked: press Ctrl+L to unlock it first");
         return;
     }
     drag_from_ = to_sheet(mouse_);
@@ -375,7 +375,7 @@ void PcbView::transform(bool mirror) {
     if (running_)
         return;
     if (all_locked()) {
-        Q_EMIT refused("Locked: press L to unlock it first");
+        Q_EMIT refused("Locked: press Ctrl+L to unlock it first");
         return;
     }
     Pcb b = doc_.pcb();
@@ -1105,6 +1105,49 @@ void PcbView::click_route(Point at) {
     show_hover();
 }
 
+Box PcbView::selection_box() const {
+    const Pcb &b = doc_.pcb();
+    std::optional<Box> out;
+    auto add = [&](Point p) {
+        if (!out)
+            out = Box::around(p);
+        out->include(p);
+    };
+    for (const ItemId &i : doc_.selection()) {
+        const auto at = std::size_t(i.index);
+        if (i.kind == ItemId::Part && at < b.parts.size()) {
+            const Box x = body_of(b.parts[at], doc_.store);
+            add({x.left, x.top});
+            add({x.right, x.bottom});
+        } else if (i.kind == ItemId::Wire && at < b.tracks.size()) {
+            add(b.tracks[at].a);
+            add(b.tracks[at].b);
+        } else if (i.kind == ItemId::Via && at < b.vias.size()) {
+            add(b.vias[at].at);
+        } else if (i.kind == ItemId::Note && at < b.texts.size()) {
+            const Box x = box_of(b.texts[at]);
+            add({x.left, x.top});
+            add({x.right, x.bottom});
+        }
+    }
+    return out.value_or(content());
+}
+
+void PcbView::place_via() {
+    if (running_)
+        return;
+    if (drawing()) {
+        switch_layer();
+        return;
+    }
+    Pcb b = doc_.pcb();
+    const Point at = snapped(to_sheet(mouse_), false);
+    if (std::any_of(b.vias.begin(), b.vias.end(), [&](const Via &v) { return v.at == at; }))
+        return;
+    b.vias.push_back({at, b.rules.via, b.rules.via_drill});
+    doc_.commit(std::move(b), {{ItemId::Via, int(doc_.pcb().vias.size())}});
+}
+
 bool PcbView::drawing() const {
     return tool_ == Route && route_;
 }
@@ -1267,7 +1310,7 @@ void PcbView::move_to(QPointF at) {
             drag_via(b, static_cast<std::size_t>(stretched_->index), by);
         }
     } else if (all_locked()) {
-        Q_EMIT refused("Locked: press L to unlock it first");
+        Q_EMIT refused("Locked: press Ctrl+L to unlock it first");
         return;
     } else {
         for (const ItemId &id : doc_.selection()) {

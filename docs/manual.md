@@ -1,22 +1,23 @@
 # Theseus manual
 
 1. [Getting started](#getting-started)
-2. [Schematics](#schematics)
-3. [Supplies](#supplies)
-4. [Subcircuits](#subcircuits)
-5. [Protoboards](#protoboards)
-6. [Printed circuit boards](#printed-circuit-boards)
-7. [Running a circuit](#running-a-circuit)
-8. [Analog circuits](#analog-circuits)
-9. [Instruments](#instruments)
-10. [Debugger](#debugger)
-11. [Programs](#programs)
-12. [Chips](#chips)
-13. [Example circuits](#example-circuits)
-14. [Extras](#extras)
-15. [Symbol editor](#symbol-editor)
-16. [Command line](#command-line)
-17. [Tests](#tests)
+2. [Menus and keys](#menus-and-keys)
+3. [Schematics](#schematics)
+4. [Supplies](#supplies)
+5. [Subcircuits](#subcircuits)
+6. [Protoboards](#protoboards)
+7. [Printed circuit boards](#printed-circuit-boards)
+8. [Running a circuit](#running-a-circuit)
+9. [Analog circuits](#analog-circuits)
+10. [Instruments](#instruments)
+11. [Debugger](#debugger)
+12. [Programs](#programs)
+13. [Chips](#chips)
+14. [Example circuits](#example-circuits)
+15. [Extras](#extras)
+16. [Symbol editor](#symbol-editor)
+17. [Command line](#command-line)
+18. [Tests](#tests)
 
 ## Getting started
 
@@ -42,6 +43,126 @@ In the window:
 - F5 runs the circuit that is shown.
 
 Colours are JSON files. Preferences > Colours > Edit these colours makes a copy of your own.
+
+## Menus and keys
+
+The menus follow the order of the work:
+
+- **File**: projects, and Export and Import for other programs and for the factory.
+- **Edit**: undo, the clipboard, selecting, moving and turning, locking, properties, finding a part.
+- **View**: the schematic, the protoboard and the printed circuit board, zoom, grid, panels and instruments.
+- **Place**: what can be put in the view that is shown. Its submenu "While drawing" lists what can be done while a
+  wire or a track is on its way.
+- **Route** and **Board**: the printed circuit board only. Route lays and tidies tracks and arranges the parts.
+  Board has its settings, its copper layers, its net classes and its looks.
+- **Simulate**: run, stop, speed and the debuggers.
+- **Tools**: the design check, the programs, the wires to cut and the symbol editor.
+
+A right click shows the commands for what is under the mouse, and while drawing, those of the drawing.
+
+Each key does the same in every view. Where a view has no such thing, the key does nothing there, and the
+command is not in its menus. Help > Keys and mouse lists the keys as below, with what the mouse does.
+
+File:
+
+| Keys | Command |
+| --- | --- |
+| `Ctrl+N` | New project |
+| `Ctrl+O` | Open |
+| `Ctrl+S` | Save |
+| `Ctrl+Shift+S` | Save as |
+| `Ctrl+E` | Export for this view |
+| `Ctrl+Q` | Quit |
+
+Edit:
+
+| Keys | Command |
+| --- | --- |
+| `Ctrl+Z` | Undo |
+| `Ctrl+Shift+Z` `Ctrl+Y` | Redo |
+| `Ctrl+X` | Cut |
+| `Ctrl+C` | Copy |
+| `Ctrl+V` | Paste |
+| `Ctrl+D` | Duplicate |
+| `Del` | Delete |
+| `Ctrl+A` | Select all |
+| `M` | Move |
+| `R` | Rotate |
+| `X` | Mirror |
+| `E` | Properties |
+| `Esc` | Cancel |
+| `Ctrl+F` | Find part |
+| `U` | Select the net |
+| `Ctrl+L` | Lock or unlock the parts (printed circuit board) |
+
+View:
+
+| Keys | Command |
+| --- | --- |
+| `Ctrl+1` | Schematic |
+| `Ctrl+2` | Protoboard |
+| `Ctrl+3` | Printed circuit board |
+| `Ctrl+Shift+L` | Reload symbols |
+| `Home` | Zoom to fit |
+| `Shift+Home` | Zoom to the selection |
+| `G` | Grid |
+| `Ctrl++` `Ctrl+=` `F1` | Zoom in |
+| `Ctrl+-` `F2` | Zoom out |
+| `F3` | Parts |
+| `F4` | Tools |
+| `F6` | Control panel |
+
+Place:
+
+| Keys | Command |
+| --- | --- |
+| `A` | Part (schematic and protoboard) |
+| `W` | Wire |
+| `Shift+W` | Flat wire (protoboard) |
+| `/` | Flip wire corner |
+| `L` | Label (schematic) |
+| `Q` | Pin left open (schematic) |
+| `T` | Text |
+| `D` | Via (printed circuit board) |
+| `N` | Next part of the schematic (protoboard) |
+| `P` | VCC (schematic and protoboard) |
+| `Shift+P` | GND (schematic and protoboard) |
+| `V` | Other side (printed circuit board) |
+| `Return` `Enter` | End here |
+| `Backspace` | Take back the last segment |
+| `End` | Finish the track to its pad (printed circuit board) |
+| `PgUp` | To the front (printed circuit board) |
+| `PgDown` | To the back (printed circuit board) |
+| `,` | Narrower track (printed circuit board) |
+| `.` | Wider track (printed circuit board) |
+
+Route:
+
+| Keys | Command |
+| --- | --- |
+| `Ctrl+R` | Route the missing connections (printed circuit board) |
+| `Ctrl+Shift+R` | Route all again and move parts (printed circuit board) |
+
+Simulate:
+
+| Keys | Command |
+| --- | --- |
+| `F5` | Run |
+| `Shift+F5` | Stop |
+| `Ctrl+F5` | Power off and on |
+
+Tools:
+
+| Keys | Command |
+| --- | --- |
+| `F8` | Check design |
+| `F7` | Make the programs |
+
+Help:
+
+| Keys | Command |
+| --- | --- |
+| `Shift+F1` | Keys and mouse |
 
 ## Schematics
 
@@ -284,7 +405,8 @@ Route > Arrange the parts moves and turns every part that is not locked, so that
 To keep some parts in place:
 
 1. Put connectors and switches where they belong.
-2. Select them and press L, or tick Locked in their properties. Locked parts show a padlock. L again unlocks them.
+2. Select them and press Ctrl+L, or tick Locked in their properties. Locked parts show a padlock. Ctrl+L again
+   unlocks them.
 3. Arrange the parts. The rest gather round the locked ones.
 
 A locked part cannot be dragged, turned or mirrored either.

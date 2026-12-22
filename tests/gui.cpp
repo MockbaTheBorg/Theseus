@@ -6,6 +6,7 @@
 #include <QApplication>
 #include <QDialog>
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QPainter>
 #include <QInputMethodEvent>
@@ -166,13 +167,13 @@ void drawing(MainWindow &w, const Library &lib) {
     w.canvas().place_module("resistor");
     h.click({0, 0});
     CHECK(sheet().parts.size() == 1 && sheet().parts[0].ref == "R1" && w.canvas().tool() == Canvas::Select);
-    h.key(Qt::Key_V);
+    h.key(Qt::Key_P);
     h.click({0, -381});
     h.key(Qt::Key_Escape);
     w.canvas().place_module("button");
     h.key(Qt::Key_R);
     h.click({0, 1270});
-    h.key(Qt::Key_G);
+    h.key(Qt::Key_P, Qt::ShiftModifier);
     h.click({0, 1778});
     h.key(Qt::Key_Escape);
     CHECK(sheet().parts.size() == 4);
@@ -213,6 +214,24 @@ void drawing(MainWindow &w, const Library &lib) {
     CHECK((n[{"SW1", "2"}] == n[{"R1", "2"}]) || (n[{"SW1", "1"}] == n[{"R1", "2"}]));
     CHECK(sheet().junctions(store).size() == 1);
     shoot(w, "drawing");
+    // U selects every wire of the net of the one selected; G hides the grid and shows it again.
+    {
+        const Netlist list = extract_netlist(sheet(), store);
+        w.document().select({{ItemId::Wire, 0}});
+        h.key(Qt::Key_U);
+        const Selection &sel = w.document().selection();
+        CHECK(sel.contains({ItemId::Wire, 0}) &&
+              std::size_t(std::count(list.wire_nets.begin(), list.wire_nets.end(), list.wire_nets[0])) ==
+                  std::size_t(std::count_if(sel.begin(), sel.end(), [](const ItemId &i) { return i.kind == ItemId::Wire; })));
+        h.key(Qt::Key_Home, Qt::ShiftModifier); // zoom to the selection
+        const QAction *grid = w.findChild<QAction *>("view.grid");
+        const bool on = grid->isChecked();
+        h.key(Qt::Key_G);
+        CHECK(grid->isChecked() != on);
+        h.key(Qt::Key_G);
+        CHECK(grid->isChecked() == on);
+        w.document().select({});
+    }
 
     // Dragging keeps the connections, undo brings back the place.
     const Schematic before = sheet();
@@ -1300,6 +1319,16 @@ void keys(MainWindow &w, const QString &folder) {
         if (a->objectName().contains('.'))
             CHECK(names.insert(a->objectName()).second);
     CHECK(names.size() > 70);
+    // The manual lists the same keys as the window.
+    {
+        QFile f(folder + "/../../../docs/manual.md");
+        CHECK(f.open(QIODevice::ReadOnly));
+        const QString manual = QString::fromUtf8(f.readAll()), keys = w.commands().keys_markdown();
+        if (!manual.contains(keys)) {
+            std::printf("docs/manual.md should have these keys:\n%s\n", qPrintable(keys));
+            failures++;
+        }
+    }
     for (View v : {View::Sheet, View::Board, View::Pcb}) {
         d.set_view(v);
         std::map<QString, QString> taken;
@@ -1427,18 +1456,28 @@ void pcb(MainWindow &w, const QString &folder) {
         d.commit(before);
     }
 
-    // L locks a part and unlocks it again.
+    // D puts a via alone where the mouse is.
+    {
+        const std::size_t vias = d.pcb().vias.size();
+        h.hover({2540, 2540});
+        h.key(Qt::Key_D);
+        CHECK(d.pcb().vias.size() == vias + 1);
+        h.key(Qt::Key_Z, Qt::ControlModifier);
+        CHECK(d.pcb().vias.size() == vias);
+    }
+
+    // Ctrl+L locks a part and unlocks it again.
     h.click({1100, 1100}); // the body of R2
-    h.key(Qt::Key_L);
+    h.key(Qt::Key_L, Qt::ControlModifier);
     CHECK(d.pcb().parts[1].locked);
-    h.key(Qt::Key_L);
+    h.key(Qt::Key_L, Qt::ControlModifier);
     CHECK(!d.pcb().parts[1].locked);
-    h.key(Qt::Key_L); // locked, it does not turn or go to the back
+    h.key(Qt::Key_L, Qt::ControlModifier); // locked, it does not turn or go to the back
     const Placement kept = d.pcb().parts[1].place;
     h.key(Qt::Key_R);
     h.key(Qt::Key_X);
     CHECK(d.pcb().parts[1].place.rotation == kept.rotation && d.pcb().parts[1].place.mirror == kept.mirror);
-    h.key(Qt::Key_L);
+    h.key(Qt::Key_L, Qt::ControlModifier);
     h.key(Qt::Key_Escape);
 
     // A track, from pad to pad, is selected, routed again and removed; its connection is missing then.

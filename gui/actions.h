@@ -55,6 +55,14 @@ class Commands {
     };
     void update(const State &) const; // shows and enables each command for the view and the state
 
+    // The commands that have keys, for the list of keys: the menu they are in, their keys, what they do, and where.
+    struct Keyed {
+        QString menu, keys, text, where;
+    };
+    std::vector<Keyed> keyed() const;
+    QString keys_html() const;     // a table of them, by menu
+    QString keys_markdown() const; // the same for the manual
+
   private:
     struct Entry {
         Command command;

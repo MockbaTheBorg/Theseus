@@ -162,7 +162,7 @@ void BoardView::paintEvent(QPaintEvent *) {
     const Theme &t = Theme::current();
     QPainter p(this);
     p.fillRect(rect(), t["background"]);
-    draw(p, size(), scale_, offset_, true);
+    draw(p, size(), scale_, offset_, grid_);
 
     const QPointF here = to_sheet(mouse_);
     if (tool_ == Place && inside_) {
@@ -670,6 +670,47 @@ std::optional<std::size_t> BoardView::segment_at(const BoardWire &w, QPointF at)
         }
     }
     return best;
+}
+
+void BoardView::select_net() {
+    const Protoboard &b = doc_.board();
+    std::set<std::string> nets;
+    auto add = [&](const ItemId &i) {
+        if (i.kind == ItemId::Wire && std::size_t(i.index) < b.wires.size())
+            nets.insert(net_at(b.wires[std::size_t(i.index)].points.front()));
+    };
+    for (const ItemId &i : doc_.selection())
+        add(i);
+    if (nets.empty())
+        if (const auto hit = item_at(to_sheet(mouse_)))
+            add(*hit);
+    nets.erase("");
+    if (nets.empty()) {
+        Q_EMIT refused("Select a wire, or point at one, to select the wires of its net");
+        return;
+    }
+    Selection sel;
+    for (std::size_t i = 0; i < b.wires.size(); i++)
+        if (nets.contains(net_at(b.wires[i].points.front())))
+            sel.insert({ItemId::Wire, int(i)});
+    doc_.select(sel);
+}
+
+Box BoardView::selection_box() const {
+    const Protoboard &b = doc_.board();
+    Protoboard only;
+    for (const ItemId &i : doc_.selection()) {
+        const auto at = std::size_t(i.index);
+        if (i.kind == ItemId::Part && at < b.parts.size())
+            only.parts.push_back(b.parts[at]);
+        else if (i.kind == ItemId::Wire && at < b.wires.size())
+            only.wires.push_back(b.wires[at]);
+        else if (i.kind == ItemId::Board && at < b.boards.size())
+            only.boards.push_back(b.boards[at]);
+        else if (i.kind == ItemId::Note && at < b.notes.size())
+            only.notes.push_back(b.notes[at]);
+    }
+    return only.bounds(doc_.store);
 }
 
 bool BoardView::drawing() const {

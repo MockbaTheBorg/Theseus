@@ -69,6 +69,10 @@ class MainWindow : public QMainWindow {
 
   private:
     void build_menus();
+  public:
+    const Commands &commands() const { return commands_; }
+
+  private:
     void show_keys();
     void build_strip();
     void apply_theme(const QString &name);

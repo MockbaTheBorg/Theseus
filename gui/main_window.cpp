@@ -15,6 +15,7 @@
 #include <QFileDialog>
 #include <QFormLayout>
 #include <QImage>
+#include <QInputDialog>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
@@ -27,6 +28,7 @@
 #include <QSettings>
 #include <QSignalBlocker>
 #include <QStatusBar>
+#include <QTextBrowser>
 #include <QUrl>
 #include <QVBoxLayout>
 #include <cstring>
@@ -233,7 +235,15 @@ void MainWindow::build_menus() {
     c.add({"file.export_copper", "&Copper to print and etch (.pdf)...", {}, kOnPcb}, [this] { export_copper(); });
     c.add({"file.export_kicad", "Board for &KiCad...", {}, kOnPcb}, [this] { export_kicad(); });
     c.add({"file.export_dsn", "Board for an outside &router (.dsn)...", {}, kOnPcb}, [this] { export_dsn(); });
-    c.add({"file.quit", "&Quit", {K::Quit}}, [this] { close(); });
+    c.add({"file.export", "Export for this &view...", {K("Ctrl+E")}}, [this] {
+        if (doc_.view() == View::Pcb)
+            export_fabrication();
+        else if (doc_.view() == View::Board)
+            export_build_sheet();
+        else
+            export_image();
+    });
+    c.add({"file.quit", "&Quit", {K("Ctrl+Q")}}, [this] { close(); });
 
     undo_ = c.add({"edit.undo", "&Undo", {K::Undo}}, [this] { doc_.undo(); });
     redo_ = c.add({"edit.redo", "&Redo", {K("Ctrl+Shift+Z"), K("Ctrl+Y")}}, [this] { doc_.redo(); });
@@ -261,6 +271,30 @@ void MainWindow::build_menus() {
         properties_->edit();
     });
     c.add({"edit.cancel", "Cancel", {K("Esc")}}, [this] { view_->cancel(); });
+    c.add({"edit.find", "&Find part...", {K::Find}}, [this] {
+        QStringList refs;
+        for (const Part *p : doc_.parts())
+            if (!p->ref.starts_with("#") && !refs.contains(QString::fromStdString(p->ref)))
+                refs << QString::fromStdString(p->ref);
+        std::sort(refs.begin(), refs.end(), [](const QString &a, const QString &b) {
+            return QString::compare(a, b, Qt::CaseInsensitive) < 0;
+        });
+        bool ok = false;
+        const QString ref = QInputDialog::getItem(this, "Find part", "Reference", refs, 0, true, &ok).trimmed();
+        if (!ok || ref.isEmpty())
+            return;
+        Selection sel;
+        const auto parts = doc_.parts();
+        for (std::size_t i = 0; i < parts.size(); i++)
+            if (QString::fromStdString(parts[i]->ref).compare(ref, Qt::CaseInsensitive) == 0)
+                sel.insert({ItemId::Part, int(i)});
+        if (sel.empty()) {
+            statusBar()->showMessage("No part " + ref + " in this view", 5000);
+            return;
+        }
+        doc_.select(sel);
+        view_->fit_selection();
+    });
 
     show_sheet_ = c.add_toggle({"view.sheet", "&Schematic", {K("Ctrl+1")}}, [this](bool) { doc_.set_view(View::Sheet); });
     show_board_ = c.add_toggle({"view.board", "Proto&board", {K("Ctrl+2")}}, [this](bool) {
@@ -282,6 +316,18 @@ void MainWindow::build_menus() {
         statusBar()->showMessage("Symbols read again from the modules", 4000);
     });
     c.add({"view.fit", "Zoom to &fit", {K("Home")}}, [this] { view_->fit(); });
+    c.add({"view.fit_selection", "Zoom to the &selection", {K("Shift+Home")}}, [this] { view_->fit_selection(); });
+    c.add_toggle({"view.grid", "&Grid", {K("G")}}, [this](bool on) {
+        QSettings().setValue("view/grid", on);
+        for (EditView *v : {static_cast<EditView *>(canvas_), static_cast<EditView *>(board_), static_cast<EditView *>(pcb_)})
+            v->set_grid(on);
+    });
+    {
+        const bool on = QSettings().value("view/grid", true).toBool();
+        c["view.grid"]->setChecked(on);
+        for (EditView *v : {static_cast<EditView *>(canvas_), static_cast<EditView *>(board_), static_cast<EditView *>(pcb_)})
+            v->set_grid(on);
+    }
     c.add({"view.zoom_in", "Zoom &in", {K::ZoomIn, K("Ctrl++"), K("Ctrl+="), K("F1")}}, [this] { view_->zoom(1.25); });
     c.add({"view.zoom_out", "Zoom &out", {K::ZoomOut, K("Ctrl+-"), K("F2")}}, [this] { view_->zoom(0.8); });
     levels_ = c.add_toggle({"view.levels", "Colour wires by &level"}, [this](bool on) {
@@ -322,14 +368,15 @@ void MainWindow::build_menus() {
     c.add({"place.no_connect", "Pin left &open", {K("Q")}, kOnSheet, kStill}, [this] { canvas_->set_tool(Canvas::AddNoConnect); });
     c.add({"place.subcircuit", "New &subcircuit...", {}, kNotOnPcb, kStill}, [this] { new_subcircuit(); });
     c.add({"place.text", "&Text", {K("T")}, kEverywhere, kStill}, [this] { view_->add_note(); });
+    c.add({"place.via", "Vi&a", {K("D")}, kOnPcb, kStill}, [this] { pcb_->place_via(); });
     c.add({"place.next_part", "&Next part of the schematic", {K("N")}, kOnBoard, kStill | kSheetAndBoard}, [this] {
         if (!board_->place_next())
             statusBar()->showMessage("Every part of the schematic is on the board", 5000);
     });
     c.add({"place.rest", "Place the &rest for me", {}, kOnBoard, kStill | kSheetAndBoard}, [this] { board_->place_rest(); });
     c.add({"place.wire_rest", "Wire the r&est for me", {}, kOnBoard, kStill | kSheetAndBoard}, [this] { board_->wire_rest(); });
-    c.add({"place.vcc", "&VCC", {K("V")}, kNotOnPcb, kStill}, [this] { view_->place_module("vcc"); });
-    c.add({"place.gnd", "&GND", {K("G")}, kNotOnPcb, kStill}, [this] { view_->place_module("gnd"); });
+    c.add({"place.vcc", "&VCC", {K("P")}, kNotOnPcb, kStill}, [this] { view_->place_module("vcc"); });
+    c.add({"place.gnd", "&GND", {K("Shift+P")}, kNotOnPcb, kStill}, [this] { view_->place_module("gnd"); });
 
     c.add({"place.track", "&Track", {}, kOnPcb, kStill}, [this] { pcb_->draw_wire(); });
     c.add({"place.other_side", "Other &side", {K("V")}, kOnPcb, kStill}, [this] { pcb_->switch_layer(); });
@@ -343,14 +390,14 @@ void MainWindow::build_menus() {
     c.add({"place.back", "To the bac&k", {K("PgDown")}, kOnPcb, kStill, true}, [this] { pcb_->set_side(Back); });
     c.add({"place.narrower", "&Narrower track", {K(",")}, kOnPcb, kStill, true}, [this] { pcb_->step_width(-1); });
     c.add({"place.wider", "Wi&der track", {K(".")}, kOnPcb, kStill, true}, [this] { pcb_->step_width(1); });
-    c.add({"edit.select_net", "Select the &net", {K("U")}, kOnPcb}, [this] { pcb_->select_net(); });
+    c.add({"edit.select_net", "Select the &net", {K("U")}}, [this] { view_->select_net(); });
     c.add({"board.net_classes", "Net &classes...", {}, kOnPcb, kStill}, [this] { pcb_->edit_classes(); });
     c.add({"route.update", "&Update from the schematic", {}, kOnPcb, kStill}, [this] { pcb_->update_from_sheet(); });
     c.add({"route.fit_outline", "&Fit the board to the parts", {}, kOnPcb, kStill}, [this] { pcb_->fit_outline(); });
-    c.add({"edit.lock", "&Lock or unlock the parts", {K("L")}, kOnPcb, kStill}, [this] { pcb_->lock_parts(); });
+    c.add({"edit.lock", "&Lock or unlock the parts", {K("Ctrl+L")}, kOnPcb, kStill}, [this] { pcb_->lock_parts(); });
     c.add({"route.arrange", "&Arrange the parts", {}, kOnPcb, kStill}, [this] { pcb_->arrange(); });
-    c.add({"route.missing", "&Route the missing connections", {}, kOnPcb, kStill}, [this] { pcb_->autoroute(); });
-    c.add({"route.again_and_move", "Route all again and &move parts", {}, kOnPcb, kStill}, [this] { pcb_->route_and_move(); });
+    c.add({"route.missing", "&Route the missing connections", {K("Ctrl+R")}, kOnPcb, kStill}, [this] { pcb_->autoroute(); });
+    c.add({"route.again_and_move", "Route all again and &move parts", {K("Ctrl+Shift+R")}, kOnPcb, kStill}, [this] { pcb_->route_and_move(); });
     c.add({"route.time", "Router &time...", {}, kOnPcb, kStill}, [this] { pcb_->edit_route_time(); });
     c.add({"route.tidy", "Tid&y the tracks", {}, kOnPcb, kStill}, [this] { pcb_->tidy(); });
     c.add({"file.import_ses", "Take the routes of an outside router (.ses)...", {}, kOnPcb, kStill}, [this] { import_ses(); });
@@ -420,7 +467,7 @@ void MainWindow::build_menus() {
             doc_.commit(std::move(b), {});
         });
     }
-    c.add({"tools.make_programs", "&Make the programs"}, [this] {
+    c.add({"tools.make_programs", "&Make the programs", {K("F7")}}, [this] {
         try {
             make_programs(false);
             statusBar()->showMessage("The programs are made", 4000);
@@ -458,7 +505,7 @@ void MainWindow::build_menus() {
     connect(recent_, &QMenu::aboutToShow, this, &MainWindow::fill_recent);
     c.fill(file, {"-", "file.save", "file.save_as", "-"});
     QMenu *exports = file->addMenu("&Export");
-    c.fill(exports, {"file.export_image", "file.export_build_sheet", "file.export_fabrication", "file.export_copper",
+    c.fill(exports, {"file.export", "-", "file.export_image", "file.export_build_sheet", "file.export_fabrication", "file.export_copper",
                      "file.export_kicad", "file.export_dsn"});
     QMenu *imports = file->addMenu("&Import");
     c.limit(imports->menuAction(), kOnPcb);
@@ -467,12 +514,12 @@ void MainWindow::build_menus() {
 
     QMenu *edit = menuBar()->addMenu("&Edit");
     c.fill(edit, {"edit.undo", "edit.redo", "-", "edit.cut", "edit.copy", "edit.paste", "edit.duplicate", "edit.delete",
-                  "-", "edit.select_all", "edit.select_net", "-", "edit.move", "edit.rotate", "edit.mirror", "edit.lock",
-                  "-", "edit.properties", "-", "edit.cancel"});
+                  "-", "edit.select_all", "edit.select_net", "edit.find", "-", "edit.move", "edit.rotate", "edit.mirror",
+                  "edit.lock", "-", "edit.properties", "-", "edit.cancel"});
 
     QMenu *view = menuBar()->addMenu("&View");
-    c.fill(view, {"view.sheet", "view.board", "view.pcb", "-", "view.fit", "view.zoom_in", "view.zoom_out", "-",
-                  "view.levels", "view.missing", "-"});
+    c.fill(view, {"view.sheet", "view.board", "view.pcb", "-", "view.fit", "view.fit_selection", "view.zoom_in",
+                  "view.zoom_out", "view.grid", "-", "view.levels", "view.missing", "-"});
     QMenu *panels = view->addMenu("&Panels");
     c.fill(panels, {"view.parts", "view.tools", "view.control_panel"});
     instrument_menu_ = view->addMenu("&Instruments");
@@ -491,7 +538,7 @@ void MainWindow::build_menus() {
 
     QMenu *place = menuBar()->addMenu("&Place");
     c.fill(place, {"place.part", "place.next_part", "place.wire", "place.track", "place.flat_wire", "place.label",
-                   "place.vcc", "place.gnd", "place.no_connect", "place.text", "place.plane", "place.subcircuit", "-"});
+                   "place.vcc", "place.gnd", "place.no_connect", "place.via", "place.text", "place.plane", "place.subcircuit", "-"});
     QMenu *boards = place->addMenu("Proto&board");
     boards_ = boards->menuAction();
     c.limit(boards_, kOnBoard);
@@ -597,36 +644,34 @@ void MainWindow::build_menus() {
 }
 
 void MainWindow::show_keys() {
-    QMessageBox box(QMessageBox::NoIcon, "Keys and mouse", {}, QMessageBox::Close, this);
-    box.setTextFormat(Qt::RichText);
-    box.setText("<table cellpadding=3>"
-                "<tr><td><b>Left or right edge</b></td><td>Rest the mouse there to open parts or tools</td></tr>"
-                "<tr><td><b>Wheel</b></td><td>Zoom</td></tr>"
-                "<tr><td><b>Middle or right button</b></td><td>Drag to pan</td></tr>"
-                "<tr><td><b>Click an open pin</b></td><td>Starts a wire</td></tr>"
-                "<tr><td><b>Drag a part</b></td><td>Wires follow</td></tr>"
-                "<tr><td><b>Double click a subcircuit</b></td><td>Opens its contents in a tab</td></tr>"
-                "<tr><td><b>Right click</b></td><td>Menu of a part or of the sheet</td></tr>"
-                "<tr><td><b>Double click</b></td><td>Properties of a part; while running, opens a terminal</td></tr>"
-                "<tr><td><b>A W L T Q V G</b></td><td>Part, wire, label, text, open pin, VCC, GND</td></tr>"
-                "<tr><td><b>M R X E Del</b></td><td>Move, rotate, mirror, properties, delete</td></tr>"
-                "<tr><td><b>/ Esc Home</b></td><td>Flip wire corner, cancel, zoom to fit</td></tr>"
-                "<tr><td><b>While drawing</b></td><td>Enter or double click ends here, Backspace takes back the "
-                "last piece, Esc drops it, right click opens the menu of all these</td></tr>"
-                "<tr><td><b>Ctrl+1 Ctrl+2 Ctrl+3</b></td><td>Schematic, protoboard, printed circuit board</td></tr>"
-                "<tr><td><b>On a protoboard</b></td><td>Click a free hole to start a wire, drag the end of a wire or "
-                "lead to another hole, N takes the next part of the schematic, Shift+W draws flat wires, where "
-                "Shift+click makes corners. Drag the middle of a flat wire to move it aside; 0 to 9 are its colours</td></tr>"
-                "<tr><td><b>On a printed circuit board</b></td><td>W draws a track from a pad, V goes to the other "
-                "side with a via, / turns the corner, , and . change the width, End lets the router finish it; R turns "
-                "a part, X puts it on the other side; "
-                "drag the edge of the board to size it</td></tr>"
-                "<tr><td><b>F5 Shift+F5 F8</b></td><td>Run or pause, stop, check design</td></tr>"
-                "<tr><td><b>While running</b></td><td>Click push buttons on the sheet to press them</td></tr>"
-                "<tr><td><b>Scope and analyzer</b></td><td>Space runs or stops, S records once, the wheel changes the "
-                "time or zooms, left and right click set cursors A and B; "
-                "on the analyzer Shift+click sets B, and right click opens the menu of a trace</td></tr>"
-                "</table>");
+    QDialog box(this);
+    box.setWindowTitle("Keys and mouse");
+    auto *text = new QTextBrowser;
+    text->setHtml("<h3>Mouse</h3><table cellpadding=2>"
+                  "<tr><td><b>Left or right edge</b></td><td>Rest the mouse there to open parts or tools</td></tr>"
+                  "<tr><td><b>Wheel</b></td><td>Zoom</td></tr>"
+                  "<tr><td><b>Middle or right button</b></td><td>Drag to pan</td></tr>"
+                  "<tr><td><b>Click an open pin</b></td><td>Starts a wire</td></tr>"
+                  "<tr><td><b>Drag a part</b></td><td>Wires follow; with Alt, a copy</td></tr>"
+                  "<tr><td><b>Right click</b></td><td>Menu of what is there; while drawing, of the drawing</td></tr>"
+                  "<tr><td><b>Double click</b></td><td>Properties of a part, the contents of a subcircuit; while "
+                  "drawing, ends here; while running, opens an instrument</td></tr>"
+                  "<tr><td><b>While running</b></td><td>Click push buttons on the sheet to press them</td></tr>"
+                  "<tr><td><b>On a protoboard</b></td><td>Click a free hole to start a wire, drag the end of a wire or "
+                  "lead to another hole. On flat wires Shift+click makes corners, dragging the middle moves them aside, "
+                  "and 0 to 9 are their colours</td></tr>"
+                  "<tr><td><b>On a printed circuit board</b></td><td>Drag the edge of the board to size it</td></tr>"
+                  "<tr><td><b>Scope and analyzer</b></td><td>Space runs or stops, S records once, the wheel changes the "
+                  "time or zooms, left and right click set cursors A and B; on the analyzer Shift+click sets B, and "
+                  "right click opens the menu of a trace</td></tr>"
+                  "</table><h3>Keys</h3>" +
+                  commands_.keys_html());
+    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Close);
+    connect(buttons, &QDialogButtonBox::rejected, &box, &QDialog::reject);
+    auto *column = new QVBoxLayout(&box);
+    column->addWidget(text);
+    column->addWidget(buttons);
+    box.resize(780, 720);
     box.exec();
 }
 

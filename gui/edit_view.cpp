@@ -51,9 +51,20 @@ void EditView::end_copy_drag(bool hanging, bool moved) {
 
 QPointF EditView::to_sheet(QPointF p) const { return (p - offset_) / scale_; }
 
+void EditView::fit_selection() {
+    if (doc_.selection().empty()) {
+        Q_EMIT refused("Select something first");
+        return;
+    }
+    fit_box(selection_box());
+}
+
 void EditView::fit() {
+    fit_box(content());
+}
+
+void EditView::fit_box(const Box &b) {
     fitted_ = true;
-    const Box b = content();
     if (b.left == b.right && b.top == b.bottom) {
         scale_ = 0.1;
         offset_ = QRectF(rect()).center();
