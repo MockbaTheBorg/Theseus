@@ -834,6 +834,31 @@ void Document::set_param(const std::string &ref, const std::string &name, const 
     announce();
 }
 
+void Document::set_size(const std::string &ref, const std::string &size) {
+    const Part *p = part(ref);
+    const ModuleInfo *m = p ? store.module(p->module) : nullptr;
+    if (!m || m->family.empty() || m->size == size || !store.module(m->sized(size)))
+        return;
+    remember();
+    const std::string module = m->sized(size), full = prefix() + ref;
+    const auto slash = full.rfind('/');
+    const std::string key = slash == std::string::npos ? "" : key_of(full.substr(0, slash)), own = full.substr(slash + 1);
+    for (Part &q : key.empty() ? project_.schematic.parts : project_.insides.at(key).sheet.parts)
+        if (q.ref == own)
+            q.module = module;
+    if (key.empty()) {
+        for (Part &q : project_.board.parts)
+            if (q.ref == own)
+                q.module = module;
+        for (PcbPart &q : project_.pcb.parts)
+            if (q.ref == own) {
+                q.module = module;
+                set_footprint(q, store, "");
+            }
+    }
+    announce();
+}
+
 void Document::set_selected_param(const std::string &name, const std::string &value) {
     remember();
     for (const ItemId &id : selection_) {

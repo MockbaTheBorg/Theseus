@@ -63,6 +63,7 @@ struct Package {
         Trimmer,
         Tact, // a push button with four legs
         Header, // a small board on a row of pins, such as an LCD module: "protoboard" in module.json
+        Pins,   // a connector: pins in a strip of plastic, in one or two rows
     };
     struct Lead {
         std::string number;

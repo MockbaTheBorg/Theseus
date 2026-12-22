@@ -225,6 +225,8 @@ QString value_text(const Part &part, const SymbolStore &store) {
         return QString::fromStdString(part.module) + "?";
     if (is_subcircuit(m->name)) // "EPM7064S, 64 macrocells"
         return QString::fromStdString(m->title).section(',', 0, 0);
+    if (is_connector(*m)) // its size, such as 2x05
+        return QString::fromStdString(m->size);
     if (m->name == "logic-probe" || m->behavior.contains("instrument") || m->behavior.value("turns", false)) // its display or knob says it
         return {};
     if (const ParamInfo *c = m->find_param("colour")) {

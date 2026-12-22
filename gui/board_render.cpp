@@ -429,6 +429,21 @@ void board_part(QPainter &p, const BoardPart &x, const SymbolStore &store, const
         p.restore();
         return;
     }
+    if (k.kind == Package::Pins) { // a black strip, with a square gold pin in each hole: one row
+        outline(p, st);
+        p.setBrush(shade(QColor(28, 28, 30), st));
+        p.drawRoundedRect(body, 25, 25);
+        p.setPen(Qt::NoPen);
+        p.setBrush(shade(QColor(212, 175, 55), st));
+        for (const PlugPoint &q : plug_points(x, store))
+            p.drawRect(QRectF(to_qt(q.at) - QPointF(32, 32), QSizeF(64, 64)));
+        p.setBrush(Qt::NoBrush);
+        if (st.texts) {
+            p.setPen(shade(QColor(35, 60, 70), st));
+            centred(p, {body.center().x(), body.top() - 75}, ref, 88);
+        }
+        return;
+    }
 
     for (const PlugPoint &q : plug_points(x, store)) {
         p.setPen(Qt::NoPen);

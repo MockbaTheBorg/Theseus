@@ -149,7 +149,7 @@ std::string value_of(const PcbPart &x) {
 
 std::string silk_name(const PcbPart &x, const SymbolStore &store) {
     const ModuleInfo *m = store.module(x.module);
-    if (!m || x.ref.starts_with("#") || m->prefix == "SW" || m->name.starts_with("led"))
+    if (!m || x.ref.starts_with("#") || m->prefix == "SW" || m->name.starts_with("led") || is_connector(*m))
         return {};
     std::string out = is_subcircuit(x.module) ? m->title : m->name;
     for (const ParamInfo &p : m->params) // what tells it from others of its kind

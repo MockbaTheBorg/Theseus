@@ -507,6 +507,17 @@ Package make_package(const ModuleInfo &m) {
         else if (p.bodies.contains(fallback))
             p.body = p.bodies[fallback], p.window = p.windows[fallback];
         p.covers = {0, 0, -1, -1}; // the board lies above the others, on its pins
+    } else if (is_connector(m)) {
+        // One row plugs in across the strips. Two rows would join their pins in the strips: they stand beside.
+        if (m.size.starts_with("2x"))
+            return p;
+        const int n = static_cast<int>(m.pins.size());
+        p.kind = Package::Pins;
+        p.name = m.size.empty() ? "pin" : "pin header " + m.size;
+        for (int i = 0; i < n; i++)
+            p.leads.push_back({m.pins[static_cast<std::size_t>(i)].number, pitches(i, 0)});
+        p.body = {-120, -120, (n - 1) * kPitch + 120, 120};
+        p.covers = {0, 0, -1, -1};
     } else if (std::regex_search(f, found, kDip)) {
         const int pins = std::stoi(found[1]), side = pins / 2;
         const int rows = static_cast<int>(std::lround(std::stod(found[2]) / 2.54));

@@ -123,6 +123,17 @@ void Properties::show_part(const Part &part, QFormLayout *f) {
         name->hide();
     else
         f->addRow("Reference", name);
+    if (!m->sizes.empty()) {
+        auto *size = new QComboBox;
+        for (const std::string &s : m->sizes)
+            size->addItem(QString::fromStdString(s));
+        size->setCurrentText(QString::fromStdString(m->size));
+        size->setToolTip("Rows x pins in a row. Wires stay on the pins that remain");
+        f->addRow("Size", size);
+        connect(size, &QComboBox::activated, this, [this, size, ref](int) {
+            doc_.set_size(ref, size->currentText().toStdString());
+        });
+    }
     if (doc_.view() == View::Pcb && !m->footprints.empty()) {
         auto *package = new QComboBox;
         for (const FootprintOption &o : m->footprints) {

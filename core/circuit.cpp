@@ -27,8 +27,7 @@ namespace {
 
 std::string scalar(const json &j) { return j.is_string() ? j.get<std::string>() : j.dump(); }
 
-ModuleInfo parse_module(const fs::path &file, const fs::path &root) {
-    json j = read_json(file);
+ModuleInfo parse_module(const json &j, const fs::path &file, const fs::path &root) {
     try {
         if (j.at("api").get<int>() != kApiVersion)
             fail("unsupported module API version");
@@ -58,7 +57,15 @@ ModuleInfo parse_module(const fs::path &file, const fs::path &root) {
         m.behavior = j.at("behavior");
         for (const json &p : j.at("pins")) {
             auto names = expand_range(p.at("name"));
-            const json &num = p.at("number");
+            // Without a number, each pin is numbered by its name, as the pins of a connector are.
+            json num = p.value("number", json());
+            if (num.is_null()) {
+                num = json::array();
+                for (const std::string &n : names)
+                    num.push_back(n);
+                if (names.size() == 1)
+                    num = names[0];
+            }
             if (num.is_array() ? num.size() != names.size() : names.size() != 1)
                 fail("pin '" + p.at("name").get<std::string>() + "' needs one number per pin");
             if (names.size() > 1 && p.at("type") != "sense") // instruments must not decide how nets are stored
@@ -185,6 +192,68 @@ ModuleInfo parse_module(const fs::path &file, const fs::path &root) {
     }
 }
 
+// "1x02..1x20" gives 1x02, 1x03 ... 1x20: sizes of rows x columns.
+std::vector<std::string> expand_sizes(const json &list) {
+    std::vector<std::string> out;
+    for (const std::string s : list) {
+        const auto dots = s.find("..");
+        if (dots == std::string::npos) {
+            out.push_back(s);
+            continue;
+        }
+        const std::string a = s.substr(0, dots), b = s.substr(dots + 2);
+        const auto x = a.find('x');
+        if (x == std::string::npos || b.substr(0, x + 1) != a.substr(0, x + 1))
+            fail("sizes: '" + s + "' should be like 1x02..1x20");
+        const int from = std::stoi(a.substr(x + 1)), to = std::stoi(b.substr(x + 1));
+        for (int i = from; i <= to; i++)
+            out.push_back(a.substr(0, x + 1) + (i < 10 ? "0" : "") + std::to_string(i));
+    }
+    return out;
+}
+
+// One module for each of its sizes, when module.json lists "sizes": a connector of 1x02 to 1x20 pins, say. In the
+// file, {size}, {rows}, {columns} and {pins} stand for the size, its two numbers and their product.
+std::vector<ModuleInfo> parse_modules(const fs::path &file, const fs::path &root) {
+    json j = read_json(file);
+    if (!j.contains("sizes"))
+        return {parse_module(j, file, root)};
+    std::vector<std::string> sizes;
+    try {
+        sizes = expand_sizes(j.at("sizes"));
+    } catch (const std::exception &e) {
+        fail(file.string() + ": " + e.what());
+    }
+    const std::string family = j.at("name"), first = j.value("default_size", sizes.front());
+    if (std::find(sizes.begin(), sizes.end(), first) == sizes.end())
+        fail(file.string() + ": default_size " + first + " is not one of the sizes");
+    j.erase("sizes");
+    j.erase("default_size");
+    const std::string text = j.dump();
+    std::vector<ModuleInfo> out;
+    for (const std::string &size : sizes) {
+        const auto x = size.find('x');
+        if (x == std::string::npos)
+            fail(file.string() + ": size " + size + " should be like 1x02");
+        const int rows = std::stoi(size.substr(0, x)), columns = std::stoi(size.substr(x + 1));
+        std::string t = text;
+        for (const auto &[key, value] : std::initializer_list<std::pair<std::string, std::string>>{
+                 {"{size}", size}, {"{rows}", std::to_string(rows)}, {"{columns}", std::to_string(columns)},
+                 {"{pins}", std::to_string(rows * columns)}})
+            for (auto at = t.find(key); at != std::string::npos; at = t.find(key, at + value.size()))
+                t.replace(at, key.size(), value);
+        json one = json::parse(t);
+        one["name"] = family + "-" + size;
+        ModuleInfo m = parse_module(one, file, root);
+        m.family = family;
+        m.size = size;
+        m.sizes = sizes;
+        m.default_size = first;
+        out.push_back(std::move(m));
+    }
+    return out;
+}
+
 // What "unbuffered" inverters are made of, as entries for "analog".
 json inverter_devices(const json &u, const std::set<std::size_t> &which) {
     json list = json::array();
@@ -297,7 +366,8 @@ void Library::scan(const fs::path &root) {
         fail("module folder '" + root.string() + "' does not exist");
     for (const auto &e : fs::recursive_directory_iterator(root))
         if (e.path().filename() == "module.json")
-            add(parse_module(e.path(), root));
+            for (ModuleInfo &m : parse_modules(e.path(), root))
+                add(std::move(m));
     if (fs::exists(root / "logic_families.json"))
         families_ = read_json(root / "logic_families.json");
 }
@@ -907,6 +977,8 @@ std::vector<Warning> load_circuit(const json &j, const fs::path &folder, const L
         if (is_supply_symbol(p.info->name) || (!p.analog && (p.info->name == "resistor" || is_button(p) ||
                                                              is_capacitor(p))))
             continue;
+        if (is_connector(*p.info) && !p.info->behavior.contains("analog"))
+            continue; // a connector, which only joins its nets
         std::vector<int> all = p.nets; // with the internal ones
         for (const std::string &name : p.info->internal)
             all.push_back(sim.add_net(ref + "~" + name));

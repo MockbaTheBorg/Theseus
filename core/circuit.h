@@ -68,6 +68,11 @@ struct ModuleInfo {
     std::string writes_back; // parameter naming the file that receives the memory after a run
     theseus::Json behavior;
     theseus::Json logic = "cmos"; // family, see logic_families.json
+    // One size of a part that comes in several, such as a pin header: the name of them all, this size, all the
+    // sizes, and the one the parts drawers show. Empty for other parts.
+    std::string family, size, default_size;
+    std::vector<std::string> sizes;
+    std::string sized(const std::string &other) const { return family + "-" + other; } // the module of another size
 
     int find_pin(const std::string &name_or_number) const;
     int find_pin_number(const std::string &number) const;
@@ -109,6 +114,8 @@ std::vector<std::string> expand_range(const std::string &);
 
 // Whether a module is a symbol for a supply net rather than a part.
 inline bool is_supply_symbol(const std::string &module) { return module == "vcc" || module == "gnd"; }
+// Whether a module is a connector: pins or a pad for wires, or a jumper.
+inline bool is_connector(const ModuleInfo &m) { return m.behavior.is_object() && m.behavior.value("connector", false); }
 
 std::unique_ptr<Module> make_gates(const ModuleInfo &);
 std::unique_ptr<Module> make_primitive(const std::string &name, const Params &);

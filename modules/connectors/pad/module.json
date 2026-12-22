@@ -1,0 +1,13 @@
+{
+  "api": 1,
+  "name": "pad",
+  "title": "Solder pad, for a wire to the board",
+  "drawer": "Connectors",
+  "prefix": "TP",
+  // Only a place to solder a wire. It does nothing in the simulation.
+  "behavior": {"connector": true},
+  "kicad": {"footprint": "TestPoint:TestPoint_THTPad_D2.5mm_Drill1.2mm"},
+  "pins": [
+    {"name": "1", "type": "passive"}
+  ]
+}

@@ -189,7 +189,11 @@ Footprint generated(const ModuleInfo &m) {
         f.body = {mm(-1.9), mm(-1.9), mm(1.9), mm(1.9)};
         return f;
     }
-    if (name.starts_with("Oscillator:Oscillator_DIP-")) {
+    if (name.find("TestPoint_THTPad") != std::string::npos) { // a pad alone, to solder a wire to
+        f.pads.push_back(hole(numbers.empty() ? "1" : numbers.front(), 0, 0, 2.5, 1.2));
+        circle(f, {0, 0}, mm(1.8));
+        f.body = {mm(-1.9), mm(-1.9), mm(1.9), mm(1.9)};
+    } else if (name.starts_with("Oscillator:Oscillator_DIP-")) {
         dip(f, name.ends_with("14") ? 14 : 8, 7.62, numbers);
     } else if (package.kind == Package::Header) { // a module on a row of pins: its board is the body
         for (const Package::Lead &l : package.leads)

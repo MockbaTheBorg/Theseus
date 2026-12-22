@@ -211,8 +211,10 @@ Symbol generate_symbol(const ModuleInfo &m) {
     const auto outputs = std::count_if(m.pins.begin(), m.pins.end(), [](const PinInfo &p) { return p.type == "out"; });
     // Subcircuits share pins of both directions between the sides.
     const auto half = (inputs + both + outputs + 1) / 2;
+    const bool two_rows = m.size.starts_with("2x"); // a connector: odd pins on the left, even ones on the right
     for (const PinInfo &p : m.pins)
-        (p.type == "in" || p.type == "sense" || (chip && p.type == "bidir" && static_cast<long>(left.size()) < half) ? left
+        (two_rows ? ((&p - m.pins.data()) % 2 == 0 ? left : right)
+         : p.type == "in" || p.type == "sense" || (chip && p.type == "bidir" && static_cast<long>(left.size()) < half) ? left
          : p.type == "power"                          ? top
          : p.type == "ground"                         ? bottom
                                                       : right)
@@ -223,10 +225,11 @@ Symbol generate_symbol(const ModuleInfo &m) {
     const int rows = static_cast<int>(std::max({left.size(), right.size(), std::size_t(1)}));
     // Half sizes, in steps of the pitch so that every pin is on the grid.
     // Of a fixed size for subcircuits, so that wires stay connected when a pin gets another name.
-    const int half_width = kPitch * (chip ? 7 : std::max<int>(2, static_cast<int>(longest * 100 / kPitch) + 1));
+    const int half_width = kPitch * (chip ? 7 : is_connector(m) ? 1 : std::max<int>(2, static_cast<int>(longest * 100 / kPitch) + 1));
     const int height = kPitch * (rows + 1), above = height / 2 / kPitch * kPitch;
 
     Symbol s;
+    s.show_names = !is_connector(m); // the names of its pins are their numbers
     s.graphics.push_back({Graphic::Rectangle, 0, {{-half_width, -above}, {half_width, height - above}}, 0, 25,
                           Graphic::Background, {}, 0});
     auto add = [&](const PinInfo &p, Point at, int angle) {

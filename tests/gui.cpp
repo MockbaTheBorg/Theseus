@@ -157,6 +157,21 @@ struct Hand { // works on the sheet in its own coordinates
     void type(Qt::Key k) { QTest::keyClick(QApplication::focusWidget(), k); }
 };
 
+// A part of several sizes takes another one in its properties; the drawers show it once.
+void sizes(MainWindow &w) {
+    Document &d = w.document();
+    Schematic s;
+    s.parts.push_back({"J1", "pin-header-1x02", 1, {{0, 0}, 0, false}, {}, {}, false});
+    d.commit(s);
+    d.set_size("J1", "2x03");
+    CHECK(d.sheet().parts[0].module == "pin-header-2x03");
+    d.set_size("J1", "9x99"); // no such size
+    CHECK(d.sheet().parts[0].module == "pin-header-2x03");
+    d.undo();
+    CHECK(d.sheet().parts[0].module == "pin-header-1x02");
+    d.reset({});
+}
+
 void drawing(MainWindow &w, const Library &lib) {
     const SymbolStore store(lib);
     Hand h{w};
@@ -2280,6 +2295,7 @@ int main(int argc, char **argv) {
     pcb(w, argv[2]);
     keys(w, argv[2]);
     w.document().reset({});
+    sizes(w);
     if (!searle_folder.isEmpty())
         searle(w, searle_folder);
     afterglow();

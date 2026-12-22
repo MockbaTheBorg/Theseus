@@ -775,6 +775,42 @@ void underneath(const Library &lib) {
 }
 
 // A module in two packages: pads by name, a pin that one package leaves out, two pins on one pad.
+// Parts of several sizes, and connectors.
+void connectors(const Library &lib) {
+    const SymbolStore store(lib);
+    const ModuleInfo &three = lib.info("pin-header-1x03"), &eight = lib.info("pin-header-2x04");
+    CHECK(three.family == "pin-header" && three.size == "1x03" && three.default_size == "1x02");
+    CHECK(three.pins.size() == 3 && three.pins[2].name == "3" && three.pins[2].number == "3");
+    CHECK(three.sized("2x04") == "pin-header-2x04" && eight.pins.size() == 8);
+    CHECK(std::count(three.sizes.begin(), three.sizes.end(), "1x01") == 1 && three.sizes.size() == 20 + 19);
+    CHECK(footprint_of(three).pads.size() == 3 && footprint_of(eight).pads.size() == 8);
+    CHECK(footprint_of(lib.info("pad")).pads.size() == 1);
+    // On a protoboard one row plugs in across the strips; two rows stand beside the boards.
+    const Package &k = package_of(three);
+    CHECK(k.kind == Package::Pins && k.leads.size() == 3 && k.leads[2].at == (Point{508, 0}));
+    CHECK(package_of(eight).kind == Package::Beside);
+    CHECK(package_of(lib.info("pad")).kind == Package::Pins && package_of(lib.info("pad")).leads.size() == 1);
+    // On the sheet the odd pins of two rows are on the left.
+    const Symbol &s = store.symbol("pin-header-2x04");
+    auto pin = [&](const std::string &n) {
+        return std::find_if(s.pins.begin(), s.pins.end(), [&](const SymbolPin &p) { return p.number == n; })->at;
+    };
+    CHECK(s.pins.size() == 8 && pin("1").x < 0 && pin("2").x > 0 && pin("1").y == pin("2").y && pin("3").y > pin("1").y);
+    // In the simulation a connector only joins its nets.
+    Simulator sim{{}};
+    const Json c{{"theseus", 1},
+                 {"components", {{"J1", {{"module", "pin-header-1x02"}}}, {"TP1", {{"module", "pad"}}}}},
+                 {"nets", {{"A", Json::array({"J1.1", "TP1.1"})}, {"B", Json::array({"J1.2"})}}}};
+    bool loaded = true;
+    try {
+        load_circuit(c, "", lib, {}, sim);
+    } catch (const std::exception &e) {
+        std::printf("%s\n", e.what());
+        loaded = false;
+    }
+    CHECK(loaded);
+}
+
 void packages() {
     const fs::path dir = fs::current_path() / "packages" / "twopack";
     fs::create_directories(dir);
@@ -938,6 +974,7 @@ int main(int argc, char **argv) {
     silkscreen(lib, argv[2]);
     underneath(lib);
     packages();
+    connectors(lib);
     shapes();
     kicad(lib, argv[2]);
     std::printf("%s\n", failures ? "FAILED" : "design ok");

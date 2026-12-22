@@ -89,6 +89,8 @@ class Document : public QObject {
     // Changes every unit of a component.
     void set_reference(const std::string &from, const std::string &to); // throws if taken
     void set_param(const std::string &ref, const std::string &name, const std::string &value);
+    // Another size of a part, such as a longer pin header, in every view. Wires stay on the pins that remain.
+    void set_size(const std::string &ref, const std::string &size);
     // For supply symbols, which have no reference of their own: changes the selected ones.
     void set_selected_param(const std::string &name, const std::string &value);
     // The same without a step to undo, for the knobs of instruments. Works while a simulation runs.

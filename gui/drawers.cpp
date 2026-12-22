@@ -72,6 +72,8 @@ void Cabinet::fill() {
         Drawer found{kFound, {}, {}, true};
         const QStringList words = filter_.toLower().split(' ', Qt::SkipEmptyParts);
         for (const auto &[name, m] : store_.library().modules()) {
+            if (m.size != m.default_size)
+                continue; // a part of several sizes is there once
             const QString text = QString::fromStdString(name + " " + m.title + " " + m.drawer).toLower();
             if (std::all_of(words.begin(), words.end(), [&](const QString &w) { return text.contains(w); }))
                 found.modules << QString::fromStdString(name);
@@ -86,7 +88,8 @@ void Cabinet::fill() {
         drawers_.push_back({kRecent, l, {}, open_ == kRecent});
     std::map<QString, QStringList> by_name;
     for (const auto &[name, m] : store_.library().modules())
-        by_name[QString::fromStdString(m.drawer)] << QString::fromStdString(name);
+        if (m.size == m.default_size)
+            by_name[QString::fromStdString(m.drawer)] << QString::fromStdString(name);
     for (const auto &[name, list] : by_name)
         drawers_.push_back({name, list, {}, open_ == name});
     arrange();
