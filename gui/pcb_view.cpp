@@ -229,6 +229,14 @@ void PcbView::draw(QPainter &p, QSize size, double scale, QPointF offset, bool g
         for (const auto &[a, c] : silk_of(x, doc_.store))
             p.drawLine(render::to_qt(a), render::to_qt(c));
     }
+    if (b.single()) { // where the wire jumpers go
+        p.setOpacity(1);
+        p.setPen(QPen(t["pcb_silk"], 15, Qt::SolidLine, Qt::RoundCap));
+        for (const Track &x : b.tracks)
+            if (x.layer == Front)
+                for (const auto &[a, c] : jumper_dashes(b, x))
+                    p.drawLine(render::to_qt(a), render::to_qt(c));
+    }
     for (const SilkText &x : silk_texts(b, doc_.store)) {
         const bool chosen = sel.contains({x.kind == SilkText::Own ? ItemId::Note : ItemId::Part, static_cast<int>(x.index)});
         p.setOpacity(x.layer != layer_ && !(b.single() && x.layer == Front) && !chosen ? 0.45 : 1.0);
