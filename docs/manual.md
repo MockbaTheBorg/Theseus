@@ -159,7 +159,7 @@ Right click a wire for its length and colour:
 - For jumpers it is the shortest common size that reaches.
 - The digits are colours, as on resistors.
 
-View > Wires to cut lists all flat wires and saves them as CSV.
+Tools > Wires to cut lists all flat wires and saves them as CSV.
 
 The mouse on a hole or wire marks everything connected to it. Zoom in to read the pin names.
 
@@ -173,7 +173,7 @@ Orange lines show the connections that are still missing.
 
 ### Build sheet
 
-File > Build sheet writes everything you need to build the board on the bench. It is a web page to print from
+File > Export > Build sheet writes everything you need to build the board on the bench. It is a web page to print from
 a browser, or a PDF. It has:
 
 1. a picture of the board;
@@ -206,7 +206,7 @@ simulation, and F8 lists it.
 
 ### Settings of the board
 
-PCB > Board settings opens the properties with what holds for the whole board. They show it whenever nothing is
+Board > Board settings opens the properties with what holds for the whole board. They show it whenever nothing is
 selected.
 
 - **Packages**: through-hole or surface mount.
@@ -216,7 +216,7 @@ selected.
 - **Round corners** and **teardrops**, see below.
 - **Names of the parts on the silkscreen**.
 
-The last three are in the PCB menu too.
+The copper layers and the last three are in the Board menu too.
 
 ### One copper layer
 
@@ -257,12 +257,12 @@ A part without a known footprint gets a row of pins, and F8 says so.
 - R turns a part. X puts it on the other side. Both keep its middle in place.
 - A through-hole part on the back has its pins coming out on the front.
 - A surface mount part on the back has its pads, solder paste and silkscreen there.
-- Drag the edge of the board to resize it, or use PCB > Fit the board to the parts.
-- PCB > Update from the schematic adds parts that are new there.
+- Drag the edge of the board to resize it, or use Route > Fit the board to the parts.
+- Route > Update from the schematic adds parts that are new there.
 
 ### Arranging the parts
 
-PCB > Arrange the parts moves and turns every part that is not locked, so that the connections get short.
+Route > Arrange the parts moves and turns every part that is not locked, so that the connections get short.
 
 - It takes about 20 seconds. Undo puts the parts back.
 - Chips only turn by half a turn, which keeps their rows of pins side by side. They get room for their tracks.
@@ -322,12 +322,12 @@ Right click a segment or a via to:
 - The mouse on a pad, track or via marks its whole net and shows its name.
 - U selects every track and via of the net of the selection, or of the copper under the mouse. The properties
   then change the width of all its tracks at once.
-- PCB > Net classes gives nets their own track width and clearance, such as wider supply tracks.
+- Board > Net classes gives nets their own track width and clearance, such as wider supply tracks.
 - New tracks take the width of the net they start on. The router, copper planes and F8 follow the net classes too.
 
 ### Routing
 
-PCB > Route the missing connections lays tracks and vias for every connection still to make.
+Route > Route the missing connections lays tracks and vias for every connection still to make.
 
 - Shortest connections first, on a grid of 1.27 mm, at 45 degrees, by the rules of the board.
 - Connections with no way there are tried again on grids of 0.635 and 0.3175 mm.
@@ -339,7 +339,7 @@ PCB > Route the missing connections lays tracks and vias for every connection st
 - A track joins its net at the nearest copper, also in the middle of another track.
 - At the end, runs of track are pulled tight, and sharp corners are cut at 45 degrees where there is room.
 
-PCB > Router time sets how long all of this may take: 60 s by default.
+Route > Router time sets how long all of this may take: 60 s by default.
 
 When routing takes more than half a second, a window shows how far it got. Stop keeps the board with the most
 connections so far.
@@ -347,7 +347,7 @@ connections so far.
 A connection with no way is left as a thin line, and the status bar names its net. Move parts apart and route
 again. Undo takes the whole routing away.
 
-PCB > Route all again and move parts takes up every track and also moves and turns parts, where tracks are crowded.
+Route > Route all again and move parts takes up every track and also moves and turns parts, where tracks are crowded.
 
 - Locked parts and the edge of the board stay.
 - A new placement is kept only when it leaves fewer connections open, or needs less copper.
@@ -355,20 +355,20 @@ PCB > Route all again and move parts takes up every track and also moves and tur
 
 Other commands:
 
-- PCB > Tidy the tracks pulls every run of track tight.
-- PCB > Remove all tracks and vias removes every track and via, those laid by hand too.
+- Route > Tidy the tracks pulls every run of track tight.
+- Route > Remove all tracks and vias removes every track and via, those laid by hand too.
 
 ### Outside routers
 
-1. File > Board for an outside router writes a Specctra design (.dsn), with the pads, nets, net classes, rules
+1. File > Export > Board for an outside router writes a Specctra design (.dsn), with the pads, nets, net classes, rules
    and the tracks already there.
 2. Route it with the outside router.
-3. PCB > Take the routes of an outside router reads its session (.ses) back. It replaces the tracks and vias of
+3. File > Import > Take the routes of an outside router reads its session (.ses) back. It replaces the tracks and vias of
    the board.
 
 ### Copper planes
 
-PCB > Add a copper plane covers one side of the board with copper of one net, usually GND.
+Place > Add a copper plane covers one side of the board with copper of one net, usually GND.
 
 - The plane keeps the clearance to other copper.
 - Pads of its net join it with four spokes, which keep them easy to solder.
@@ -379,7 +379,7 @@ PCB > Add a copper plane covers one side of the board with copper of one net, us
 The plane is part of the circuit when the board runs and when it is checked. A pad that a track cuts off from
 the plane shows as missing, and the router then lays a track for it.
 
-PCB > Remove the copper planes removes them.
+Board > Remove the copper planes removes them.
 
 ### Silkscreen
 
@@ -406,7 +406,7 @@ Single rules can be changed in the project file.
 
 ### Output files
 
-File > Fabrication files writes, in millimetres:
+File > Export > Fabrication files writes, in millimetres:
 
 - Gerber X2 files: copper, solder mask, solder paste and silkscreen of both sides, and the edge;
 - an Excellon drill file;
@@ -415,7 +415,7 @@ File > Fabrication files writes, in millimetres:
 
 A board with one layer has no files for copper, solder mask and paste of the front.
 
-File > Copper to print and etch writes a PDF with the copper in black, one page for each side.
+File > Export > Copper to print and etch writes a PDF with the copper in black, one page for each side.
 
 1. Leave "The ink lies against the copper" on for toner transfer, and for film with its printed side on the board.
 2. Print it at 100%, without fitting it to the page.
@@ -423,7 +423,7 @@ File > Copper to print and etch writes a PDF with the copper in black, one page 
 
 The middle of each pad stays open to guide the drill.
 
-File > Board for KiCad writes a .kicad_pcb file for KiCad 7 and later, with the parts, pads, tracks, vias,
+File > Export > Board for KiCad writes a .kicad_pcb file for KiCad 7 and later, with the parts, pads, tracks, vias,
 texts, edge, copper planes and nets.
 
 - Each footprint keeps the name of KiCad's library, but is written as it lies, already turned.
@@ -453,7 +453,7 @@ original" in the properties brings back the first contents.
 ### Control panel
 
 A circuit with switches, buttons, potentiometers, encoders or displays gets a front panel when it runs. The
-panel also shows its LEDs and meters. View > Control panel, or F6, opens it at any time.
+panel also shows its LEDs and meters. View > Panels > Control panel, or F6, opens it at any time.
 
 - Click switches and hold buttons with the mouse.
 - Turn knobs with the wheel, or drag them up and down. Double click a potentiometer to type its position.
@@ -757,11 +757,11 @@ seen show "?".
 
 ## Programs
 
-Simulate > Programs lists the sources of a project and the tool that makes each into a HEX or binary file.
+Tools > Programs lists the sources of a project and the tool that makes each into a HEX or binary file.
 
 To use a program:
 
-1. Add the source in Simulate > Programs and choose its tool.
+1. Add the source in Tools > Programs and choose its tool.
 2. Give the output file to the `image` parameter of the chip.
 3. Press F5. Sources that changed are built again first, also when only an included file changed.
 

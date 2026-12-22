@@ -11,6 +11,7 @@
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QDir>
+#include <QFileInfo>
 #include <QFileDialog>
 #include <QFormLayout>
 #include <QImage>
@@ -20,6 +21,7 @@
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QPainter>
+#include <QProcess>
 #include <QPushButton>
 #include <QRadioButton>
 #include <QSettings>
@@ -297,7 +299,7 @@ void MainWindow::build_menus() {
     missing_->setChecked(QSettings().value("view/missing", true).toBool());
     board_->show_missing(missing_->isChecked());
     pcb_->show_missing(missing_->isChecked());
-    c.add({"view.wires_to_cut", "&Wires to cut...", {}, kOnBoard}, [this] { WireList(doc_.board(), this).exec(); });
+    c.add({"tools.wires_to_cut", "&Wires to cut...", {}, kOnBoard}, [this] { WireList(doc_.board(), this).exec(); });
     c.add({"view.parts", "&Parts", {K("F3")}}, [this] { space_->left->set_pinned(!space_->left->pinned()); });
     c.add({"view.tools", "&Tools", {K("F4")}}, [this] { space_->right->set_pinned(!space_->right->pinned()); });
     c.add({"view.control_panel", "&Control panel", {K("F6")}}, [this] {
@@ -329,32 +331,32 @@ void MainWindow::build_menus() {
     c.add({"place.vcc", "&VCC", {K("V")}, kNotOnPcb, kStill}, [this] { view_->place_module("vcc"); });
     c.add({"place.gnd", "&GND", {K("G")}, kNotOnPcb, kStill}, [this] { view_->place_module("gnd"); });
 
-    c.add({"pcb.track", "&Track", {}, kOnPcb, kStill}, [this] { pcb_->draw_wire(); });
-    c.add({"pcb.other_side", "Other &side", {K("V")}, kOnPcb, kStill}, [this] { pcb_->switch_layer(); });
-    c.add({"pcb.finish_track", "&Finish the track", {K("F")}, kOnPcb, kStill}, [this] { pcb_->finish_track(); });
-    c.add({"pcb.select_net", "Select the &net", {K("U")}, kOnPcb}, [this] { pcb_->select_net(); });
-    c.add({"pcb.net_classes", "Net &classes...", {}, kOnPcb, kStill}, [this] { pcb_->edit_classes(); });
-    c.add({"pcb.update", "&Update from the schematic", {}, kOnPcb, kStill}, [this] { pcb_->update_from_sheet(); });
-    c.add({"pcb.fit_outline", "&Fit the board to the parts", {}, kOnPcb, kStill}, [this] { pcb_->fit_outline(); });
-    c.add({"pcb.lock", "&Lock or unlock the parts", {K("L")}, kOnPcb, kStill}, [this] { pcb_->lock_parts(); });
-    c.add({"pcb.arrange", "&Arrange the parts", {}, kOnPcb, kStill}, [this] { pcb_->arrange(); });
-    c.add({"pcb.route", "&Route the missing connections", {}, kOnPcb, kStill}, [this] { pcb_->autoroute(); });
-    c.add({"pcb.route_and_move", "Route all again and &move parts", {}, kOnPcb, kStill}, [this] { pcb_->route_and_move(); });
-    c.add({"pcb.route_time", "Router &time...", {}, kOnPcb, kStill}, [this] { pcb_->edit_route_time(); });
-    c.add({"pcb.tidy", "Tid&y the tracks", {}, kOnPcb, kStill}, [this] { pcb_->tidy(); });
-    c.add({"pcb.import_ses", "Take the routes of an outside router (.ses)...", {}, kOnPcb, kStill}, [this] { import_ses(); });
-    c.add({"pcb.unroute", "Remove all &tracks and vias", {}, kOnPcb, kStill}, [this] { pcb_->unroute(); });
-    c.add({"pcb.add_plane", "Add a copper &plane...", {}, kOnPcb, kStill}, [this] { pcb_->add_zone(); });
-    c.add({"pcb.remove_planes", "Remove the copper planes", {}, kOnPcb, kStill}, [this] { pcb_->remove_zones(); });
-    for (const auto &[name, title, member] : {std::tuple{"pcb.rounded", "R&ound corners", &Pcb::rounded},
-                                               {"pcb.teardrops", "Tear&drops", &Pcb::teardrops},
-                                               {"pcb.names", "Names of the parts on the silkscreen", &Pcb::names}})
+    c.add({"place.track", "&Track", {}, kOnPcb, kStill}, [this] { pcb_->draw_wire(); });
+    c.add({"place.other_side", "Other &side", {K("V")}, kOnPcb, kStill}, [this] { pcb_->switch_layer(); });
+    c.add({"place.finish_track", "&Finish the track", {K("F")}, kOnPcb, kStill}, [this] { pcb_->finish_track(); });
+    c.add({"edit.select_net", "Select the &net", {K("U")}, kOnPcb}, [this] { pcb_->select_net(); });
+    c.add({"board.net_classes", "Net &classes...", {}, kOnPcb, kStill}, [this] { pcb_->edit_classes(); });
+    c.add({"route.update", "&Update from the schematic", {}, kOnPcb, kStill}, [this] { pcb_->update_from_sheet(); });
+    c.add({"route.fit_outline", "&Fit the board to the parts", {}, kOnPcb, kStill}, [this] { pcb_->fit_outline(); });
+    c.add({"edit.lock", "&Lock or unlock the parts", {K("L")}, kOnPcb, kStill}, [this] { pcb_->lock_parts(); });
+    c.add({"route.arrange", "&Arrange the parts", {}, kOnPcb, kStill}, [this] { pcb_->arrange(); });
+    c.add({"route.missing", "&Route the missing connections", {}, kOnPcb, kStill}, [this] { pcb_->autoroute(); });
+    c.add({"route.again_and_move", "Route all again and &move parts", {}, kOnPcb, kStill}, [this] { pcb_->route_and_move(); });
+    c.add({"route.time", "Router &time...", {}, kOnPcb, kStill}, [this] { pcb_->edit_route_time(); });
+    c.add({"route.tidy", "Tid&y the tracks", {}, kOnPcb, kStill}, [this] { pcb_->tidy(); });
+    c.add({"file.import_ses", "Take the routes of an outside router (.ses)...", {}, kOnPcb, kStill}, [this] { import_ses(); });
+    c.add({"route.remove_all", "Remove all &tracks and vias", {}, kOnPcb, kStill}, [this] { pcb_->unroute(); });
+    c.add({"place.plane", "Add a copper &plane...", {}, kOnPcb, kStill}, [this] { pcb_->add_zone(); });
+    c.add({"board.remove_planes", "Remove the copper planes", {}, kOnPcb, kStill}, [this] { pcb_->remove_zones(); });
+    for (const auto &[name, title, member] : {std::tuple{"board.rounded", "R&ound corners", &Pcb::rounded},
+                                               {"board.teardrops", "Tear&drops", &Pcb::teardrops},
+                                               {"board.names", "Names of the parts on the silkscreen", &Pcb::names}})
         c.add_toggle({name, title, {}, kOnPcb, kStill}, [this, member](bool) {
             Pcb b = doc_.pcb();
             b.*member = !(b.*member);
             doc_.commit(std::move(b), doc_.selection());
         });
-    c.add({"pcb.settings", "&Board settings...", {}, kOnPcb, kStill}, [this] {
+    c.add({"board.settings", "&Board settings...", {}, kOnPcb, kStill}, [this] {
         doc_.select({});
         tools_->setCurrentIndex(0);
         space_->right->open();
@@ -376,7 +378,7 @@ void MainWindow::build_menus() {
         stop();
         run();
     });
-    c.add({"simulate.programs", "&Programs..."}, [this] {
+    c.add({"tools.programs", "&Programs..."}, [this] {
         ProgramsDialog d(doc_.project().builds, doc_.project().folder(), this);
         connect(&d, &ProgramsDialog::make, this, [this, &d] {
             doc_.set_builds(d.result());
@@ -390,7 +392,7 @@ void MainWindow::build_menus() {
         if (d.exec() == QDialog::Accepted)
             doc_.set_builds(d.result());
     });
-    c.add({"simulate.check", "&Check design", {K("F8")}}, [this] { check(); });
+    c.add({"tools.check", "&Check design", {K("F8")}}, [this] { check(); });
 
     c.add({"help.keys", "&Keys and mouse", {K("Shift+F1")}}, [this] { show_keys(); });
     c.add({"help.about", "&About Theseus"}, [this] {
@@ -400,25 +402,70 @@ void MainWindow::build_menus() {
                            "see THIRD_PARTY.md.</p>");
     });
 
-    // ---- the menus
+    for (const auto &[name, title, layers, jumpers] :
+         {std::tuple{"board.two_layers", "&Two layers", 2, true}, {"board.one_layer", "&One layer, with wire jumpers", 1, true},
+          {"board.one_layer_no_jumpers", "One layer, &without jumpers", 1, false}}) {
+        c.add_toggle({name, title, {}, kOnPcb, kStill}, [this, layers, jumpers](bool) {
+            Pcb b = doc_.pcb();
+            set_layers(b, doc_.store, layers, jumpers);
+            doc_.commit(std::move(b), {});
+        });
+    }
+    c.add({"tools.make_programs", "&Make the programs"}, [this] {
+        try {
+            make_programs(false);
+            statusBar()->showMessage("The programs are made", 4000);
+        } catch (const std::exception &e) {
+            complain(QString::fromUtf8(e.what()));
+        }
+    });
+    c.add({"tools.symbol_editor", "&Symbol editor"}, [this] {
+        if (!QProcess::startDetached(QCoreApplication::applicationDirPath() + "/theseus-symbols", {}))
+            complain("The symbol editor theseus-symbols is not next to this program");
+    });
+    c.add({"help.manual", "&Manual"}, [this] {
+        const QDir here(QCoreApplication::applicationDirPath());
+        for (const QString &f : {here.filePath("docs/manual.md"), here.filePath("../docs/manual.md"),
+                                 here.filePath("../share/doc/theseus/manual.md")})
+            if (QFileInfo::exists(f)) {
+                QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(f).canonicalFilePath()));
+                return;
+            }
+        complain("The manual docs/manual.md is not found next to this program");
+    });
+
+    c.add({"edit.select_track", "Select the &track", {}, kOnPcb}, [this] { pcb_->select_tracks(); });
+    c.add({"route.track_again", "Route the track &again", {}, kOnPcb, kStill}, [this] { pcb_->reroute(PcbView::Tracks); });
+    c.add({"route.net_again", "Route the &net again", {}, kOnPcb, kStill}, [this] { pcb_->reroute(PcbView::Nets); });
+    c.add({"route.remove_track", "Remove the trac&k", {}, kOnPcb, kStill}, [this] { pcb_->remove_tracks(PcbView::Tracks); });
+    c.add({"route.remove_net_tracks", "Remove the tracks of the n&et", {}, kOnPcb, kStill},
+          [this] { pcb_->remove_tracks(PcbView::Nets); });
+
+    // ---- the menus. A command that does not belong to the view is hidden, and so are separators that come together.
 
     QMenu *file = menuBar()->addMenu("&File");
     c.fill(file, {"file.new", "file.open"});
     recent_ = file->addMenu("Open &recent");
     connect(recent_, &QMenu::aboutToShow, this, &MainWindow::fill_recent);
-    c.fill(file, {"-", "file.save", "file.save_as", "-", "file.export_image", "file.export_build_sheet",
-                  "file.export_fabrication", "file.export_copper", "file.export_kicad", "file.export_dsn", "-",
-                  "file.quit"});
+    c.fill(file, {"-", "file.save", "file.save_as", "-"});
+    QMenu *exports = file->addMenu("&Export");
+    c.fill(exports, {"file.export_image", "file.export_build_sheet", "file.export_fabrication", "file.export_copper",
+                     "file.export_kicad", "file.export_dsn"});
+    QMenu *imports = file->addMenu("&Import");
+    c.limit(imports->menuAction(), kOnPcb);
+    c.fill(imports, {"file.import_ses"});
+    c.fill(file, {"-", "file.quit"});
 
     QMenu *edit = menuBar()->addMenu("&Edit");
     c.fill(edit, {"edit.undo", "edit.redo", "-", "edit.cut", "edit.copy", "edit.paste", "edit.duplicate", "edit.delete",
-                  "edit.select_all", "-", "edit.move", "edit.rotate", "edit.mirror", "edit.properties", "-",
-                  "edit.cancel"});
+                  "-", "edit.select_all", "edit.select_net", "-", "edit.move", "edit.rotate", "edit.mirror", "edit.lock",
+                  "-", "edit.properties", "-", "edit.cancel"});
 
     QMenu *view = menuBar()->addMenu("&View");
-    c.fill(view, {"view.sheet", "view.board", "view.pcb", "view.reload_symbols", "-", "view.fit", "view.zoom_in",
-                  "view.zoom_out", "-", "view.levels", "view.missing", "view.wires_to_cut", "-", "view.parts",
-                  "view.tools", "view.control_panel"});
+    c.fill(view, {"view.sheet", "view.board", "view.pcb", "-", "view.fit", "view.zoom_in", "view.zoom_out", "-",
+                  "view.levels", "view.missing", "-"});
+    QMenu *panels = view->addMenu("&Panels");
+    c.fill(panels, {"view.parts", "view.tools", "view.control_panel"});
     instrument_menu_ = view->addMenu("&Instruments");
     connect(instrument_menu_, &QMenu::aboutToShow, this, [this] {
         instrument_menu_->clear();
@@ -431,10 +478,11 @@ void MainWindow::build_menus() {
         if (refs.empty())
             instrument_menu_->addAction("The sheet has no instrument with a window")->setEnabled(false);
     });
+    c.fill(view, {"-", "view.reload_symbols"});
 
     QMenu *place = menuBar()->addMenu("&Place");
-    c.fill(place, {"place.part", "place.wire", "place.flat_wire", "place.flip_corner", "place.label", "place.no_connect",
-                   "place.subcircuit", "place.text"});
+    c.fill(place, {"place.part", "place.next_part", "place.wire", "place.track", "place.flat_wire", "place.label",
+                   "place.vcc", "place.gnd", "place.no_connect", "place.text", "place.plane", "place.subcircuit", "-"});
     QMenu *boards = place->addMenu("Proto&board");
     boards_ = boards->menuAction();
     c.limit(boards_, kOnBoard);
@@ -450,20 +498,26 @@ void MainWindow::build_menus() {
     QAction *standing = boards->addAction("New boards stand upright", this, [](bool on) { set_vertical_boards(on); });
     standing->setCheckable(true);
     connect(boards, &QMenu::aboutToShow, standing, [standing] { standing->setChecked(vertical_boards()); });
-    c.limit(place->addSeparator(), kOnBoard);
-    c.fill(place, {"place.next_part", "place.rest", "place.wire_rest", "-", "place.vcc", "place.gnd"});
+    c.fill(place, {"place.rest", "place.wire_rest", "-", "place.flip_corner", "place.other_side", "place.finish_track"});
 
-    QMenu *pcb = menuBar()->addMenu("P&CB");
+    QMenu *route = menuBar()->addMenu("&Route");
+    c.limit(route->menuAction(), kOnPcb);
+    c.fill(route, {"route.missing", "route.again_and_move", "route.time", "-", "route.tidy", "route.remove_all", "-",
+                   "route.arrange", "route.fit_outline", "route.update"});
+
+    QMenu *pcb = menuBar()->addMenu("&Board");
     c.limit(pcb->menuAction(), kOnPcb);
-    c.fill(pcb, {"pcb.track", "pcb.other_side", "pcb.finish_track", "pcb.select_net", "pcb.net_classes", "-",
-                 "pcb.update", "pcb.fit_outline", "pcb.lock", "pcb.arrange", "-", "pcb.route", "pcb.route_and_move",
-                 "pcb.route_time", "pcb.tidy", "pcb.import_ses", "pcb.unroute", "pcb.add_plane", "pcb.remove_planes",
-                 "-", "pcb.rounded", "pcb.teardrops", "pcb.names", "pcb.settings"});
+    c.fill(pcb, {"board.settings", "-", "board.two_layers", "board.one_layer", "board.one_layer_no_jumpers", "-",
+                 "board.net_classes", "-", "board.rounded", "board.teardrops", "board.names", "-", "board.remove_planes"});
     connect(pcb, &QMenu::aboutToShow, this, [this] {
         const bool has = doc_.project().has_pcb;
-        commands_["pcb.rounded"]->setChecked(has && doc_.pcb().rounded);
-        commands_["pcb.teardrops"]->setChecked(has && doc_.pcb().teardrops);
-        commands_["pcb.names"]->setChecked(has && doc_.pcb().names);
+        const Pcb &b = doc_.pcb();
+        commands_["board.rounded"]->setChecked(has && b.rounded);
+        commands_["board.teardrops"]->setChecked(has && b.teardrops);
+        commands_["board.names"]->setChecked(has && b.names);
+        commands_["board.two_layers"]->setChecked(has && !b.single());
+        commands_["board.one_layer"]->setChecked(has && b.single() && b.jumpers);
+        commands_["board.one_layer_no_jumpers"]->setChecked(has && b.single() && !b.jumpers);
     });
 
     QMenu *simulate = menuBar()->addMenu("&Simulate");
@@ -493,7 +547,10 @@ void MainWindow::build_menus() {
             debuggers->addAction(runner_.active() ? "No chip of this circuit has a debugger" : "Run the circuit first")
                 ->setEnabled(false);
     });
-    c.fill(simulate, {"-", "simulate.programs", "simulate.check"});
+
+    QMenu *tools = menuBar()->addMenu("&Tools");
+    c.fill(tools, {"tools.check", "tools.programs", "tools.make_programs", "-", "tools.wires_to_cut", "-",
+                   "tools.symbol_editor"});
 
     QMenu *preferences = menuBar()->addMenu("P&references");
     QMenu *colours = preferences->addMenu("&Colours");
@@ -521,7 +578,7 @@ void MainWindow::build_menus() {
     });
 
     QMenu *help = menuBar()->addMenu("&Help");
-    c.fill(help, {"help.keys", "help.about"});
+    c.fill(help, {"help.keys", "help.manual", "-", "help.about"});
 }
 
 void MainWindow::show_keys() {
@@ -1389,52 +1446,41 @@ QMenu *MainWindow::sheet_menu() {
         board_menu(menu);
     auto add = [&](std::initializer_list<const char *> names) {
         for (const char *n : names)
-            menu->addAction(commands_[n]);
+            if (QAction *a = commands_[n]; a->isVisible() && (a->isEnabled() || runner_.active())) // while it runs, greyed
+                menu->addAction(a);
         menu->addSeparator();
     };
-    if (doc_.view() == View::Pcb) {
-        if (sel.empty()) {
-            add({"pcb.track", "pcb.other_side", "place.text"});
-            add({"pcb.update", "pcb.fit_outline", "pcb.route",
-                 "pcb.add_plane"});
-            add({"view.fit", "simulate.check", "file.export_fabrication"});
-        } else if (std::all_of(sel.begin(), sel.end(), [](const ItemId &i) { return i.kind == ItemId::Wire || i.kind == ItemId::Via; })) {
-            menu->addAction("Select the track", this, [this] { pcb_->select_tracks(); });
-            menu->addAction(commands_["pcb.select_net"]);
-            menu->addSeparator();
-            if (!runner_.active()) {
-                menu->addAction("Route the track again", this, [this] { pcb_->reroute(PcbView::Tracks); });
-                menu->addAction("Route the net again", this, [this] { pcb_->reroute(PcbView::Nets); });
-                menu->addSeparator();
-                menu->addAction("Remove the track", this, [this] { pcb_->remove_tracks(PcbView::Tracks); });
-                menu->addAction("Remove the tracks of the net", this, [this] { pcb_->remove_tracks(PcbView::Nets); });
-                menu->addSeparator();
-            }
-            add({"edit.properties"});
-        } else {
-            add({"edit.properties"});
-            if (std::any_of(sel.begin(), sel.end(), [](const ItemId &i) { return i.kind == ItemId::Part; }))
-                add({"pcb.lock"});
-            add({"edit.move", "edit.rotate", "edit.mirror"});
-            add({"edit.delete"});
-        }
-        return menu;
-    }
+    const bool parts = std::any_of(sel.begin(), sel.end(), [](const ItemId &i) { return i.kind == ItemId::Part; });
     if (sel.empty()) {
-        if (doc_.view() == View::Sheet)
-            add({"place.part", "place.wire", "place.label", "place.subcircuit", "place.text"});
-        else
-            menu->addAction(boards_), add({"place.part", "place.wire", "place.flat_wire", "place.text"});
-        if (doc_.view() == View::Board && doc_.project().has_sheet)
-            add({"place.next_part", "place.rest", "place.wire_rest"});
+        if (doc_.view() == View::Board)
+            menu->addAction(boards_);
+        add({"place.part", "place.next_part", "place.wire", "place.track", "place.flat_wire", "place.label",
+             "place.subcircuit", "place.text", "place.plane"});
+        add({"place.rest", "place.wire_rest", "route.missing"});
         add({"edit.paste"});
-        add({"view.fit", "simulate.check"});
-    } else {
+        add({"view.fit", "tools.check"});
+    } else if (doc_.view() == View::Pcb &&
+               std::all_of(sel.begin(), sel.end(), [](const ItemId &i) { return i.kind == ItemId::Wire || i.kind == ItemId::Via; })) {
+        add({"edit.select_track", "edit.select_net"});
+        add({"route.track_again", "route.net_again"});
+        add({"route.remove_track", "route.remove_net_tracks"});
         add({"edit.properties"});
-        if (doc_.view() == View::Sheet)
-            add({"edit.move", "edit.rotate", "edit.mirror"});
-        else
+    } else {
+        // Only what applies to the kinds of things selected: wires have no properties and do not turn.
+        const bool shaped = std::any_of(sel.begin(), sel.end(), [](const ItemId &i) {
+            return i.kind == ItemId::Part || i.kind == ItemId::Label || i.kind == ItemId::Note;
+        });
+        const bool described = shaped || std::any_of(sel.begin(), sel.end(), [](const ItemId &i) { return i.kind == ItemId::Board; });
+        if (described)
+            add({"edit.properties"});
+        if (!shaped)
+            add({"edit.move"});
+        else if (doc_.view() == View::Board) // parts on a protoboard are not mirrored
             add({"edit.move", "edit.rotate"});
+        else
+            add({"edit.move", "edit.rotate", "edit.mirror"});
+        if (parts)
+            add({"edit.lock"});
         add({"edit.cut", "edit.copy", "edit.duplicate", "edit.delete"});
     }
     return menu;
