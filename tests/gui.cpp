@@ -592,6 +592,29 @@ void plots(MainWindow &w, const QString &folder) {
     d.reset({});
 }
 
+// On Linux Help puts Theseus into the menu of the desktop, with the place of this program, and takes it away again.
+void desktop_entry(MainWindow &w) {
+#ifdef Q_OS_LINUX
+    QTemporaryDir home; // not the user's own
+    qputenv("XDG_DATA_HOME", home.path().toUtf8());
+    QAction *a = w.findChild<QAction *>("help.desktop_menu");
+    CHECK(a && !a->isChecked());
+    a->trigger();
+    QFile entry(home.filePath("applications/theseus.desktop"));
+    CHECK(a->isChecked() && entry.open(QIODevice::ReadOnly));
+    const QString text = QString::fromUtf8(entry.readAll());
+    CHECK(text.contains("Exec=\"" + QCoreApplication::applicationDirPath() + "/theseus-gui\" %f") &&
+          text.contains("MimeType=application/x-theseus;"));
+    CHECK(QFile::exists(home.filePath("icons/hicolor/scalable/apps/theseus.svg")) &&
+          QFile::exists(home.filePath("mime/packages/theseus.xml")));
+    a->trigger();
+    CHECK(!a->isChecked() && !QFile::exists(entry.fileName()) && !QFile::exists(home.filePath("mime/packages/theseus.xml")));
+    qunsetenv("XDG_DATA_HOME");
+#else
+    CHECK(!w.findChild<QAction *>("help.desktop_menu"));
+#endif
+}
+
 // The colour and size of an LCD come from its right-click menu.
 void display_menu(MainWindow &w) {
     Hand h{w};
@@ -2403,6 +2426,7 @@ int main(int argc, char **argv) {
     CHECK(QFile(":/logos/theseus-wordmark-light.svg").exists() && QFile(":/logos/theseus-boat.svg").exists());
     CHECK(!QApplication::windowIcon().pixmap(32).isNull()); // the SVG plugin is there
     sizes(w);
+    desktop_entry(w);
     plots(w, argv[2]);
     if (!searle_folder.isEmpty())
         searle(w, searle_folder);

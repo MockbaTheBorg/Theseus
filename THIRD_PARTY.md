@@ -10,6 +10,19 @@ KiCad symbols: https://gitlab.com/kicad/libraries/kicad-symbols. Their license, 
 (https://creativecommons.org/licenses/by-sa/4.0/), covers only those files, and so do any changes made to them; the
 exception (https://www.kicad.org/libraries/license/) leaves designs made with them free of it.
 
+The packages for Windows and Linux also carry, unchanged, as dynamic libraries that may be replaced with other
+builds of the same version:
+
+- Qt 6 (https://www.qt.io): `Qt6*.dll` on Windows, `lib/` on Linux, and the plugins in their folders, under the
+  GNU LGPL 3.0 (`licenses/`). Its sources are at https://download.qt.io/archive/qt/. On Linux `lib/` also has the
+  ICU libraries that Qt was built with, under the Unicode license (`licenses/ICU.txt`).
+
+On Windows only:
+
+- The runtime of GCC: `libstdc++-6.dll` and `libgcc_s_seh-1.dll`, under the GNU GPL 3.0 with the GCC Runtime
+  Library Exception (`licenses/GCC-runtime.txt`).
+- `libwinpthread-1.dll` of MinGW-w64, under the MIT and BSD licenses in `licenses/MinGW-w64.txt`.
+
 The programs of the example projects are made from their sources by the tools that the projects name, so the
 library code of those compilers is not included either.
 

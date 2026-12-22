@@ -839,7 +839,7 @@ int main(int argc, char **argv) {
     args.addHelpOption();
     args.addVersionOption();
     args.addPositionalArgument("module", "Module to open, such as 74ls00", "[module]");
-    const QCommandLineOption modules("modules", "Module folder of the sources (default: the one Theseus was built from)", "dir");
+    const QCommandLineOption modules("modules", "Module folder of the sources (default: the one Theseus was built from, or else the one next to this program)", "dir");
     const QCommandLineOption image("image", "Write a picture of the symbol to FILE and quit", "file");
     const QCommandLineOption unit("unit", "Unit to show: a number from 1, or all", "unit");
     const QCommandLineOption checks("check", "Print what is wrong with the symbol, or with all of them, and quit");
@@ -851,8 +851,10 @@ int main(int argc, char **argv) {
             Theme::load(QSettings().value("view/theme", "dark").toString()).apply();
         } catch (const std::exception &) {
         }
-        const fs::path source = args.isSet(modules) ? fs::path(args.value(modules).toStdString()) : fs::path(THESEUS_SOURCE_DIR) / "modules";
-        const fs::path build = fs::path(QCoreApplication::applicationDirPath().toStdString()) / "modules";
+        fs::path build = fs::path(QCoreApplication::applicationDirPath().toStdString()) / "modules";
+        fs::path source = args.isSet(modules) ? fs::path(args.value(modules).toStdString()) : fs::path(THESEUS_SOURCE_DIR) / "modules";
+        if (!args.isSet(modules) && !fs::is_directory(source)) // copied elsewhere, without its sources: it edits its own
+            source = build, build.clear();
         Library lib;
         lib.scan(source);
         if (args.isSet(checks)) {
@@ -877,7 +879,7 @@ int main(int argc, char **argv) {
             if (args.positionalArguments().isEmpty() && fs::is_directory(source / "symbols"))
                 for (const auto &e : fs::directory_iterator(source / "symbols"))
                     if (e.path().extension() == ".kicad_sym" && !used.contains(fs::weakly_canonical(e.path()))) {
-                        std::printf("symbols/%s: no module uses it\n", e.path().filename().c_str());
+                        std::printf("symbols/%s: no module uses it\n", e.path().filename().string().c_str());
                         bad++;
                     }
             std::printf("%d of %zu symbols have problems\n", bad, lib.modules().size());

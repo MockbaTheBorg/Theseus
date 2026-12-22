@@ -13,8 +13,8 @@
     "handshake": {"default": true, "help": "Wait for CTS low before sending"},
     "pause": {"default": 0, "min": "0", "max": "1", "help": "Seconds after each character, for programs that read slowly"},
     "line_pause": {"default": 0, "min": "0", "max": "10", "help": "Seconds after each line, for a BASIC that needs time to store it"},
-    "bridge": {"default": "none", "values": ["none", "port", "pty"], "labels": ["No bridge", "Serial port of this computer", "Pseudo terminal for other programs"], "menu": true, "help": "Joins the terminal to a serial port of this computer, or to a pseudo terminal that programs such as picocom open"},
-    "port": {"default": "/dev/ttyUSB0", "help": "The serial port of the bridge \"port\""},
+    "bridge": {"default": "none", "values": ["none", "port", "pty"], "labels": ["No bridge", "Serial port of this computer", "Pseudo terminal for other programs"], "menu": true, "help": "Joins the terminal to a serial port of this computer, or to a pseudo terminal that programs such as picocom open (Linux only)"},
+    "port": {"default": "/dev/ttyUSB0", "help": "The serial port of the bridge \"port\": /dev/ttyUSB0 on Linux, COM3 on Windows"},
     "phosphor": {"default": "green", "values": ["green", "amber", "white"], "help": "Colour of the screen"},
     "persist": {"default": "short", "values": ["off", "short", "medium", "long"], "help": "Afterglow of the screen: how long old characters stay on it while they fade away"},
     "link": {"default": "ttyTheseus", "file": true, "help": "For the bridge \"pty\": a link to the pseudo terminal, in the project folder; empty: none"}

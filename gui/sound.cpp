@@ -9,12 +9,94 @@
 
 #ifdef THESEUS_PULSE
 #include <pulse/simple.h>
+#elif defined(_WIN32)
+#include <windows.h>
+#include <mmsystem.h>
 #endif
 
 namespace {
 constexpr int kRate = 48000, kBlock = kRate / 100;
 constexpr double kReserve = kRate * 0.12; // samples kept waiting, because the window brings them in lumps
 constexpr std::size_t kMost = kRate;
+
+#ifdef THESEUS_PULSE
+#define THESEUS_SOUND
+// The sound server of Linux. A write waits while its buffer is full, which keeps the pace.
+class Output {
+  public:
+    bool write(const std::vector<std::int16_t> &block) {
+        static const pa_sample_spec format{PA_SAMPLE_S16NE, kRate, 1};
+        static const pa_buffer_attr buffer{std::uint32_t(-1), kBlock * 2 * 5, std::uint32_t(-1), std::uint32_t(-1), std::uint32_t(-1)};
+        if (!out_)
+            out_ = pa_simple_new(nullptr, "Theseus", PA_STREAM_PLAYBACK, nullptr, "Loudspeakers", &format, nullptr, &buffer, nullptr);
+        return out_ && pa_simple_write(out_, block.data(), block.size() * 2, nullptr) >= 0;
+    }
+    ~Output() {
+        if (out_)
+            pa_simple_free(out_);
+    }
+
+  private:
+    pa_simple *out_ = nullptr;
+};
+#elif defined(_WIN32)
+#define THESEUS_SOUND
+// The wave output of Windows, with a few blocks under way. A write waits until one of them has been played.
+class Output {
+  public:
+    bool write(const std::vector<std::int16_t> &block) {
+        if (!out_) {
+            const WAVEFORMATEX format{WAVE_FORMAT_PCM, 1, kRate, kRate * 2, 2, 16, 0};
+            done_ = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+            if (!done_ || waveOutOpen(&out_, WAVE_MAPPER, &format, reinterpret_cast<DWORD_PTR>(done_), 0, CALLBACK_EVENT) !=
+                              MMSYSERR_NOERROR) {
+                out_ = nullptr;
+                return false;
+            }
+        }
+        Slot *free = nullptr;
+        while (!free) {
+            for (Slot &s : slots_)
+                if (!s.busy || (s.header.dwFlags & WHDR_DONE)) {
+                    free = &s;
+                    break;
+                }
+            if (!free)
+                WaitForSingleObject(done_, 100);
+        }
+        if (free->busy)
+            waveOutUnprepareHeader(out_, &free->header, sizeof free->header);
+        free->samples = block;
+        free->header = {};
+        free->header.lpData = reinterpret_cast<LPSTR>(free->samples.data());
+        free->header.dwBufferLength = static_cast<DWORD>(free->samples.size() * 2);
+        free->busy = waveOutPrepareHeader(out_, &free->header, sizeof free->header) == MMSYSERR_NOERROR &&
+                     waveOutWrite(out_, &free->header, sizeof free->header) == MMSYSERR_NOERROR;
+        return free->busy;
+    }
+    ~Output() {
+        if (out_) {
+            waveOutReset(out_);
+            for (Slot &s : slots_)
+                if (s.busy)
+                    waveOutUnprepareHeader(out_, &s.header, sizeof s.header);
+            waveOutClose(out_);
+        }
+        if (done_)
+            CloseHandle(done_);
+    }
+
+  private:
+    struct Slot {
+        WAVEHDR header{};
+        std::vector<std::int16_t> samples;
+        bool busy = false;
+    };
+    HWAVEOUT out_ = nullptr;
+    HANDLE done_ = nullptr;
+    Slot slots_[5];
+};
+#endif
 } // namespace
 
 Sound::~Sound() {
@@ -50,10 +132,8 @@ void Sound::silence() {
 }
 
 void Sound::play() {
-#ifdef THESEUS_PULSE
-    const pa_sample_spec format{PA_SAMPLE_S16NE, kRate, 1};
-    const pa_buffer_attr buffer{std::uint32_t(-1), kBlock * 2 * 5, std::uint32_t(-1), std::uint32_t(-1), std::uint32_t(-1)};
-    pa_simple *out = nullptr;
+#ifdef THESEUS_SOUND
+    Output out;
     // Samples are taken as fast as they come. A circuit that runs too slowly for real time sounds lower, not broken.
     double speed = 1, place = 0;
     bool playing = false;
@@ -91,16 +171,12 @@ void Sound::play() {
                 q.erase(q.begin(), q.begin() + static_cast<std::ptrdiff_t>(std::min(used, q.size())));
             playing = waiting() > 1;
         }
-        if (!out)
-            out = pa_simple_new(nullptr, "Theseus", PA_STREAM_PLAYBACK, nullptr, "Loudspeakers", &format, nullptr, &buffer, nullptr);
-        if (!out || pa_simple_write(out, block.data(), block.size() * 2, nullptr) < 0) {
+        if (!out.write(block)) {
             const std::lock_guard lock(mutex_);
             broken_ = true;
             break;
         }
     }
-    if (out)
-        pa_simple_free(out);
 #else
     const std::lock_guard lock(mutex_);
     broken_ = true;

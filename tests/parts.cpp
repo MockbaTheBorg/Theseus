@@ -13,8 +13,10 @@
 #include "function.h"
 #include "theseus/recorder.h"
 
+#ifndef _WIN32
 #include <fcntl.h>
 #include <unistd.h>
+#endif
 
 using namespace theseus;
 
@@ -330,8 +332,10 @@ void current_limit() {
     QUIET(b);
 }
 
-// The bridge of a terminal: bytes from a pseudo terminal go out on TX, come back on RX and return.
+// The bridge of a terminal: bytes from a pseudo terminal go out on TX, come back on RX and return. Windows has no
+// pseudo terminals.
 void serial_bridge() {
+#ifndef _WIN32
     const std::string link = std::filesystem::absolute("bridge-test-tty").string();
     {
         Bench b("T serial-terminal bridge=pty link=" + link + " handshake=false TX=LOOP RX=LOOP CTS=GND\nG gnd 1=GND");
@@ -345,6 +349,7 @@ void serial_bridge() {
         QUIET(b);
     }
     CHECK(!std::filesystem::exists(link) && !std::filesystem::is_symlink(link)); // gone with the run
+#endif
 }
 
 void amplifiers() {

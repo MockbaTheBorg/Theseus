@@ -4,6 +4,7 @@
 #pragma once
 
 #include <filesystem>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -11,9 +12,16 @@
 
 namespace theseus {
 
+// The names of the files of a build, as a tool is given them: relative to the folder it runs in, or whole.
+struct Files {
+    std::string source, output, stem; // stem: the source without its extension
+};
+
+// An assembler or a compiler. Its steps are programs with their arguments, run without a shell; a step
+// "=move A B" or "=copy A B" moves or copies a file.
 struct Tool {
     const char *name, *what;
-    const char *command; // as for Build::command
+    std::function<std::vector<std::vector<std::string>>(const Files &)> steps;
 };
 const std::vector<Tool> &tools();
 

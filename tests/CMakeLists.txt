@@ -79,16 +79,18 @@ else()
   message(STATUS "RunCPM not found: Z80 lockstep test skipped")
 endif()
 
-add_executable(test_z80_zex z80_zex.cpp)
-target_link_libraries(test_z80_zex PRIVATE theseus_core)
-add_dependencies(test_z80_zex modules_cpu_z80)
+if(NOT WIN32) # it runs the exercisers side by side in processes of their own
+  add_executable(test_z80_zex z80_zex.cpp)
+  target_link_libraries(test_z80_zex PRIVATE theseus_core)
+  add_dependencies(test_z80_zex modules_cpu_z80)
+endif()
 # Not part of ctest: it takes a long time. See README.md.
 
 # Every example runs without warnings, and one of its nets does what it should.
 # The programs of the projects are made from their sources, not kept in git. One test makes them all
 # before the tests that run them, so that two tests never make the same program at once.
 file(GLOB_RECURSE projects ${CMAKE_SOURCE_DIR}/circuits/*.theseus)
-add_test(NAME programs COMMAND sh -c "for p in \"$@\"; do $<TARGET_FILE:theseus> build \"$p\" || exit 1; done" sh ${projects})
+add_test(NAME programs COMMAND sh -c "for p in \"$@\"; do ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:theseus> build \"$p\" || exit 1; done" sh ${projects})
 set_tests_properties(programs PROPERTIES FIXTURES_SETUP programs FAIL_REGULAR_EXPRESSION "error")
 function(small_example name expected)
   add_test(NAME example-${name} COMMAND theseus run ${CMAKE_SOURCE_DIR}/circuits/examples/${name}/${name}.theseus --run 20ms ${ARGN})
@@ -157,9 +159,9 @@ set_tests_properties(pcb-divider PROPERTIES PASS_REGULAR_EXPRESSION "MID: 2\\.5 
 add_test(NAME pcb-gerber COMMAND theseus gerber ${CMAKE_CURRENT_SOURCE_DIR}/pcb/divider.theseus ${CMAKE_BINARY_DIR}/pcbs/divider)
 set_tests_properties(pcb-gerber PROPERTIES PASS_REGULAR_EXPRESSION "divider-F_Cu\\.gbr.*divider-Edge_Cuts\\.gbr.*divider\\.drl")
 # The router lays every connection of a small board by the rules, and the copper runs the program.
-add_test(NAME pcb-route COMMAND sh -c "mkdir -p ${CMAKE_BINARY_DIR}/pcbs && $<TARGET_FILE:theseus> route ${CMAKE_SOURCE_DIR}/circuits/examples/pic18-meter/pic18-meter.theseus ${CMAKE_BINARY_DIR}/pcbs/pic18-routed.theseus 2>&1 && $<TARGET_FILE:theseus> run ${CMAKE_BINARY_DIR}/pcbs/pic18-routed.theseus --pcb --run 400ms --look DS1")
+add_test(NAME pcb-route COMMAND sh -c "mkdir -p ${CMAKE_BINARY_DIR}/pcbs && ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:theseus> route ${CMAKE_SOURCE_DIR}/circuits/examples/pic18-meter/pic18-meter.theseus ${CMAKE_BINARY_DIR}/pcbs/pic18-routed.theseus 2>&1 && ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:theseus> run ${CMAKE_BINARY_DIR}/pcbs/pic18-routed.theseus --pcb --run 400ms --look DS1")
 set_tests_properties(pcb-route PROPERTIES PASS_REGULAR_EXPRESSION "routed 28 connections, 0 left.*PIC18 voltmeter *\n2\\.99[0-9] V" FAIL_REGULAR_EXPRESSION "Clearance|Edge|Wrong connection|warning:|error:")
-add_test(NAME pcb-place COMMAND sh -c "$<TARGET_FILE:theseus> pcb ${CMAKE_SOURCE_DIR}/circuits/examples/pic18-meter/pic18-meter.theseus ${CMAKE_BINARY_DIR}/pcbs/pic18-meter.theseus && $<TARGET_FILE:theseus> gerber ${CMAKE_BINARY_DIR}/pcbs/pic18-meter.theseus ${CMAKE_BINARY_DIR}/pcbs/pic18-meter > pcb-place.out 2>&1; grep -q 'Net VCC: these are not connected' pcb-place.out && ! grep -E '^(Wrong connection|Clearance|Edge):|lies over|footprint' pcb-place.out")
+add_test(NAME pcb-place COMMAND sh -c "${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:theseus> pcb ${CMAKE_SOURCE_DIR}/circuits/examples/pic18-meter/pic18-meter.theseus ${CMAKE_BINARY_DIR}/pcbs/pic18-meter.theseus && ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:theseus> gerber ${CMAKE_BINARY_DIR}/pcbs/pic18-meter.theseus ${CMAKE_BINARY_DIR}/pcbs/pic18-meter > pcb-place.out 2>&1; grep -q 'Net VCC: these are not connected' pcb-place.out && ! grep -E '^(Wrong connection|Clearance|Edge):|lies over|footprint' pcb-place.out")
 
 # The same circuits on protoboards that Theseus has wired itself.
 file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/boards)
@@ -193,17 +195,17 @@ board_example(examples/z80-pio-leds "1\\.[56][0-9]* Hz"
               --run 100ms --press SW2=20ms --measure LED1=2s)
 
 # A VCD file has the voltages of analog nets as real numbers.
-add_test(NAME vcd-volts COMMAND sh -c "$<TARGET_FILE:theseus> run ${CMAKE_SOURCE_DIR}/circuits/examples/transistor-astable/transistor-astable.theseus --run 5ms --vcd vcd-test.vcd && grep -m1 'var real 64 . C2' vcd-test.vcd && grep -c '^r' vcd-test.vcd")
+add_test(NAME vcd-volts COMMAND sh -c "${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:theseus> run ${CMAKE_SOURCE_DIR}/circuits/examples/transistor-astable/transistor-astable.theseus --run 5ms --vcd vcd-test.vcd && grep -m1 'var real 64 . C2' vcd-test.vcd && grep -c '^r' vcd-test.vcd")
 set_tests_properties(vcd-volts PROPERTIES PASS_REGULAR_EXPRESSION "var real 64 . C2 .end\n[0-9][0-9][0-9]")
 
 # A build sheet of a board that Theseus has wired: every step is there, and the board matches its sheet.
 if(TARGET theseus-symbols)
   # Every drawn pin is in module.json and the other way round, on KiCad's grid; the tool draws all units.
-  add_test(NAME symbols COMMAND sh -c "$<TARGET_FILE:theseus-symbols> --check && $<TARGET_FILE:theseus-symbols> --image symbols.png --unit all 74ls00 && test -s symbols.png")
+  add_test(NAME symbols COMMAND sh -c "${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:theseus-symbols> --check && ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:theseus-symbols> --image symbols.png --unit all 74ls00 && test -s symbols.png")
   set_tests_properties(symbols PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen PASS_REGULAR_EXPRESSION "^0 of [0-9]+ symbols have problems")
 endif()
 if(TARGET theseus-gui)
-  add_test(NAME build-sheet COMMAND sh -c "$<TARGET_FILE:theseus-gui> --sheet build-sheet.html ${CMAKE_BINARY_DIR}/boards/pic84-chaser.theseus && grep -c -e 'Cut and lay the flat wires' -e 'pin 1 at' -e 'K h15, A h16' -e 'Plug in the jumper wires' -e 'supply VCC' -e 'The board matches the schematic' -e 'R3, R4, R5, R6, R7, R8, R9, R10' build-sheet.html")
+  add_test(NAME build-sheet COMMAND sh -c "${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:theseus-gui> --sheet build-sheet.html ${CMAKE_BINARY_DIR}/boards/pic84-chaser.theseus && grep -c -e 'Cut and lay the flat wires' -e 'pin 1 at' -e 'K h15, A h16' -e 'Plug in the jumper wires' -e 'supply VCC' -e 'The board matches the schematic' -e 'R3, R4, R5, R6, R7, R8, R9, R10' build-sheet.html")
   set_tests_properties(build-sheet PROPERTIES FIXTURES_REQUIRED pic84-chaser ENVIRONMENT QT_QPA_PLATFORM=offscreen
                        PASS_REGULAR_EXPRESSION "(^|\n)7\n")
 endif()
@@ -231,7 +233,7 @@ if(AVR_GCC AND AVR_OBJCOPY)
       DEPENDS avr/avr.c check/check.h)
     add_custom_target(avr_${mcu} ALL DEPENDS ${AVR_DIR}/${mcu}.hex)
     configure_file(avr/${mcu}.json.in ${AVR_DIR}/${mcu}.json @ONLY)
-    add_test(NAME avr-${mcu} COMMAND sh -c "$<TARGET_FILE:theseus> run ${AVR_DIR}/${mcu}.json --run 3s --measure OC1A=100ms > ${mcu}.out 2>&1; $<TARGET_FILE:check_host> | tr -d '\\r' | while read l; do grep -qF \"$l\" ${mcu}.out || { echo \"missing: $l\"; exit 1; }; done && grep -q 'eeprom 3 42' ${mcu}.out && grep -q 'ticks done' ${mcu}.out && grep -q ' 1000 Hz' ${mcu}.out && ! grep -q 'warning:' ${mcu}.out")
+    add_test(NAME avr-${mcu} COMMAND sh -c "${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:theseus> run ${AVR_DIR}/${mcu}.json --run 3s --measure OC1A=100ms > ${mcu}.out 2>&1; ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:check_host> | tr -d '\\r' | while read l; do grep -qF \"$l\" ${mcu}.out || { echo \"missing: $l\"; exit 1; }; done && grep -q 'eeprom 3 42' ${mcu}.out && grep -q 'ticks done' ${mcu}.out && grep -q ' 1000 Hz' ${mcu}.out && ! grep -q 'warning:' ${mcu}.out")
   endforeach()
 endif()
 if(AVR_GCC AND AVR_OBJCOPY)
@@ -283,7 +285,7 @@ if(MSP430_GCC AND MSP430_OBJCOPY)
     add_custom_target(msp430_${source} ALL DEPENDS ${MSP430_DIR}/${source}.hex)
     configure_file(msp430/${chip}.json.in ${MSP430_DIR}/${chip}.json @ONLY)
   endforeach()
-  add_test(NAME msp430g2452 COMMAND sh -c "$<TARGET_FILE:theseus> run ${MSP430_DIR}/g2452.json --run 2s --measure PWM=10ms > msp430.out 2>&1; $<TARGET_FILE:check_host> small | tr -d '\\r' | while read l; do grep -qF \"$l\" msp430.out || { echo \"missing: $l\"; exit 1; }; done && grep -q 'flash 255 42' msp430.out && grep -q 'ticks 4 done' msp430.out && grep -qE ' (999|1000)(\\.[0-9])? Hz' msp430.out && ! grep -q 'warning:' msp430.out")
+  add_test(NAME msp430g2452 COMMAND sh -c "${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:theseus> run ${MSP430_DIR}/g2452.json --run 2s --measure PWM=10ms > msp430.out 2>&1; ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:check_host> small | tr -d '\\r' | while read l; do grep -qF \"$l\" msp430.out || { echo \"missing: $l\"; exit 1; }; done && grep -q 'flash 255 42' msp430.out && grep -q 'ticks 4 done' msp430.out && grep -qE ' (999|1000)(\\.[0-9])? Hz' msp430.out && ! grep -q 'warning:' msp430.out")
   add_test(NAME msp430g2231 COMMAND theseus run ${MSP430_DIR}/g2231.json --run 200ms)
   set_tests_properties(msp430g2231 PROPERTIES
     PASS_REGULAR_EXPRESSION "i2c 7 42 43 0[^\n]*\nadc 767 767 767 767[^\n]*\ndone"
@@ -332,7 +334,7 @@ if(XC8 AND PIC18_DFP)
     DEPENDS pic18/pic18.c check/check.h)
   add_custom_target(pic18_check ALL DEPENDS ${PIC18_DIR}/pic18.hex)
   configure_file(pic18/pic18f4550.json.in ${PIC18_DIR}/pic18f4550.json @ONLY)
-  add_test(NAME pic18f4550 COMMAND sh -c "$<TARGET_FILE:theseus> run ${PIC18_DIR}/pic18f4550.json --run 2500ms --measure PWM=10ms > pic18.out 2>&1; $<TARGET_FILE:check_host> | tr -d '\\r' | while read l; do grep -qF \"$l\" pic18.out || { echo \"missing: $l\"; exit 1; }; done && grep -q 'eeprom 3 42' pic18.out && grep -q 'float 0.8333' pic18.out && grep -q 'ticks [0-9]* 4' pic18.out && grep -q ' 5000 Hz' pic18.out && ! grep -q 'warning:' pic18.out")
+  add_test(NAME pic18f4550 COMMAND sh -c "${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:theseus> run ${PIC18_DIR}/pic18f4550.json --run 2500ms --measure PWM=10ms > pic18.out 2>&1; ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:check_host> | tr -d '\\r' | while read l; do grep -qF \"$l\" pic18.out || { echo \"missing: $l\"; exit 1; }; done && grep -q 'eeprom 3 42' pic18.out && grep -q 'float 0.8333' pic18.out && grep -q 'ticks [0-9]* 4' pic18.out && grep -q ' 5000 Hz' pic18.out && ! grep -q 'warning:' pic18.out")
 endif()
 
 get_property(every_test DIRECTORY PROPERTY TESTS)

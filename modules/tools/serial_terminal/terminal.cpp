@@ -12,9 +12,13 @@
 #include <stdexcept>
 #include <string>
 
+#ifdef _WIN32
+#include <windows.h>
+#else
 #include <fcntl.h>
 #include <termios.h>
 #include <unistd.h>
+#endif
 
 #include "theseus/module.h"
 
@@ -22,6 +26,65 @@ using namespace theseus;
 
 namespace {
 
+#ifdef _WIN32
+// A COM port of the computer, never blocking. Windows has no pseudo terminals: a pair of virtual COM ports joins
+// the terminal to other programs instead.
+class Bridge {
+  public:
+    Bridge(const std::string &kind, const std::string &port, const std::string &, double baud, int bits, char parity,
+           int stop) {
+        if (kind != "port")
+            throw std::runtime_error("serial-terminal: Windows has no pseudo terminals; use a pair of virtual COM ports "
+                                     "and the bridge \"port\"");
+        const std::string name = port.starts_with("\\\\") ? port : "\\\\.\\" + port; // COM10 and above need it
+        handle_ = CreateFileA(name.c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_EXISTING, 0, nullptr);
+        if (handle_ == INVALID_HANDLE_VALUE)
+            fail("cannot open " + port);
+        DCB d{};
+        d.DCBlength = sizeof d;
+        if (!GetCommState(handle_, &d))
+            fail("cannot set up the line");
+        d.BaudRate = static_cast<DWORD>(baud);
+        d.fBinary = TRUE;
+        d.ByteSize = static_cast<BYTE>(bits == 7 ? 7 : 8);
+        d.fParity = parity != 'n';
+        d.Parity = parity == 'o' ? ODDPARITY : parity == 'e' ? EVENPARITY : NOPARITY;
+        d.StopBits = stop == 2 ? TWOSTOPBITS : ONESTOPBIT;
+        d.fOutxCtsFlow = d.fOutxDsrFlow = d.fDsrSensitivity = d.fOutX = d.fInX = FALSE;
+        d.fDtrControl = DTR_CONTROL_ENABLE;
+        d.fRtsControl = RTS_CONTROL_ENABLE;
+        if (!SetCommState(handle_, &d))
+            fail("cannot set up the line at " + std::to_string(baud) + " baud");
+        COMMTIMEOUTS t{};
+        t.ReadIntervalTimeout = MAXDWORD; // a read takes what has come and returns at once
+        t.WriteTotalTimeoutConstant = 10;
+        SetCommTimeouts(handle_, &t);
+    }
+    ~Bridge() { CloseHandle(handle_); }
+    Bridge(const Bridge &) = delete;
+    Bridge &operator=(const Bridge &) = delete;
+
+    // Bytes that do not fit are lost, as on a line without handshake.
+    void write(std::span<const std::uint8_t> b) {
+        DWORD n = 0;
+        WriteFile(handle_, b.data(), static_cast<DWORD>(b.size()), &n, nullptr);
+    }
+    std::size_t read(std::uint8_t *to, std::size_t most) {
+        DWORD n = 0;
+        return ReadFile(handle_, to, static_cast<DWORD>(most), &n, nullptr) ? n : 0;
+    }
+
+  private:
+    [[noreturn]] void fail(const std::string &what) {
+        const DWORD why = GetLastError();
+        if (handle_ != INVALID_HANDLE_VALUE)
+            CloseHandle(handle_);
+        throw std::runtime_error("serial-terminal: " + what + " (error " + std::to_string(why) + ")");
+    }
+
+    HANDLE handle_ = INVALID_HANDLE_VALUE;
+};
+#else
 // A serial port or pseudo terminal of the computer, in raw mode and never blocking.
 class Bridge {
   public:
@@ -121,6 +184,7 @@ class Bridge {
     int fd_ = -1, other_ = -1;
     std::string name_, link_;
 };
+#endif
 
 enum { RX = 0, TX, CTS, RTS };
 const char *const kPins[] = {"RX", "TX", "CTS", "RTS"};

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "main_window.h"
 #include "about.h"
+#include "desktop_menu.h"
 #include "kicad.h"
 #include "copper_pdf.h"
 #include "specctra.h"
@@ -494,6 +495,17 @@ void MainWindow::build_menus() {
         if (!QProcess::startDetached(QCoreApplication::applicationDirPath() + "/theseus-symbols", {}))
             complain("The symbol editor theseus-symbols is not next to this program");
     });
+    if (desktop_menu::available()) {
+        c.add_toggle({"help.desktop_menu", "Theseus in the &menu of the desktop"}, [this](bool on) {
+            const QString wrong = on ? desktop_menu::add() : desktop_menu::remove();
+            if (!wrong.isEmpty())
+                complain(wrong);
+            else
+                statusBar()->showMessage(on ? "Theseus is in the menu of the desktop, for the programs of this folder"
+                                            : "Theseus is no longer in the menu of the desktop", 5000);
+            commands_["help.desktop_menu"]->setChecked(desktop_menu::present());
+        })->setChecked(desktop_menu::present());
+    }
     c.add({"help.manual", "&Manual"}, [this] {
         const QDir here(QCoreApplication::applicationDirPath());
         for (const QString &f : {here.filePath("docs/manual.md"), here.filePath("../docs/manual.md"),
@@ -655,7 +667,10 @@ void MainWindow::build_menus() {
     });
 
     QMenu *help = menuBar()->addMenu("&Help");
-    c.fill(help, {"help.keys", "help.manual", "-", "help.about"});
+    c.fill(help, {"help.keys", "help.manual", "-"});
+    if (desktop_menu::available())
+        c.fill(help, {"help.desktop_menu", "-"});
+    c.fill(help, {"help.about"});
 }
 
 void MainWindow::show_keys() {

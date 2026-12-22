@@ -1,6 +1,8 @@
 // Parts and circuits treated badly: nothing may crash, hang or give voltages that are no numbers. Random
 // logic and resistor networks are compared with a plain calculation. SPDX-License-Identifier: AGPL-3.0-or-later
+#ifndef _WIN32
 #include <unistd.h>
+#endif
 
 #include <chrono>
 #include <csignal>
@@ -40,7 +42,9 @@ void send(Simulator &sim, int m, const char *channel, const std::string &bytes) 
 // Runs a circuit for a while with a limit on real time. Refusing it is fine.
 bool survives(const std::string &name, const json &c, Time length, bool poke, const Library &lib) {
     now_testing = name + "\n" + c.dump();
+#ifndef _WIN32
     alarm(60);
+#endif
     try {
         Simulator sim{{.corner = any<Corner>({Corner::Min, Corner::Typ, Corner::Max}), .strict = below(2) == 0}};
         load_circuit(c, "", lib, {}, sim);
@@ -492,10 +496,12 @@ int main(int argc, char **argv) {
     const int rounds = argc > 3 ? std::atoi(argv[3]) : 300;
     if (argc > 4)
         chance.seed(static_cast<unsigned>(std::strtoul(argv[4], nullptr, 10)));
+#ifndef _WIN32 // a run that hangs ends the test
     std::signal(SIGALRM, [](int) {
         std::printf("hangs: %s\n", now_testing.c_str());
         _exit(1);
     });
+#endif
     std::set_terminate([] {
         std::printf("crashed while testing: %s\n", now_testing.c_str());
         std::fflush(stdout);

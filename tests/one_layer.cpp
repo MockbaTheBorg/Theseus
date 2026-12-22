@@ -87,9 +87,11 @@ void jumpers(const Library &lib, const fs::path &examples) {
     const auto files = write_fabrication(q.pcb, store, fs::current_path() / "one_layer", "x", &sheet);
     auto wrote = [&](const std::string &f) { return std::find(files.begin(), files.end(), f) != files.end(); };
     CHECK(wrote("x-B_Cu.gbr") && !wrote("x-F_Cu.gbr") && wrote("x-F_Silkscreen.gbr"));
-    std::ifstream f(fs::current_path() / "one_layer/x-B_Cu.gbr");
-    const std::string copper((std::istreambuf_iterator<char>(f)), {});
-    CHECK(copper.find("G75*") != std::string::npos && copper.find("G36*") != std::string::npos);
+    {
+        std::ifstream f(fs::current_path() / "one_layer/x-B_Cu.gbr"); // closed before it is removed, for Windows
+        const std::string copper((std::istreambuf_iterator<char>(f)), {});
+        CHECK(copper.find("G75*") != std::string::npos && copper.find("G36*") != std::string::npos);
+    }
     fs::remove_all(fs::current_path() / "one_layer");
     fs::remove(p.file);
     set_layers(q.pcb, store, 2, true);

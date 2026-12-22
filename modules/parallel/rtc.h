@@ -146,7 +146,11 @@ class RtcModule : public Module {
         if (text == "now") {
             const std::time_t t = std::time(nullptr);
             std::tm local{};
+#ifdef _WIN32
+            localtime_s(&local, &t);
+#else
             localtime_r(&t, &local);
+#endif
             y = local.tm_year + 1900, mo = local.tm_mon + 1, d = local.tm_mday;
             h = local.tm_hour, mi = local.tm_min, s = std::min(local.tm_sec, 59);
         } else if (std::sscanf(text.c_str(), "%d-%d-%d %d:%d:%d", &y, &mo, &d, &h, &mi, &s) < 3) {

@@ -36,6 +36,19 @@ See the [list of devices](docs/devices.md).
   </tr>
 </table>
 
+## Download
+
+Theseus has no installer. Download the package of a release, extract it into a folder of your own and start the
+program there. To remove Theseus, delete the folder.
+
+- Windows: the `.zip`. Start `theseus-gui.exe`.
+- Linux: the `.tar.xz`, with Qt in it. Start `theseus-gui`. Help > Theseus in the menu of the desktop adds it to
+  the menu, with its icon, and opens `.theseus` files with a double click. The package needs a Linux as new as the
+  one it was built on; on older ones, build Theseus as below.
+
+To build the programs of the examples, install the tools that the [manual](docs/manual.md#programs) lists and put
+them on the path.
+
 ## Build
 
 Needs CMake 3.25, Ninja and a C++20 compiler, on Linux. The graphical program also needs Qt 6.5
@@ -47,6 +60,21 @@ cmake -S . -B build -G Ninja
 cmake --build build
 ctest --test-dir build
 ```
+
+To make the Linux package, with Qt from the Qt archive of the same version (patchelf is needed too):
+
+```
+tools/linux-dist.sh ~/Qt/6.10.2/gcc_64
+```
+
+To make the Windows zip on Linux, install MinGW-w64 (`g++-mingw-w64-x86-64-posix`), and Qt for Windows of the
+same version as the Qt of Linux, its MinGW build. Then:
+
+```
+tools/windows-dist.sh ~/Qt/6.10.2/mingw_64
+```
+
+The packages are written into `build-linux` and `build-windows`.
 
 `extras/` has demonstration computers that need ROMs from elsewhere: Grant Searle's Z80 boards with BASIC and
 CP/M, and BASIC-52. They are optional: `-DTHESEUS_EXTRAS=ON` adds their tests. See

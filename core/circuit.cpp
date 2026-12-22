@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "circuit.h"
 
-#include <dlfcn.h>
+#include "platform.h"
 
 #include <algorithm>
 #include <cmath>
@@ -438,14 +438,12 @@ std::unique_ptr<Module> Library::create(const ModuleInfo &m, const Params &param
     if (!m.behavior.contains("native"))
         fail("module '" + m.name + "' has no known behavior");
 
-    fs::path lib = fs::absolute(m.dir / m.behavior["native"].get<std::string>());
-    void *h = dlopen(lib.c_str(), RTLD_NOW | RTLD_LOCAL); // stays loaded until exit
-    if (!h)
-        fail("module '" + m.name + "': " + dlerror());
-    auto entry = reinterpret_cast<const ModuleDescriptor *(*)()>(dlsym(h, "theseus_module"));
+    const fs::path lib = fs::absolute(m.dir / m.behavior["native"].get<std::string>());
+    std::string error;
+    void *entry = load_symbol(lib, "theseus_module", error); // the library stays loaded until exit
     if (!entry)
-        fail("module '" + m.name + "': " + lib.string() + " is not a Theseus module");
-    const ModuleDescriptor *d = entry();
+        fail("module '" + m.name + "': " + error);
+    const ModuleDescriptor *d = reinterpret_cast<const ModuleDescriptor *(*)()>(entry)();
     if (d->api_version != kApiVersion)
         fail("module '" + m.name + "' was built for another API version");
     const int pins = static_cast<int>(m.pins.size());

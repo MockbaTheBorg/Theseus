@@ -37,6 +37,14 @@ build/theseus-gui circuits/examples/ujt-oscillator/ujt-oscillator.theseus
 
 Started without a project, `theseus-gui` asks for one: a recent project, another one, or a new one in a new folder.
 
+Theseus is not installed. Extract its package into a folder of your own and start `theseus-gui` there, or
+`theseus-gui.exe` on Windows. The examples are in its `circuits/examples` folder. To remove Theseus, delete the
+folder.
+
+On Linux, Help > Theseus in the menu of the desktop puts Theseus into the menu of the desktop, with its icon, and
+`.theseus` files then open in it with a double click. The entry points to the folder Theseus runs from: after
+moving the folder, choose it again. Choose it once more to take the entry away.
+
 In the window:
 
 - Rest the mouse at the left edge for the parts drawers.
@@ -953,10 +961,12 @@ afterglow longer or shorter, or to turn it off.
 
 To join a terminal to the outside, right click it and choose a bridge:
 
-- "Serial port" joins it to the port in its properties, such as `/dev/ttyUSB0`, at the baud rate and format of
-  the terminal. Only the usual rates work.
+- "Serial port" joins it to the port in its properties, such as `/dev/ttyUSB0`, or `COM3` on Windows, at the
+  baud rate and format of the terminal. On Linux only the usual rates work.
 - "Pseudo terminal" makes a serial port for other programs, and a link to it: `ttyTheseus` in the project
-  folder by default. Use `picocom -b 115200 ttyTheseus`, a file transfer program or your own script.
+  folder by default. Use `picocom -b 115200 ttyTheseus`, a file transfer program or your own script. Windows
+  has no pseudo terminals: join the terminal to one of a pair of virtual COM ports, and the program to the
+  other.
 
 With a bridge:
 
@@ -1008,8 +1018,13 @@ must be installed.
 - avr-gcc for the AVRs: C or assembler, with `#include <avr/io.h>`;
 - XC8 for the PIC18F4550: C with `#include <xc.h>`. It needs the device pack of MPLAB X;
 - TI's msp430-gcc for the MSP430s: C with `#include <msp430.h>`. It is found on the path or in
-  `~/ti/msp430-gcc`, with the support files in its `include` folder;
-- a command of your own, with `{source}`, `{output}` and `{stem}` in it.
+  `~/ti/msp430-gcc` (on Windows also `C:\ti\msp430-gcc`), with the support files in its `include` folder;
+- a command of your own, with `{source}`, `{output}` and `{stem}` in it. It runs in `sh` on Linux and in
+  `cmd` on Windows.
+
+The tools run without a shell, so they must be on the path. XC8 and MPLAB X are also found where their installers
+put them. On Windows, add the `bin` folders of the tools to the path, for example in Settings > System > About >
+Advanced system settings > Environment Variables, and start Theseus again.
 
 msp430-gcc is run with `-fno-tree-ter`, because version 9.3 at `-Os` loses the zero extension of some 8-bit
 results.

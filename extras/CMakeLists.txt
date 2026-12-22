@@ -66,7 +66,7 @@ if(EXISTS ${hex}/ROM.HEX)
     if(view STREQUAL board)
       set(on_board --board)
     endif()
-    add_test(NAME searle-cpm-sd-${view} COMMAND sh -c "python3 ${sd}/mkimage.py ${hex}/CPM22.HEX ${card} --package ${cpm_pkg} --com DOWNLOAD.COM=${hex}/DOWNLOAD2.HEX && $<TARGET_FILE:theseus> run ${sd}/searle-cpm-sd.theseus ${on_board} --set DS1.image=${card} --terminal TERM1 --timeout 10s --run 1ms --press SW1=1ms --expect 'activate console' --send ' ' --expect 'A>' --send 'SAVE 40 TEST.COM\\r' --expect 'A>' --send 'PIP B:=A:PIP.COM\\r' --expect 'A>' --send 'DIR B:\\r' --expect 'B: PIP' --expect 'A>' --send 'DIR\\r' --expect 'TEST     COM' --expect 'A>'")
+    add_test(NAME searle-cpm-sd-${view} COMMAND sh -c "python3 ${sd}/mkimage.py ${hex}/CPM22.HEX ${card} --package ${cpm_pkg} --com DOWNLOAD.COM=${hex}/DOWNLOAD2.HEX && ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:theseus> run ${sd}/searle-cpm-sd.theseus ${on_board} --set DS1.image=${card} --terminal TERM1 --timeout 10s --run 1ms --press SW1=1ms --expect 'activate console' --send ' ' --expect 'A>' --send 'SAVE 40 TEST.COM\\r' --expect 'A>' --send 'PIP B:=A:PIP.COM\\r' --expect 'A>' --send 'DIR B:\\r' --expect 'B: PIP' --expect 'A>' --send 'DIR\\r' --expect 'TEST     COM' --expect 'A>'")
     set_tests_properties(searle-cpm-sd-${view} PROPERTIES PASS_REGULAR_EXPRESSION "TEST     COM" FAIL_REGULAR_EXPRESSION "error"
                          FIXTURES_REQUIRED extras-programs)
   endforeach()
@@ -97,7 +97,7 @@ if(EXISTS ${hex}/ROM.HEX)
   extras_board_example(searle-cpm-sio0 "A: TEST" --set U4.image=${hex}/ROM.HEX --terminal TERM1 ${install_on_board})
   # The same computer with its parts arranged and its tracks routed by Theseus, from the schematic alone.
   add_test(NAME pcb-searle-cpm-sio0-lay COMMAND sh -c
-           "$<TARGET_FILE:theseus> arrange ${circuits}/searle-cpm-sio0/searle-cpm-sio0.theseus arranged-sio0.theseus --seconds 5 && $<TARGET_FILE:theseus> route arranged-sio0.theseus routed-sio0.theseus --seconds 15")
+           "${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:theseus> arrange ${circuits}/searle-cpm-sio0/searle-cpm-sio0.theseus arranged-sio0.theseus --seconds 5 && ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:theseus> route arranged-sio0.theseus routed-sio0.theseus --seconds 15")
   set_tests_properties(pcb-searle-cpm-sio0-lay PROPERTIES FIXTURES_SETUP routed-sio0)
   add_test(NAME pcb-searle-cpm-sio0 COMMAND theseus run routed-sio0.theseus --pcb --set U4.image=${hex}/ROM.HEX
            --terminal TERM1 ${install_on_board})

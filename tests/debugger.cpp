@@ -33,7 +33,7 @@ std::string wait(Runner &r) {
 std::string picture; // where to save pictures of the window, if anywhere
 
 void cpu(const Library &lib, const fs::path &project, const std::string &ref) {
-    std::printf("%s\n", project.filename().c_str());
+    std::printf("%s\n", project.filename().string().c_str());
     Project p;
     p.load(project);
     SymbolStore store(lib);

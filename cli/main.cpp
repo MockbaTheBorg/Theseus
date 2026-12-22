@@ -1,9 +1,5 @@
 // Command-line runner: headless tests, benchmarks and a live terminal.
 // SPDX-License-Identifier: AGPL-3.0-or-later
-#include <fcntl.h>
-#include <poll.h>
-#include <termios.h>
-#include <unistd.h>
 
 #include <algorithm>
 #include <chrono>
@@ -26,6 +22,7 @@
 #include "route.h"
 #include "theseus/image.h"
 #include "make_room.h"
+#include "platform.h"
 
 using namespace theseus;
 namespace fs = std::filesystem;
@@ -188,28 +185,6 @@ class VcdSampler : public Module {
     Vcd &vcd_;
     const Simulator &sim_;
     Time step_;
-};
-
-// Puts the keyboard in raw mode for as long as it exists.
-class RawInput {
-  public:
-    RawInput() {
-        tty_ = tcgetattr(STDIN_FILENO, &saved_) == 0;
-        if (tty_) {
-            termios t = saved_;
-            cfmakeraw(&t);
-            t.c_oflag = saved_.c_oflag;
-            tcsetattr(STDIN_FILENO, TCSANOW, &t);
-        }
-    }
-    ~RawInput() {
-        if (tty_)
-            tcsetattr(STDIN_FILENO, TCSANOW, &saved_);
-    }
-
-  private:
-    termios saved_{};
-    bool tty_ = false;
 };
 
 struct Step {
@@ -446,21 +421,18 @@ class Runner {
 
     void live() {
         terminal();
-        RawInput raw;
+        RawConsole raw;
         std::fprintf(stderr, "[live; Ctrl-] quits]\r\n");
         if (speed_ <= 0)
             speed_ = 1;
         for (;;) {
             advance(5 * kMs);
             std::fflush(stdout);
-            pollfd p{STDIN_FILENO, POLLIN, 0};
-            if (poll(&p, 1, 0) <= 0)
-                continue;
-            char b[256];
-            ssize_t n = read(STDIN_FILENO, b, sizeof b);
-            if (n <= 0)
+            std::string text;
+            if (!raw.read(text))
                 return;
-            std::string text(b, static_cast<std::size_t>(n));
+            if (text.empty())
+                continue;
             auto quit = text.find('\x1d');
             type(text.substr(0, quit));
             if (quit != std::string::npos)
@@ -497,7 +469,7 @@ int board(const std::vector<std::string> &files) {
     if (files.size() != 2)
         throw UsageError("board needs a project to read and one to write");
     Library lib;
-    lib.scan(fs::read_symlink("/proc/self/exe").parent_path() / "modules");
+    lib.scan(program_folder() / "modules");
     SymbolStore store(lib);
     Project p;
     p.load(files[0]);
@@ -544,7 +516,7 @@ void save_as(Project &p, const fs::path &file, const Library &lib) {
 
 Library library() {
     Library lib;
-    lib.scan(fs::read_symlink("/proc/self/exe").parent_path() / "modules");
+    lib.scan(program_folder() / "modules");
     return lib;
 }
 
@@ -725,7 +697,7 @@ int gerber(const std::vector<std::string> &args) {
     const Netlist sheet = p.has_sheet ? extract_netlist(p.schematic, store) : Netlist{};
     for (const std::string &f : write_fabrication(p.pcb, store, args[1], fs::path(args[0]).stem().string(),
                                                   p.has_sheet ? &sheet : nullptr))
-        std::printf("%s\n", (fs::path(args[1]) / f).c_str());
+        std::printf("%s\n", (fs::path(args[1]) / f).string().c_str());
     return problems.empty() ? 0 : 1;
 }
 
@@ -831,7 +803,7 @@ int main_(std::vector<std::string> args) {
         project.load(args[1]);
         return make_programs(project, args.size() == 3) ? 0 : 1;
     }
-    fs::path modules = fs::read_symlink("/proc/self/exe").parent_path() / "modules";
+    fs::path modules = program_folder() / "modules";
     std::string circuit, vcd_file, terminal;
     Time vcd_step = kUs;
     Simulator::Options opt;
@@ -960,6 +932,7 @@ int main_(std::vector<std::string> args) {
 } // namespace
 
 int main(int argc, char **argv) {
+    utf8_console();
     try {
         return main_({argv + 1, argv + argc});
     } catch (const UsageError &e) {

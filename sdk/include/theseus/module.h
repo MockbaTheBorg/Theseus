@@ -423,8 +423,14 @@ struct ModuleDescriptor {
 
 } // namespace theseus
 
+#ifdef _WIN32
+#define THESEUS_EXPORT __declspec(dllexport)
+#else
+#define THESEUS_EXPORT __attribute__((visibility("default")))
+#endif
+
 #define THESEUS_MODULE(NAME, TYPE, PINS)                                                                          \
-    extern "C" __attribute__((visibility("default"))) const theseus::ModuleDescriptor *theseus_module() {          \
+    extern "C" THESEUS_EXPORT const theseus::ModuleDescriptor *theseus_module() {                                 \
         static const theseus::ModuleDescriptor d{theseus::kApiVersion, NAME, PINS,                                \
                                                  static_cast<int>(std::size(PINS)),                              \
                                                  [](const theseus::Params &p) -> theseus::Module * {             \
