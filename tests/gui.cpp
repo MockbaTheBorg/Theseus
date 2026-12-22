@@ -373,6 +373,18 @@ void protoboard(MainWindow &w) {
     h.key(Qt::Key_Z, Qt::ControlModifier);
     h.key(Qt::Key_Escape);
     CHECK(board().wires.size() == 2);
+    // A wire may end on the pin of a header, as a Dupont wire does.
+    w.board().place_module("pin-header-1x03");
+    h.click(hole('c', 45));
+    CHECK(board().parts.size() == 4 && board().parts[3].module == "pin-header-1x03");
+    h.click(hole('c', 46));
+    CHECK(w.board().drawing());
+    h.click(hole('a', 50));
+    CHECK(board().wires.size() == 3 && board().wires[2].points.front() == hole('c', 46));
+    h.key(Qt::Key_Escape);
+    h.key(Qt::Key_Z, Qt::ControlModifier);
+    h.key(Qt::Key_Z, Qt::ControlModifier);
+    CHECK(board().wires.size() == 2 && board().parts.size() == 3);
     shoot(w, "board");
 
     // It lights, and a part cannot be put on another one.

@@ -45,7 +45,8 @@ void BoardView::rebuild() {
     const Protoboard &b = doc_.board();
     lanes_ = render::wire_lanes(b.wires);
     for (const BoardPart &x : b.parts)
-        if (const ModuleInfo *m = doc_.store.module(x.module); m && package_of(*m).kind == Package::Beside)
+        if (const ModuleInfo *m = doc_.store.module(x.module);
+            m && (package_of(*m).kind == Package::Beside || package_of(*m).kind == Package::Pins)) // and Dupont wires on pins
             for (const PlugPoint &p : plug_points(x, doc_.store))
                 posts_.insert(p.at);
     if (!doc_.project().has_board)
