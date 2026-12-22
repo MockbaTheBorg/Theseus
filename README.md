@@ -61,6 +61,10 @@ cmake --build build
 ctest --test-dir build
 ```
 
+Or, from the top folder, with `make`: `make` builds, `make test` runs the tests, `make examples` makes the
+programs of the examples whose sources changed (`make examples-all` all of them), and `make extras` those of
+`extras/`. `make help` lists the rest. Settings such as the folders of Qt can be kept in `local/make.mk`.
+
 To make the Linux package, with Qt from the Qt archive of the same version (patchelf is needed too):
 
 ```
