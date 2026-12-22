@@ -557,7 +557,17 @@ void Canvas::mousePressEvent(QMouseEvent *e) {
     if (running_) {
         if (hit && hit->kind == ItemId::Part) {
             doc_.select({*hit});
-            press_part(doc_.sheet().parts[hit->index]);
+            const Part &x = doc_.sheet().parts[hit->index];
+            const ModuleInfo *m = doc_.store.module(x.module);
+            int pin = -1;
+            double best = 1e18;
+            for (const SymbolPin &q : doc_.store.symbol(x.module).pins)
+                if (const Point at = x.place.apply(q.at); m && (q.unit == 0 || q.unit == x.unit)) {
+                    const double d = std::hypot(at.x - here.x(), at.y - here.y());
+                    if (d < best)
+                        best = d, pin = m->find_pin_number(q.number);
+                }
+            press_part(x, pin);
         }
         return;
     }

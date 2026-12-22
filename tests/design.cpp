@@ -809,6 +809,32 @@ void connectors(const Library &lib) {
         loaded = false;
     }
     CHECK(loaded);
+
+    // A jumper: its shunts join pins, so the nets of those pins are one while it runs.
+    const ModuleInfo &three_way = lib.info("jumper-1x03"), &block = lib.info("jumper-2x04");
+    CHECK(is_jumper(three_way) && !is_jumper(three) && jumper_pairs(block, "1-2, 7-8") == (std::vector<std::pair<int, int>>{{0, 1}, {6, 7}}));
+    CHECK(next_shunts(three_way, "1-2", 1) == "2-3" && next_shunts(three_way, "2-3", 1) == "" && next_shunts(three_way, "", 1) == "1-2");
+    CHECK(next_shunts(three_way, "", 2) == "2-3" && next_shunts(three_way, "2-3", 2) == "" && next_shunts(three_way, "2-3", 0) == "1-2");
+    CHECK(next_shunts(block, "", 2) == "3-4" && next_shunts(block, "3-4", 3) == "" && next_shunts(block, "5-6", 1) == "1-2,5-6");
+    bool refused = false;
+    try {
+        jumper_pairs(three_way, "1-9");
+    } catch (const std::exception &) {
+        refused = true;
+    }
+    CHECK(refused);
+    Simulator run{{}};
+    const Json selector{
+        {"theseus", 1},
+        {"components", {{"JP1", {{"module", "jumper-1x03"}, {"params", {{"shunts", "2-3"}}}}},
+                        {"JP2", {{"module", "jumper-1x02"}}},
+                        {"#VCC", {{"module", "vcc"}}},
+                        {"#GND", {{"module", "gnd"}}}}},
+        {"nets", {{"A", Json::array({"JP1.1"})}, {"OUT", Json::array({"JP1.2"})}, {"B", Json::array({"JP1.3"})},
+                  {"VCC", Json::array({"#VCC.1", "JP2.1"})}, {"X", Json::array({"JP2.2"})}, {"GND", Json::array({"#GND.1"})}}}};
+    load_circuit(selector, "", lib, {}, run);
+    CHECK(run.find_net("A") >= 0 && run.find_net("B") >= 0 && run.find_net("OUT") < 0);
+    CHECK(run.find_net("VCC") >= 0 && run.find_net("X") < 0); // a supply keeps its name
 }
 
 void packages() {

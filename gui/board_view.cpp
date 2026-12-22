@@ -924,7 +924,12 @@ void BoardView::mousePressEvent(QMouseEvent *e) {
         if (const Part *x = part_at(here)) {
             const auto *p = static_cast<const BoardPart *>(x);
             doc_.select({{ItemId::Part, static_cast<int>(p - doc_.board().parts.data())}});
-            press_part(*x);
+            int pin = -1;
+            double best = 1e18;
+            for (const PlugPoint &q : plug_points(*p, doc_.store))
+                if (const double d = std::hypot(q.at.x - here.x(), q.at.y - here.y()); q.pin >= 0 && d < best)
+                    best = d, pin = q.pin;
+            press_part(*x, pin);
         }
         return;
     }

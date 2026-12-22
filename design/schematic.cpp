@@ -152,6 +152,25 @@ std::vector<Point> Schematic::open_pins(const SymbolStore &store) const {
 
 // ---------------------------------------------------------------- netlist
 
+std::string param_of(const Part &x, const SymbolStore &store, const std::string &name) {
+    if (const auto it = x.params.find(name); it != x.params.end())
+        return it->second;
+    const ModuleInfo *m = store.module(x.module);
+    const ParamInfo *i = m ? m->find_param(name) : nullptr;
+    return i ? i->value : std::string();
+}
+
+std::vector<std::pair<int, int>> shunts_of(const Part &x, const SymbolStore &store) {
+    const ModuleInfo *m = store.module(x.module);
+    if (!m || !is_jumper(*m))
+        return {};
+    try {
+        return jumper_pairs(*m, param_of(x, store, "shunts"));
+    } catch (const std::exception &) {
+        return {};
+    }
+}
+
 std::string supply_net(const Part &p, const SymbolStore &store) {
     if (const auto it = p.params.find("net"); it != p.params.end())
         return it->second;

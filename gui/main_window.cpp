@@ -1325,7 +1325,11 @@ void MainWindow::operate(const QString &ref, const QString &param, const QString
         return;
     }
     doc_.set_knob(ref.toStdString(), param.toStdString(), value.toStdString());
-    if (runner_.active()) {
+    if (runner_.active() && param == "shunts") { // as a jumper is moved with the power off
+        statusBar()->showMessage("Moved the shunts of " + ref + ": the circuit starts again", 5000);
+        stop();
+        run();
+    } else if (runner_.active()) {
         if (param == "closed")
             press(ref, value == "true");
         else
@@ -1483,6 +1487,34 @@ QMenu *MainWindow::sheet_menu() {
             }
             if (any)
                 menu->addSeparator();
+            if (is_jumper(*m)) { // where the shunts are
+                QMenu *shunts = menu->addMenu("Shunts");
+                const std::string now = param_of(part, doc_.store, "shunts");
+                auto set = [this, ref, full](const std::string &value) {
+                    if (runner_.active())
+                        operate(QString::fromStdString(full), "shunts", QString::fromStdString(value));
+                    else
+                        doc_.set_param(ref, "shunts", value);
+                };
+                const auto pairs = shunts_of(part, doc_.store);
+                const bool two = m->size.starts_with("2x");
+                for (std::size_t i = 0; i + 1 < m->pins.size(); i += two ? 2 : 1) {
+                    const int a = static_cast<int>(i);
+                    QAction *x = shunts->addAction(QString::fromStdString("On " + m->pins[i].number + "-" + m->pins[i + 1].number),
+                                                   this, [set, m, now, a, two] {
+                                                       set(two ? next_shunts(*m, now, a)
+                                                               : m->pins[a].number + "-" + m->pins[a + 1].number);
+                                                   });
+                    x->setCheckable(true);
+                    x->setChecked(std::find(pairs.begin(), pairs.end(), std::pair{a, a + 1}) != pairs.end());
+                }
+                if (!two) {
+                    QAction *off = shunts->addAction("Off", this, [set] { set(""); });
+                    off->setCheckable(true);
+                    off->setChecked(pairs.empty());
+                }
+                menu->addSeparator();
+            }
         }
         // Units of the same chip that are not on the sheet yet.
         const std::string &module = doc_.parts()[sel.begin()->index]->module;

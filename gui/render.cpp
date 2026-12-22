@@ -259,6 +259,23 @@ void part(QPainter &p, const Part &x, const SymbolStore &store, const Style &sty
     const Symbol &s = store.symbol(x.module);
     symbol(p, s, x.unit, x.place, style);
 
+    if (const ModuleInfo *m = store.module(x.module); m && is_jumper(*m)) { // a bar across the pins of each shunt
+        auto inside = [&](int pin) -> std::optional<QPointF> { // a little way into the body from the pin
+            for (const SymbolPin &q : s.pins)
+                if (q.number == m->pins[static_cast<std::size_t>(pin)].number) {
+                    const double a = q.angle * M_PI / 180, reach = q.length + 0.8 * kGrid;
+                    const Point at = x.place.apply({q.at.x + static_cast<int>(std::lround(std::cos(a) * reach)),
+                                                    q.at.y - static_cast<int>(std::lround(std::sin(a) * reach))});
+                    return QPointF(at.x, at.y);
+                }
+            return {};
+        };
+        p.setPen(QPen(tint(t["accent"], style), 0.9 * kGrid, Qt::SolidLine, Qt::RoundCap));
+        for (const auto &[a, b] : shunts_of(x, store))
+            if (const auto u = inside(a), v = inside(b); u && v)
+                p.drawLine(*u, *v);
+    }
+
     if (const auto c = x.params.find("closed"); c != x.params.end() && c->second == "true" && x.module == "switch") {
         const Graphic *lever = nullptr;
         for (const Graphic &g : s.graphics)

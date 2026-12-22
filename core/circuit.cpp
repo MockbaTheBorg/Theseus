@@ -302,6 +302,57 @@ std::vector<std::string> expand_range(const std::string &s) {
     }
 }
 
+std::vector<std::pair<int, int>> jumper_pairs(const ModuleInfo &m, const std::string &shunts) {
+    std::vector<std::pair<int, int>> out;
+    std::stringstream list(shunts);
+    for (std::string pair; std::getline(list, pair, ',');) {
+        pair.erase(0, pair.find_first_not_of(' '));
+        pair.erase(pair.find_last_not_of(' ') + 1);
+        if (pair.empty())
+            continue;
+        const auto dash = pair.find('-');
+        const int a = dash == std::string::npos ? -1 : m.find_pin(pair.substr(0, dash)),
+                  b = dash == std::string::npos ? -1 : m.find_pin(pair.substr(dash + 1));
+        if (a < 0 || b < 0 || a == b)
+            fail("shunt '" + pair + "': it joins two pins of the jumper, such as 1-2");
+        out.push_back({a, b});
+    }
+    return out;
+}
+
+std::string next_shunts(const ModuleInfo &m, const std::string &shunts, int pin) {
+    const int n = static_cast<int>(m.pins.size());
+    auto pair = [&](int a, int b) { return m.pins[static_cast<std::size_t>(a)].number + "-" + m.pins[static_cast<std::size_t>(b)].number; };
+    std::vector<std::pair<int, int>> now;
+    try {
+        now = jumper_pairs(m, shunts);
+    } catch (const std::exception &) {
+    }
+    if (m.size.starts_with("2x")) { // pins 1 and 2 are a pair, then 3 and 4...
+        const int a = pin < 0 ? 0 : pin / 2 * 2;
+        const auto it = std::find_if(now.begin(), now.end(), [&](const auto &p) { return std::min(p.first, p.second) == a; });
+        if (it != now.end())
+            now.erase(it);
+        else if (a + 1 < n)
+            now.push_back({a, a + 1});
+        std::sort(now.begin(), now.end());
+        std::string out;
+        for (const auto &[x, y] : now)
+            out += (out.empty() ? "" : ",") + pair(x, y);
+        return out;
+    }
+    const int at = now.empty() ? -1 : std::min(now[0].first, now[0].second); // the first pin of the shunt
+    if (pin <= 0 || pin >= n - 1) { // an end, or anywhere: on or off the pair there
+        const int a = pin >= n - 1 ? n - 2 : 0;
+        return at == a ? "" : pair(a, a + 1);
+    }
+    if (at == pin - 1)
+        return pair(pin, pin + 1);
+    if (at == pin)
+        return "";
+    return pair(pin - 1, pin);
+}
+
 int ModuleInfo::find_pin(const std::string &key) const {
     for (std::size_t i = 0; i < pins.size(); i++)
         if (pins[i].name == key)
@@ -596,6 +647,53 @@ std::vector<Warning> load_circuit(const json &j, const fs::path &folder, const L
             set(ref, it->second, k, v);
     }
 
+    // The shunts of jumpers make one net of two.
+    std::map<std::string, std::string> joined; // net -> the net it is part of
+    std::function<std::string(const std::string &)> root = [&](const std::string &n) {
+        const auto it = joined.find(n);
+        return it == joined.end() || it->second == n ? n : root(it->second);
+    };
+    {
+        std::map<std::pair<std::string, int>, std::string> net_of; // (part, pin) -> net
+        std::set<std::string> rails; // a supply keeps the name of its net, which others refer to
+        for (const auto &[range, members] : j.at("nets").items()) {
+            const auto names = expand_range(range);
+            for (const json &member : members) {
+                const std::string s = member;
+                const auto dot = s.find('.');
+                const auto it = dot == std::string::npos ? parts.end() : parts.find(s.substr(0, dot));
+                if (it == parts.end())
+                    continue;
+                if (is_supply_symbol(it->second.info->name))
+                    rails.insert(names.begin(), names.end());
+                const auto pins = expand_range(s.substr(dot + 1));
+                for (std::size_t i = 0; i < pins.size() && i < names.size(); i++)
+                    net_of[{it->first, it->second.info->find_pin(pins[i])}] = names[i];
+            }
+        }
+        for (const auto &[ref, p] : parts) {
+            if (!is_jumper(*p.info))
+                continue;
+            std::vector<std::pair<int, int>> pairs;
+            try {
+                pairs = jumper_pairs(*p.info, p.params.str("shunts"));
+            } catch (const std::exception &e) {
+                fail(ref + ": " + e.what());
+            }
+            for (const auto &[a, b] : pairs) {
+                const auto x = net_of.find({ref, a}), y = net_of.find({ref, b});
+                if (x == net_of.end() || y == net_of.end())
+                    continue; // a pin that meets nothing
+                std::string u = root(x->second), v = root(y->second);
+                if (u == v)
+                    continue;
+                if (rails.contains(v) || (!rails.contains(u) && v < u))
+                    std::swap(u, v);
+                joined[v] = u;
+            }
+        }
+    }
+
     std::map<std::string, int> nets;
     for (const auto &[range, members] : j.at("nets").items()) {
         auto names = expand_range(range);
@@ -612,9 +710,10 @@ std::vector<Warning> load_circuit(const json &j, const fs::path &folder, const L
                 int pin = it->second.info->find_pin(pins[i]);
                 if (pin < 0)
                     fail("net '" + range + "': " + it->first + " has no pin '" + pins[i] + "'");
-                auto [n, fresh] = nets.try_emplace(names[i], 0);
+                const std::string name = root(names[i]);
+                auto [n, fresh] = nets.try_emplace(name, 0);
                 if (fresh)
-                    n->second = sim.add_net(names[i]);
+                    n->second = sim.add_net(name);
                 int &slot = it->second.nets[pin];
                 if (slot >= 0)
                     fail(it->first + "." + pins[i] + " is on both '" + sim.net_name(slot) + "' and '" + names[i] +

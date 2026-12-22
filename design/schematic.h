@@ -70,6 +70,10 @@ bool unit_has(int unit_of_item, int unit); // item belongs to this unit, or to a
 
 // The net that a supply symbol names.
 std::string supply_net(const Part &, const SymbolStore &);
+// A parameter of a part, or else its default; empty if the module has no such parameter.
+std::string param_of(const Part &, const SymbolStore &, const std::string &name);
+// The pins that the shunts of a jumper join, as indexes; none for other parts, or for shunts that make no sense.
+std::vector<std::pair<int, int>> shunts_of(const Part &, const SymbolStore &);
 
 struct Netlist {
     theseus::Json circuit; // what load_circuit() reads

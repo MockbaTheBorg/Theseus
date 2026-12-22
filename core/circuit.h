@@ -116,6 +116,13 @@ std::vector<std::string> expand_range(const std::string &);
 inline bool is_supply_symbol(const std::string &module) { return module == "vcc" || module == "gnd"; }
 // Whether a module is a connector: pins or a pad for wires, or a jumper.
 inline bool is_connector(const ModuleInfo &m) { return m.behavior.is_object() && m.behavior.value("connector", false); }
+// A jumper: a connector whose shunts join pairs of its pins, written as "1-2,5-6" in its parameter "shunts".
+inline bool is_jumper(const ModuleInfo &m) { return is_connector(m) && m.find_param("shunts"); }
+// The pins, as indexes into ModuleInfo::pins, that the shunts join. Throws for pins the jumper does not have.
+std::vector<std::pair<int, int>> jumper_pairs(const ModuleInfo &, const std::string &shunts);
+// Where a click near a pin (an index, or -1) moves the shunts. In two rows the shunt of that pair comes or goes.
+// In one row there is one shunt: the end pins put it on or off their pair, and the others move it along.
+std::string next_shunts(const ModuleInfo &, const std::string &shunts, int pin);
 
 std::unique_ptr<Module> make_gates(const ModuleInfo &);
 std::unique_ptr<Module> make_primitive(const std::string &name, const Params &);

@@ -170,9 +170,12 @@ void EditView::dropEvent(QDropEvent *e) {
 
 // ---------------------------------------------------------------- simulation
 
-void EditView::press_part(const Part &x) {
+void EditView::press_part(const Part &x, int pin) {
     const ModuleInfo *m = doc_.store.module(x.module);
-    if (x.module == "switch") {
+    if (m && is_jumper(*m)) {
+        Q_EMIT knob(QString::fromStdString(x.ref), "shunts",
+                    QString::fromStdString(next_shunts(*m, param_of(x, doc_.store, "shunts"), pin)));
+    } else if (x.module == "switch") {
         const auto closed = x.params.find("closed");
         Q_EMIT knob(QString::fromStdString(x.ref), "closed",
                     closed != x.params.end() && closed->second == "true" ? "false" : "true");

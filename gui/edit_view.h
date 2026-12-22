@@ -79,7 +79,7 @@ class EditView : public QWidget {
     virtual void drop() = 0; // what hangs on the mouse
     virtual void show_hover() = 0;
     virtual const theseus::Part *part_at(QPointF) const = 0;
-    void press_part(const theseus::Part &); // while the simulation runs
+    void press_part(const theseus::Part &, int pin = -1); // while the simulation runs; the pin nearest the mouse
     void release_part();
     std::optional<QColor> level_colour(const std::string &net) const; // nothing: levels are not shown
 

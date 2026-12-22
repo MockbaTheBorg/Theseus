@@ -1357,8 +1357,14 @@ void PcbView::mousePressEvent(QMouseEvent *e) {
         return;
     if (running_) {
         if (const Part *x = part_at(here)) {
-            doc_.select({{ItemId::Part, static_cast<int>(x - doc_.pcb().parts.data())}});
-            press_part(*x);
+            const int index = static_cast<int>(x - doc_.pcb().parts.data());
+            doc_.select({{ItemId::Part, index}});
+            int pin = -1;
+            double best = 1e18;
+            for (const PlacedPad &q : placed_pads(doc_.pcb(), doc_.store))
+                if (const double d = std::hypot(q.at.x - here.x(), q.at.y - here.y()); q.part == index && q.pin >= 0 && d < best)
+                    best = d, pin = q.pin;
+            press_part(*x, pin);
         }
         return;
     }

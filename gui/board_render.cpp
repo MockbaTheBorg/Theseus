@@ -51,14 +51,6 @@ QColor band(int digit) {
     return k[std::clamp(digit, 0, 9)];
 }
 
-std::string value_of(const Part &x, const SymbolStore &store, const char *name) {
-    if (const auto it = x.params.find(name); it != x.params.end())
-        return it->second;
-    const ModuleInfo *m = store.module(x.module);
-    const ParamInfo *i = m ? m->find_param(name) : nullptr;
-    return i ? i->value : std::string();
-}
-
 // The bands of a 5 % resistor: two digits, the power of ten, gold.
 std::vector<QColor> bands(double ohms) {
     const QColor gold(200, 160, 60), silver(190, 190, 195);
@@ -87,7 +79,7 @@ void two_leads(QPainter &p, const BoardPart &x, const SymbolStore &store, const 
     lead(p, {-h, 0}, {h, 0}, st);
     outline(p, st);
     if (lamp) {
-        const QString colour = QString::fromStdString(value_of(x, store, "colour"));
+        const QString colour = QString::fromStdString(param_of(x, store, "colour"));
         QColor c = colour == "green"    ? QColor(70, 170, 80)
                    : colour == "yellow" ? QColor(215, 185, 50)
                    : colour == "blue"   ? QColor(70, 100, 200)
@@ -129,7 +121,7 @@ void two_leads(QPainter &p, const BoardPart &x, const SymbolStore &store, const 
         p.setBrush(shade(QColor(90, 140, 110), st));
         p.drawRoundedRect(QRectF(-l, -130, 2 * l, 260), 120, 120);
     } else if (type == "switch") {
-        const bool closed = value_of(x, store, "closed") == "true";
+        const bool closed = param_of(x, store, "closed") == "true";
         const double l = h + 100;
         p.setBrush(shade(QColor(60, 62, 68), st));
         p.drawRoundedRect(QRectF(-l, -150, 2 * l, 300), 25, 25);
@@ -142,7 +134,7 @@ void two_leads(QPainter &p, const BoardPart &x, const SymbolStore &store, const 
         p.setBrush(shade(QColor(222, 198, 160), st));
         p.drawRoundedRect(QRectF(-l, -105, 2 * l, 210), 70, 70);
         double ohms = 0;
-        if (type == "resistor" && parse_number(value_of(x, store, "ohms"), ohms)) {
+        if (type == "resistor" && parse_number(param_of(x, store, "ohms"), ohms)) {
             p.setPen(Qt::NoPen);
             const auto list = bands(ohms);
             const double at[] = {-0.62, -0.28, 0.06, 0.58};
@@ -288,7 +280,7 @@ void board_part(QPainter &p, const BoardPart &x, const SymbolStore &store, const
     if (m && is_hardware(*m)) { // a binding post
         const QPointF c = to_qt(x.place.at);
         outline(p, st);
-        p.setBrush(shade(wire_colour(value_of(x, store, "colour")), st));
+        p.setBrush(shade(wire_colour(param_of(x, store, "colour")), st));
         p.drawEllipse(c, 210, 210);
         p.setBrush(shade(kMetal, st));
         p.drawEllipse(c, 105, 105);
@@ -435,8 +427,18 @@ void board_part(QPainter &p, const BoardPart &x, const SymbolStore &store, const
         p.drawRoundedRect(body, 25, 25);
         p.setPen(Qt::NoPen);
         p.setBrush(shade(QColor(212, 175, 55), st));
-        for (const PlugPoint &q : plug_points(x, store))
+        const std::vector<PlugPoint> pins = plug_points(x, store);
+        for (const PlugPoint &q : pins)
             p.drawRect(QRectF(to_qt(q.at) - QPointF(32, 32), QSizeF(64, 64)));
+        if (is_jumper(*m)) { // a shunt on two pins
+            p.setBrush(shade(QColor(30, 70, 160), st));
+            for (const auto &[a, b] : shunts_of(x, store)) {
+                const auto u = std::find_if(pins.begin(), pins.end(), [&](const PlugPoint &q) { return q.pin == a; }),
+                           v = std::find_if(pins.begin(), pins.end(), [&](const PlugPoint &q) { return q.pin == b; });
+                if (u != pins.end() && v != pins.end())
+                    p.drawRoundedRect(QRectF(to_qt(u->at), to_qt(v->at)).normalized().adjusted(-95, -95, 95, 95), 30, 30);
+            }
+        }
         p.setBrush(Qt::NoBrush);
         if (st.texts) {
             p.setPen(shade(QColor(35, 60, 70), st));
@@ -460,7 +462,7 @@ void board_part(QPainter &p, const BoardPart &x, const SymbolStore &store, const
         p.setBrush(shade(QColor(40, 90, 190), st));
         p.drawRoundedRect(body, 30, 30);
         double position = 50;
-        parse_number(value_of(x, store, "position"), position);
+        parse_number(param_of(x, store, "position"), position);
         p.setBrush(shade(QColor(235, 235, 235), st));
         p.drawEllipse(body.center(), 200, 200);
         const double turn = (position / 100 * 270 - 135) * M_PI / 180;

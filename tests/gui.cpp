@@ -157,21 +157,6 @@ struct Hand { // works on the sheet in its own coordinates
     void type(Qt::Key k) { QTest::keyClick(QApplication::focusWidget(), k); }
 };
 
-// A part of several sizes takes another one in its properties; the drawers show it once.
-void sizes(MainWindow &w) {
-    Document &d = w.document();
-    Schematic s;
-    s.parts.push_back({"J1", "pin-header-1x02", 1, {{0, 0}, 0, false}, {}, {}, false});
-    d.commit(s);
-    d.set_size("J1", "2x03");
-    CHECK(d.sheet().parts[0].module == "pin-header-2x03");
-    d.set_size("J1", "9x99"); // no such size
-    CHECK(d.sheet().parts[0].module == "pin-header-2x03");
-    d.undo();
-    CHECK(d.sheet().parts[0].module == "pin-header-1x02");
-    d.reset({});
-}
-
 void drawing(MainWindow &w, const Library &lib) {
     const SymbolStore store(lib);
     Hand h{w};
@@ -485,6 +470,45 @@ QAction *action(QMenu &m, const QString &begin) {
                 return found;
     }
     return nullptr;
+}
+
+// A part of several sizes takes another one in its properties; the drawers show it once.
+void sizes(MainWindow &w) {
+    Document &d = w.document();
+    Schematic s;
+    s.parts.push_back({"J1", "pin-header-1x02", 1, {{0, 0}, 0, false}, {}, {}, false});
+    d.commit(s);
+    d.set_size("J1", "2x03");
+    CHECK(d.sheet().parts[0].module == "pin-header-2x03");
+    d.set_size("J1", "9x99"); // no such size
+    CHECK(d.sheet().parts[0].module == "pin-header-2x03");
+    d.undo();
+    CHECK(d.sheet().parts[0].module == "pin-header-1x02");
+
+    // The menu of a jumper moves its shunts; in two rows each pair has its own.
+    s.parts = {{"JP1", "jumper-1x03", 1, {{0, 0}, 0, false}, {}, {}, false}, {"JP2", "jumper-2x03", 1, {{5080, 0}, 0, false}, {}, {}, false}};
+    d.commit(s);
+    auto shunt = [&](int part, const QString &text) {
+        d.select({{ItemId::Part, part}});
+        std::unique_ptr<QMenu> m(w.sheet_menu());
+        QAction *a = action(*m, text);
+        CHECK(a != nullptr);
+        if (a)
+            a->trigger();
+    };
+    shunt(0, "On 2-3");
+    CHECK(d.sheet().parts[0].params.at("shunts") == "2-3");
+    shunt(0, "Off");
+    CHECK(d.sheet().parts[0].params.at("shunts").empty());
+    shunt(1, "On 5-6");
+    CHECK(d.sheet().parts[1].params.at("shunts") == "1-2,5-6");
+    shunt(1, "On 1-2");
+    CHECK(d.sheet().parts[1].params.at("shunts") == "5-6");
+    shunt(0, "On 1-2");
+    d.select({});
+    w.findChild<QAction *>("view.fit")->trigger();
+    shoot(w, "jumpers");
+    d.reset({});
 }
 
 // The colour and size of an LCD come from its right-click menu.
