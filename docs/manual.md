@@ -3,21 +3,22 @@
 1. [Getting started](#getting-started)
 2. [Menus and keys](#menus-and-keys)
 3. [Schematics](#schematics)
-4. [Supplies](#supplies)
-5. [Subcircuits](#subcircuits)
-6. [Protoboards](#protoboards)
-7. [Printed circuit boards](#printed-circuit-boards)
-8. [Running a circuit](#running-a-circuit)
-9. [Analog circuits](#analog-circuits)
-10. [Instruments](#instruments)
-11. [Debugger](#debugger)
-12. [Programs](#programs)
-13. [Chips](#chips)
-14. [Example circuits](#example-circuits)
-15. [Extras](#extras)
-16. [Symbol editor](#symbol-editor)
-17. [Command line](#command-line)
-18. [Tests](#tests)
+4. [Connectors](#connectors)
+5. [Supplies](#supplies)
+6. [Subcircuits](#subcircuits)
+7. [Protoboards](#protoboards)
+8. [Printed circuit boards](#printed-circuit-boards)
+9. [Running a circuit](#running-a-circuit)
+10. [Analog circuits](#analog-circuits)
+11. [Instruments](#instruments)
+12. [Debugger](#debugger)
+13. [Programs](#programs)
+14. [Chips](#chips)
+15. [Example circuits](#example-circuits)
+16. [Extras](#extras)
+17. [Symbol editor](#symbol-editor)
+18. [Command line](#command-line)
+19. [Tests](#tests)
 
 ## Getting started
 
@@ -180,6 +181,43 @@ board:
 - Backspace takes back the last piece.
 - Esc drops it.
 - A right click opens a menu with all of these.
+
+## Connectors
+
+The drawer "Connectors" has the places where wires join a circuit from outside, and jumpers.
+
+- **Solder pad**: one pin, to solder a wire to. On a printed circuit board it is a round pad.
+- **Pin header**: one row of 1 to 20 pins, or two rows of 2 to 20.
+- **Jumper**: pins with shunts on them, in a row of 2 or 3, or in two rows of 2 to 10.
+
+Pads and headers do nothing while the circuit runs: they only join their nets.
+
+### Sizes
+
+A header or a jumper is in the drawer once. Choose its size in its properties: 1x04 is one row of four pins,
+2x05 two rows of five. A part keeps its wires on the pins that are still there when its size changes.
+
+Pins in two rows are numbered across: 1 and 2 face each other, then 3 and 4.
+
+### Jumpers
+
+The parameter "shunts" lists the pairs of pins that shunts join, such as `1-2`, or `1-2,5-6` in two rows. Leave
+it empty for none.
+
+- A shunt joins its two pins as a wire does, but only while the circuit runs. The schematic and the boards keep
+  the two nets apart, so no copper joins them.
+- Click a jumper to move a shunt. In one row, a click on an end pin puts the shunt on that pair or takes it off,
+  and a click on a middle pin moves it along. In two rows, a click puts a shunt on the pair that was clicked, or
+  takes it off.
+- The right-click menu of a jumper lists all its places, under Shunts.
+- While the circuit runs, moving a shunt starts it again, as if the power were off while you moved it.
+
+### On boards
+
+- On a protoboard, a header of one row plugs in across the strips. Wires may end on its pins, as Dupont wires
+  do: they join the strip of the pin.
+- A header of two rows would join its pins in the strips. It stands beside the boards, and wires go to its pins.
+- On a printed circuit board, headers and jumpers get the usual 2.54 mm footprints, and pads a 2.5 mm round pad.
 
 ## Supplies
 
@@ -1173,6 +1211,7 @@ Analog and logic:
 - an op-amp, a comparator, voltage regulators;
 - an LED chaser, a running light with an NE558, CMOS oscillators;
 - an address decoder inside an EPM7064S;
+- `jumper-address`: three shunts set the address of a 74LS138, and one of eight LEDs lights;
 - `keypad`: a 74C923 with 16 keys;
 - `lcd-counter`: a bare static LCD that counts at 2 Hz from 00 after an RC power-on reset. Two CD4543s drive it,
   with the backplane on their phase inputs;

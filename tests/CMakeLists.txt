@@ -106,6 +106,11 @@ small_example(led-chaser " 7\\.[01][0-9]* Hz" --measure CLOCK=2s)
 small_example(decade-counter "UQD: [^\n]* 1\\.0[0-9]* Hz[^\n]*\nTQA: [^\n]* 0\\.5[0-9]* Hz" --measure UQD=2s --measure TQA=12s)
 small_example(address-decoder "ROM_CS_N: 0\\.2[^\n]*\nRAM_CS_N: 3\\.5[^\n]*\nRAM_CS_N: 0\\.2" --set-live SW1.closed=true --set-live SW2.closed=true
               --set-live SW3.closed=true --measure ROM_CS_N=1ms --measure RAM_CS_N=1ms --set-live SW1.closed=false --run 1ms --measure RAM_CS_N=1ms)
+small_example(jumper-address "Y4: 0\\.[0-9]*[^\n]*\nY1: 3\\.5" --measure Y4=1ms --measure Y1=1ms)
+add_test(NAME example-jumper-address-moved COMMAND theseus run ${CMAKE_SOURCE_DIR}/circuits/examples/jumper-address/jumper-address.theseus
+         --set JP1.shunts=3-4,5-6 --run 1ms --measure Y4=1ms --measure Y1=1ms)
+set_tests_properties(example-jumper-address-moved PROPERTIES PASS_REGULAR_EXPRESSION "Y4: 3\\.5[^\n]*\nY1: 0\\."
+                     FAIL_REGULAR_EXPRESSION "warning:;error:")
 small_example(cmos-oscillators " 64[0-9]\\.?[0-9]* Hz.* 24[0-9]\\.?[0-9]* Hz" --measure SCHMITT=50ms --measure DIV16=100ms)
 small_example(quad-timer " 1\\.3[0-9]* Hz" --run 50ms --press SW1=50ms --measure OUT3=4s)
 small_example(87c51-lights "Pattern 1.*Pattern 2" --expect "Pattern 1" --run 100ms --press SW2=20ms --expect "Pattern 2")
