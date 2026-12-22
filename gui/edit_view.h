@@ -19,6 +19,10 @@ class EditView : public QWidget {
     virtual void start_move() = 0; // the selection follows the mouse until the next click
     virtual void transform(bool mirror) = 0; // turns or mirrors what is being placed, moved or selected
     virtual void flip_corner() = 0;          // of the wire being drawn
+    // A wire or track being drawn: it ends at the mouse, or loses its last segment.
+    virtual bool drawing() const = 0;
+    virtual void finish_here() = 0;
+    virtual void take_back() = 0;
     virtual void cancel() = 0;
     virtual Selection everything() const = 0;
 

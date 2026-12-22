@@ -333,7 +333,16 @@ void MainWindow::build_menus() {
 
     c.add({"place.track", "&Track", {}, kOnPcb, kStill}, [this] { pcb_->draw_wire(); });
     c.add({"place.other_side", "Other &side", {K("V")}, kOnPcb, kStill}, [this] { pcb_->switch_layer(); });
-    c.add({"place.finish_track", "&Finish the track", {K("F")}, kOnPcb, kStill}, [this] { pcb_->finish_track(); });
+    c.add({"place.finish_here", "&End here", {K("Return"), K("Enter")}, kEverywhere, kStill, true},
+          [this] { view_->finish_here(); });
+    c.add({"place.take_back", "Take &back the last segment", {K("Backspace")}, kEverywhere, kStill, true},
+          [this] { view_->take_back(); });
+    c.add({"place.finish_track", "&Finish the track to its pad", {K("End")}, kOnPcb, kStill, true},
+          [this] { pcb_->finish_track(); });
+    c.add({"place.front", "To the &front", {K("PgUp")}, kOnPcb, kStill, true}, [this] { pcb_->set_side(Front); });
+    c.add({"place.back", "To the bac&k", {K("PgDown")}, kOnPcb, kStill, true}, [this] { pcb_->set_side(Back); });
+    c.add({"place.narrower", "&Narrower track", {K(",")}, kOnPcb, kStill, true}, [this] { pcb_->step_width(-1); });
+    c.add({"place.wider", "Wi&der track", {K(".")}, kOnPcb, kStill, true}, [this] { pcb_->step_width(1); });
     c.add({"edit.select_net", "Select the &net", {K("U")}, kOnPcb}, [this] { pcb_->select_net(); });
     c.add({"board.net_classes", "Net &classes...", {}, kOnPcb, kStill}, [this] { pcb_->edit_classes(); });
     c.add({"route.update", "&Update from the schematic", {}, kOnPcb, kStill}, [this] { pcb_->update_from_sheet(); });
@@ -498,7 +507,13 @@ void MainWindow::build_menus() {
     QAction *standing = boards->addAction("New boards stand upright", this, [](bool on) { set_vertical_boards(on); });
     standing->setCheckable(true);
     connect(boards, &QMenu::aboutToShow, standing, [standing] { standing->setChecked(vertical_boards()); });
-    c.fill(place, {"place.rest", "place.wire_rest", "-", "place.flip_corner", "place.other_side", "place.finish_track"});
+    c.fill(place, {"place.rest", "place.wire_rest", "-"});
+    // What is done while drawing a wire or a track.
+    QMenu *drawing = place->addMenu("While &drawing");
+    c.fill(drawing, {"place.finish_here", "place.finish_track", "place.take_back", "-", "place.flip_corner",
+                     "place.other_side", "place.front", "place.back", "-", "place.narrower", "place.wider"});
+    for (EditView *v : {static_cast<EditView *>(canvas_), static_cast<EditView *>(board_), static_cast<EditView *>(pcb_)})
+        v->addActions(c.view_actions());
 
     QMenu *route = menuBar()->addMenu("&Route");
     c.limit(route->menuAction(), kOnPcb);
@@ -596,12 +611,15 @@ void MainWindow::show_keys() {
                 "<tr><td><b>A W L T Q V G</b></td><td>Part, wire, label, text, open pin, VCC, GND</td></tr>"
                 "<tr><td><b>M R X E Del</b></td><td>Move, rotate, mirror, properties, delete</td></tr>"
                 "<tr><td><b>/ Esc Home</b></td><td>Flip wire corner, cancel, zoom to fit</td></tr>"
+                "<tr><td><b>While drawing</b></td><td>Enter or double click ends here, Backspace takes back the "
+                "last piece, Esc drops it, right click opens the menu of all these</td></tr>"
                 "<tr><td><b>Ctrl+1 Ctrl+2 Ctrl+3</b></td><td>Schematic, protoboard, printed circuit board</td></tr>"
                 "<tr><td><b>On a protoboard</b></td><td>Click a free hole to start a wire, drag the end of a wire or "
                 "lead to another hole, N takes the next part of the schematic, Shift+W draws flat wires, where "
                 "Shift+click makes corners. Drag the middle of a flat wire to move it aside; 0 to 9 are its colours</td></tr>"
                 "<tr><td><b>On a printed circuit board</b></td><td>W draws a track from a pad, V goes to the other "
-                "side with a via, / turns the corner, double click ends; R turns a part, X puts it on the other side; "
+                "side with a via, / turns the corner, , and . change the width, End lets the router finish it; R turns "
+                "a part, X puts it on the other side; "
                 "drag the edge of the board to size it</td></tr>"
                 "<tr><td><b>F5 Shift+F5 F8</b></td><td>Run or pause, stop, check design</td></tr>"
                 "<tr><td><b>While running</b></td><td>Click push buttons on the sheet to press them</td></tr>"
@@ -1360,6 +1378,16 @@ void MainWindow::board_menu(QMenu *menu) {
 
 QMenu *MainWindow::sheet_menu() {
     auto *menu = new QMenu(this);
+    if (view_->drawing()) { // a wire or track on the way
+        for (const char *n : {"place.finish_here", "place.finish_track", "place.take_back", "-", "place.flip_corner",
+                              "place.other_side", "place.narrower", "place.wider", "-", "edit.cancel"})
+            if (std::string(n) == "-")
+                menu->addSeparator();
+            else if (QAction *a = commands_[n]; a->isVisible())
+                menu->addAction(a);
+        menu->setDefaultAction(commands_["place.finish_here"]);
+        return menu;
+    }
     const Selection &sel = doc_.selection();
     if (sel.size() == 1 && sel.begin()->kind == ItemId::Part) {
         const std::string ref = doc_.parts()[sel.begin()->index]->ref, full = doc_.prefix() + ref;

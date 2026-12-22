@@ -32,6 +32,7 @@ struct Command {
     QList<QKeySequence> keys = {};
     unsigned where = kEverywhere;
     unsigned needs = 0; // a command limited to some views also needs kStill
+    bool in_view = false; // its keys work only where one draws, so that text fields keep Enter and Backspace
 };
 
 class Commands {
@@ -42,6 +43,7 @@ class Commands {
     QAction *add_toggle(const Command &, std::function<void(bool)> run); // a command that is on or off
     // A menu entry that is no command, such as a submenu or a separator, shown only in some views.
     void limit(QAction *, unsigned where);
+    QList<QAction *> view_actions() const; // those to add to the views, for their keys
 
     QAction *operator[](const std::string &name) const; // throws std::out_of_range for an unknown name
     // Puts the commands in a menu, in this order; "-" is a separator.

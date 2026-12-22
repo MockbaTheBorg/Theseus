@@ -48,8 +48,17 @@ Colours are JSON files. Preferences > Colours > Edit these colours makes a copy 
 Take parts from the drawers and wire them on the sheet. Instruments are parts too, in the drawer "Instruments".
 
 - Alt+drag a part to place a copy of it.
+- W draws a wire, and so does a click on an open pin. Each click makes a corner; / flips the next one.
 - Right click a chip and choose "Place supply pins" to put its supply pins on the sheet.
 - The parameters of a part are in its properties. Some also appear in its right-click menu.
+
+While a wire or a track is drawn, the same keys work on the schematic, the protoboard and the printed circuit
+board:
+
+- Enter ends it where the mouse is. So does a double click.
+- Backspace takes back the last piece.
+- Esc drops it.
+- A right click opens a menu with all of these.
 
 ## Supplies
 
@@ -285,9 +294,12 @@ A locked part cannot be dragged, turned or mirrored either.
 - W starts a track at a pad or at the end of a track.
 - Each click lays a piece, straight and then at 45 degrees. / turns the corner the other way.
 - V puts a via there and goes on on the other side.
-- The track ends on a pad, on another track, or with a double click or Esc.
+- The track ends on a pad, on another track, with Enter or a double click where the mouse is, or with Esc.
+- Backspace takes back the last piece, and its via.
+- Page Up and Page Down go to the front or the back, with a via when a track is on its way.
+- `,` and `.` make the track narrower or wider. The status line shows its width.
 - Points that are not on copper snap to a grid of 1.27 mm. Shift+click does not snap.
-- F finishes the track: it goes on, with vias if needed, to the nearest pad of its net that it does not reach yet.
+- End finishes the track: it goes on, with vias if needed, to the nearest pad of its net that it does not reach yet.
 
 While you draw, a track walks around the copper of other nets on the same side, when that is not much longer.
 Otherwise it shoves the other tracks aside.

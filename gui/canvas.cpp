@@ -394,6 +394,28 @@ void Canvas::click_wire(Point at) {
         finish_wire();
 }
 
+bool Canvas::drawing() const {
+    return tool_ == DrawWire && !wire_.empty();
+}
+
+void Canvas::finish_here() {
+    if (!drawing())
+        return;
+    const QPointF here = to_sheet(mouse_);
+    click_wire(snap(here.x(), here.y()));
+    finish_wire();
+}
+
+void Canvas::take_back() {
+    if (!drawing())
+        return;
+    if (wire_.size() > 1)
+        wire_.pop_back();
+    else // only where it started
+        wire_.clear();
+    update();
+}
+
 void Canvas::finish_wire() {
     if (wire_.size() > 1) {
         Schematic s = doc_.sheet();
@@ -585,8 +607,8 @@ void Canvas::mouseReleaseEvent(QMouseEvent *e) {
         update_cursor();
         // A right click that did not pan ends the current action.
         if (e->button() == Qt::RightButton && (mouse_ - press_).manhattanLength() < 4) {
-            if (tool_ == DrawWire && wire_.size() > 1)
-                finish_wire();
+            if (drawing())
+                Q_EMIT menu_requested(e->globalPosition().toPoint());
             else if (tool_ != Select || following_)
                 cancel();
             else {
@@ -675,7 +697,7 @@ void Canvas::show_hover() {
     QString text;
     const Schematic &s = doc_.sheet();
     if (tool_ == DrawWire)
-        text = wire_.empty() ? "Click to start a wire" : "Click to turn or connect, / flips the corner, Esc cancels";
+        text = wire_.empty() ? "Click to start a wire" : "Click to turn or connect, / flips the corner, Backspace takes back, Enter ends here, Esc cancels";
     else if (tool_ == Place)
         text = "Click to place, R rotates, X mirrors, Esc ends";
     else if (const auto hit = item_at(here)) {

@@ -22,6 +22,9 @@ class Canvas : public EditView {
     void start_move() override;
     void transform(bool mirror) override;
     void flip_corner() override;
+    bool drawing() const override;
+    void finish_here() override;
+    void take_back() override;
     void cancel() override;
     Selection everything() const override;
 

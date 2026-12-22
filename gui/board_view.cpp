@@ -672,6 +672,27 @@ std::optional<std::size_t> BoardView::segment_at(const BoardWire &w, QPointF at)
     return best;
 }
 
+bool BoardView::drawing() const {
+    return tool_ == DrawWire && !wire_.empty();
+}
+
+void BoardView::finish_here() {
+    if (drawing())
+        click_wire(plug(to_sheet(mouse_)));
+    update();
+}
+
+void BoardView::take_back() {
+    if (!drawing())
+        return;
+    if (flat_ && wire_.size() > 1)
+        wire_.pop_back();
+    else
+        wire_.clear();
+    show_hover();
+    update();
+}
+
 void BoardView::click_wire(Point at) {
     const bool post = posts_.contains(at), hole = doc_.board().board_at(at) != nullptr;
     if (flat_ && !wire_.empty() && hole && !Holes(doc_.board(), doc_.store).free(at) && at != wire_.back()) {
@@ -961,7 +982,9 @@ void BoardView::mouseReleaseEvent(QMouseEvent *e) {
         panning_ = false;
         update_cursor();
         if (e->button() == Qt::RightButton && (mouse_ - press_).manhattanLength() < 4) {
-            if (tool_ != Select || following_) {
+            if (drawing()) {
+                Q_EMIT menu_requested(e->globalPosition().toPoint());
+            } else if (tool_ != Select || following_) {
                 cancel();
             } else {
                 const auto hit = item_at(here);
@@ -1045,7 +1068,7 @@ void BoardView::show_hover() {
         text = "It cannot be there: " + QString::fromStdString(refusal_);
     } else if (tool_ == DrawWire) {
         text = wire_.empty() ? "Click a free hole or a connector to start a wire"
-               : flat_       ? "Click a hole to end the wire, Shift+click or click beside the holes to make a corner, / flips the last one, 0 to 9 change the colour, Esc cancels"
+               : flat_       ? "Click a hole to end the wire, Shift+click or click beside the holes to make a corner, / flips the last one, Backspace takes back, 0 to 9 change the colour, Esc cancels"
                              : "Click a hole or a connector to end the wire, 0 to 9 change the colour, Esc cancels";
         if (!wire_.empty() && at_now != wire_.front())
             text = wire_text(drawn_wire(at_now)) + "   " + text;

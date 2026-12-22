@@ -23,6 +23,8 @@ QAction *Commands::make(const Command &c) {
         if (!k.isEmpty() && !keys.contains(k))
             keys.push_back(k);
     a->setShortcuts(keys);
+    if (c.in_view)
+        a->setShortcutContext(Qt::WidgetShortcut);
     entries_.push_back({c, a});
     by_name_[c.name] = a;
     return a;
@@ -43,6 +45,14 @@ QAction *Commands::add_toggle(const Command &c, std::function<void(bool)> run) {
 
 void Commands::limit(QAction *a, unsigned where) {
     limited_.push_back({a, where});
+}
+
+QList<QAction *> Commands::view_actions() const {
+    QList<QAction *> out;
+    for (const auto &[c, a] : entries_)
+        if (c.in_view)
+            out.push_back(a);
+    return out;
 }
 
 QAction *Commands::operator[](const std::string &name) const {

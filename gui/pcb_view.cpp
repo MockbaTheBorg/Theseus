@@ -343,6 +343,7 @@ void PcbView::switch_layer() {
             return x.pad->drill && x.at == *route_;
         });
         if (!there && !pad) {
+            back_.push_back({*route_, layer_});
             b.vias.push_back({*route_, b.rules.via, b.rules.via_drill});
             const Point keep = *route_;
             doc_.commit(std::move(b), doc_.selection());
@@ -964,7 +965,7 @@ std::vector<Track> PcbView::leg(Point to) const {
     if (doc_.pcb().single() && layer_ == Front && to != a) // a wire jumper
         return {{a, to, kJumper, Front}};
     const Point corner = diagonal_first_ ? Point{a.x + sx * m, a.y + sy * m} : Point{to.x - sx * m, to.y - sy * m};
-    const int width = doc_.pcb().rules.track_of(route_net_);
+    const int width = track_width();
     std::vector<Track> out;
     for (auto [from, end] : {std::pair{a, corner}, std::pair{corner, to}})
         if (from != end)
@@ -1038,7 +1039,7 @@ void PcbView::tidy() {
 
 void PcbView::finish_track() {
     if (running_ || tool_ != Route || !route_) {
-        Q_EMIT refused("Start a track first: F finishes it to the nearest pad of its net");
+        Q_EMIT refused("Start a track first: End finishes it to the nearest pad of its net");
         return;
     }
     const Wayfinder *f = finder();
@@ -1068,11 +1069,14 @@ void PcbView::click_route(Point at) {
     if (!route_) {
         route_ = at;
         route_net_ = net_at(at);
+        width_.reset();
+        back_.clear();
         show_hover();
         return;
     }
     if (at == *route_)
         return;
+    back_.push_back({*route_, layer_});
     Pcb b = doc_.pcb();
     const std::vector<Track> legs = legs_to(at);
     const std::vector<Track> straight = leg(at);
@@ -1096,7 +1100,67 @@ void PcbView::click_route(Point at) {
     }
     doc_.commit(std::move(b));
     route_ = ends ? std::nullopt : std::optional<Point>(at);
+    if (!route_)
+        back_.clear();
     show_hover();
+}
+
+bool PcbView::drawing() const {
+    return tool_ == Route && route_;
+}
+
+void PcbView::finish_here() {
+    if (!drawing())
+        return;
+    click_route(snapped(to_sheet(mouse_), false));
+    route_.reset();
+    back_.clear();
+    show_hover();
+    update();
+}
+
+void PcbView::take_back() {
+    if (!drawing())
+        return;
+    if (back_.empty()) { // nothing laid yet
+        route_.reset();
+    } else {
+        const Step last = back_.back();
+        back_.pop_back();
+        doc_.undo();
+        route_ = last.at;
+        layer_ = last.layer;
+    }
+    show_hover();
+    update();
+}
+
+void PcbView::set_side(Layer side) {
+    if (side != layer_)
+        switch_layer();
+}
+
+int PcbView::track_width() const {
+    return width_ ? *width_ : doc_.pcb().rules.track_of(route_net_);
+}
+
+void PcbView::step_width(int steps) {
+    if (!drawing())
+        return;
+    // In 0.01 mm. Never narrower than the rules allow.
+    static constexpr int kWidths[] = {15, 20, 25, 30, 40, 50, 65, 80, 100, 130, 150, 200, 250};
+    const int now = track_width(), least = doc_.pcb().rules.track;
+    int i = 0;
+    while (i + 1 < static_cast<int>(std::size(kWidths)) && kWidths[i] < now)
+        i++;
+    if (steps < 0 && kWidths[i] >= now)
+        i = std::max(0, i - 1);
+    else if (steps > 0)
+        i = std::min(static_cast<int>(std::size(kWidths)) - 1, kWidths[i] > now ? i : i + 1);
+    width_ = std::max(kWidths[i], least);
+    walked_.reset();
+    show_hover();
+    update();
 }
 
 // ---------------------------------------------------------------- selecting and moving
@@ -1318,7 +1382,9 @@ void PcbView::mouseReleaseEvent(QMouseEvent *e) {
         panning_ = false;
         setCursor(tool_ == Select ? Qt::ArrowCursor : Qt::CrossCursor);
         if (e->button() == Qt::RightButton && (mouse_ - press_).manhattanLength() < 4) {
-            if (tool_ != Select || following_) {
+            if (drawing()) {
+                Q_EMIT menu_requested(e->globalPosition().toPoint());
+            } else if (tool_ != Select || following_) {
                 cancel();
             } else {
                 const auto hit = item_at(here);
@@ -1402,9 +1468,10 @@ void PcbView::show_hover() {
     const QString side = layer_ == Front ? "front" : "back";
     QStringList words;
     if (tool_ == Route)
-        words << (route_ ? "Click to lay the track on the " + side +
-                               ", V changes the side with a via, / turns the corner, F finishes it to the nearest pad, "
-                               "double click or Esc ends"
+        words << (route_ ? QString("Click to lay the track, %1 mm, on the %2; V changes the side with a via, / turns "
+                                   "the corner, Backspace takes back, Enter ends here, End finishes it to the nearest pad")
+                               .arg(track_width() / 100.0, 0, 'f', 2)
+                               .arg(side)
                          : "Click a pad or a track to start a track on the " + side + ", V changes the side");
     for (std::size_t i = 0; i < pads_.size(); i++) {
         const PlacedPad &x = pads_[i];

@@ -134,6 +134,12 @@ struct Hand { // works on the sheet in its own coordinates
         return QPoint(int(std::lround((p.x - o.x()) * scale)), int(std::lround((p.y - o.y()) * scale)));
     }
     void move(Point p) { QTest::mouseMove(&view(), at(p)); }
+    // A move with no button held, which QTest::mouseMove does not always deliver.
+    void hover(Point p) {
+        const QPointF local = at(p);
+        QMouseEvent e(QEvent::MouseMove, local, view().mapToGlobal(local), Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+        QApplication::sendEvent(&view(), &e);
+    }
     void click(Point p) {
         move(p);
         QTest::mouseClick(&view(), Qt::LeftButton, {}, at(p));
@@ -146,6 +152,8 @@ struct Hand { // works on the sheet in its own coordinates
         QTest::mouseRelease(&view(), Qt::LeftButton, m, at(b));
     }
     void key(Qt::Key k, Qt::KeyboardModifiers m = {}) { QTest::keyClick(&w, k, m); }
+    // As the keyboard does: to the widget that has the focus, here the view.
+    void type(Qt::Key k) { QTest::keyClick(QApplication::focusWidget(), k); }
 };
 
 void drawing(MainWindow &w, const Library &lib) {
@@ -183,6 +191,23 @@ void drawing(MainWindow &w, const Library &lib) {
     h.key(Qt::Key_Slash);
     h.click({0, 508}); // up, around the corner, ending on the first wire
     h.key(Qt::Key_Escape);
+    // Backspace takes back a corner, Enter ends the wire where the mouse is.
+    {
+        const Schematic kept = sheet();
+        h.key(Qt::Key_W);
+        h.click({10160, 10160});
+        h.click({11176, 10160});
+        h.type(Qt::Key_Backspace);
+        CHECK(w.canvas().drawing());
+        h.hover({10160, 11176});
+        h.type(Qt::Key_Return);
+        CHECK(!w.canvas().drawing() && sheet().wires.size() == kept.wires.size() + 1);
+        CHECK(std::any_of(sheet().wires.begin(), sheet().wires.end(), [](const Wire &x) {
+            return std::minmax(x.a, x.b) == std::minmax(Point{10160, 10160}, Point{10160, 11176});
+        }));
+        h.key(Qt::Key_Escape);
+        w.document().commit(Schematic(kept));
+    }
     auto n = nets();
     CHECK((!n[{"U1", "1A"}].empty() && n[{"U1", "1A"}] == n[{"R1", "2"}]));
     CHECK((n[{"SW1", "2"}] == n[{"R1", "2"}]) || (n[{"SW1", "1"}] == n[{"R1", "2"}]));
@@ -315,6 +340,18 @@ void protoboard(MainWindow &w) {
     h.click(hole('d', 12));
     h.click(hole('d', 12)); // both ends in one hole: nothing happens
     h.key(Qt::Key_Escape);
+    h.key(Qt::Key_Escape);
+    CHECK(board().wires.size() == 2);
+    // Backspace drops the start of a wire, Enter ends it at the hole under the mouse.
+    h.key(Qt::Key_W);
+    h.click(hole('d', 12));
+    h.type(Qt::Key_Backspace);
+    CHECK(!w.board().drawing());
+    h.click(hole('d', 12));
+    h.hover(hole('d', 20));
+    h.type(Qt::Key_Return);
+    CHECK(board().wires.size() == 3 && board().wires[2].points.back() == hole('d', 20));
+    h.key(Qt::Key_Z, Qt::ControlModifier);
     h.key(Qt::Key_Escape);
     CHECK(board().wires.size() == 2);
     shoot(w, "board");
@@ -1352,13 +1389,42 @@ void pcb(MainWindow &w, const QString &folder) {
         d.commit(std::move(x));
         h.key(Qt::Key_W);
         h.click({1616, 600}); // pad 2 of R1
-        h.key(Qt::Key_F);
+        h.key(Qt::Key_End);
         const Comparison f = compare(d.project().schematic, d.pcb(), d.store);
         CHECK(f.missing.size() == 1 && f.missing[0].net != "MID" && check_rules(d.pcb(), d.store).empty());
         h.key(Qt::Key_Escape);
         h.key(Qt::Key_Z, Qt::ControlModifier);
         h.key(Qt::Key_Z, Qt::ControlModifier);
         CHECK(d.pcb().tracks.size() == 8);
+    }
+
+    // While a track is drawn, . makes it wider, Backspace takes back the via and then the leg, and Enter ends it
+    // where the mouse is.
+    {
+        const Pcb before = d.pcb();
+        Pcb x = d.pcb();
+        x.tracks.erase(x.tracks.begin() + 2, x.tracks.end());
+        x.vias.clear();
+        d.commit(std::move(x));
+        const std::size_t tracks = d.pcb().tracks.size();
+        h.type(Qt::Key_PageUp); // the front
+        CHECK(w.pcb().layer() == Front);
+        h.key(Qt::Key_W);
+        h.click({1616, 600}); // pad 2 of R1
+        h.type(Qt::Key_Period);
+        h.click({1616, 850});
+        CHECK(d.pcb().tracks.size() > tracks && d.pcb().tracks.back().width > d.pcb().rules.track_of("MID"));
+        h.key(Qt::Key_V);
+        CHECK(d.pcb().vias.size() == 1 && w.pcb().layer() == Back);
+        h.type(Qt::Key_Backspace);
+        CHECK(d.pcb().vias.empty() && w.pcb().layer() == Front);
+        h.type(Qt::Key_Backspace);
+        CHECK(d.pcb().tracks.size() == tracks && w.pcb().drawing());
+        h.hover({1616, 850});
+        h.type(Qt::Key_Return);
+        CHECK(d.pcb().tracks.size() > tracks && !w.pcb().drawing());
+        h.key(Qt::Key_Escape);
+        d.commit(before);
     }
 
     // L locks a part and unlocks it again.
@@ -1774,6 +1840,7 @@ void subcircuits(MainWindow &w) {
         return nullptr;
     };
     if (QLineEdit *e = field("IO5")) {
+        e->setFocus(); // as a click in it does: then Enter is the field's, not the drawing's
         e->selectAll();
         QTest::keyClicks(e, "ROM_CS");
         QTest::keyClick(e, Qt::Key_Return);

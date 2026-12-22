@@ -24,10 +24,15 @@ class PcbView : public EditView {
     void start_move() override;
     void transform(bool mirror) override; // a quarter turn, or to the other side of the board
     void flip_corner() override;          // of the track being drawn
+    bool drawing() const override;
+    void finish_here() override;
+    void take_back() override; // the last segment, and the via, as with undo
     void cancel() override;
     Selection everything() const override;
     void show_missing(bool on);
     void switch_layer(); // and a via where the track being drawn has got to
+    void set_side(theseus::Layer); // the same, to one side
+    void step_width(int steps);    // of the track being drawn: wider, or narrower when negative
     void update_from_sheet();
     void autoroute(); // the connections that the board still misses
     void route_and_move(); // all of them again, with parts that make room
@@ -99,6 +104,13 @@ class PcbView : public EditView {
     std::optional<theseus::Pcb> preview_; // during a move
     std::optional<theseus::Point> route_; // the last point of the track being drawn
     std::string route_net_;               // the net it started on, for the width of its class
+    std::optional<int> width_;            // chosen for the track being drawn, instead of that of its class
+    struct Step {
+        theseus::Point at;
+        theseus::Layer layer;
+    };
+    std::vector<Step> back_; // where the track being drawn was before each step it made, to take them back
+    int track_width() const;
     theseus::CopperNets intended_; // what each pad is meant for, by the sheet
     mutable std::unique_ptr<theseus::Wayfinder> finder_;
     mutable std::unique_ptr<theseus::Clearance> clearance_;
