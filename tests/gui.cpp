@@ -800,7 +800,7 @@ void afterglow() {
 // The project with every instrument: groups, colours, trigger and decoder of the analyzer; displays of the scope.
 void every_instrument(MainWindow &w, const QString &circuits) {
     Project p;
-    p.load((circuits + "/../examples/instruments/instruments.theseus").toStdString());
+    p.load((circuits + "/../instruments/instruments.theseus").toStdString());
     w.document().reset(std::move(p));
     CHECK(w.run());
     const auto param = [&](const char *ref, const char *key) {
@@ -903,7 +903,7 @@ void every_instrument(MainWindow &w, const QString &circuits) {
 // Instruments on the running board.
 void operating(MainWindow &w, const QString &circuits) {
     Project p;
-    p.load((circuits + "/../examples/pic-voltmeter/pic-voltmeter.theseus").toStdString());
+    p.load((circuits + "/../pic-voltmeter/pic-voltmeter.theseus").toStdString());
     const auto put = [&](const char *ref, const char *module, int x) {
         Part &q = p.schematic.parts.emplace_back();
         q.ref = ref, q.module = module, q.place.at = {x, -10000};
@@ -1004,7 +1004,7 @@ void operating(MainWindow &w, const QString &circuits) {
 
 // The window of the function generator: its keys and its keypad change the circuit while it runs.
 void function_generator(MainWindow &w, const QString &circuits) {
-    CHECK(w.open(circuits + "/../examples/function-generator/function-generator.theseus"));
+    CHECK(w.open(circuits + "/../function-generator/function-generator.theseus"));
     CHECK(w.run());
     w.open_window("FG1");
     FunctionWindow &f = *w.function_generator("FG1");
@@ -1253,7 +1253,7 @@ void supplies(MainWindow &w) {
 void pcb(MainWindow &w, const QString &folder) {
     Document &d = w.document();
     Hand h{w};
-    w.open(folder + "/../../tests/pcb/divider.theseus");
+    w.open(folder + "/../../../tests/pcb/divider.theseus");
     CHECK(d.project().has_pcb);
     d.set_view(View::Pcb);
     CHECK(d.view() == View::Pcb && w.pcb().isVisible());
@@ -1484,7 +1484,7 @@ void pcb(MainWindow &w, const QString &folder) {
 
 // The examples with analog parts: what the scope draws, meters, knobs and switches.
 void analog(MainWindow &w, const QString &folder) {
-    const QString examples = folder + "/../examples/";
+    const QString examples = folder + "/../";
     auto wheel = [&](const char *ref, int steps) {
         QPointF at;
         for (const Part &x : w.document().sheet().parts)
@@ -2170,7 +2170,7 @@ int main(int argc, char **argv) {
         stopping(w);
         for (int i = 1; i <= rounds; i++)
             for (bool on_board : {false, true})
-                mischief(w, folder + (i % 2 ? "/z80-pio-leds/z80-pio-leds.theseus" : "/examples/led-chaser/led-chaser.theseus"), on_board, unsigned(i), 400);
+                mischief(w, folder + (i % 2 ? "/z80-pio-leds/z80-pio-leds.theseus" : "/led-chaser/led-chaser.theseus"), on_board, unsigned(i), 400);
         damage(w, folder + "/z80-pio-leds/z80-pio-leds.theseus");
         w.document().reset({});
     }

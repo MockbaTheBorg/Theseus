@@ -26,7 +26,7 @@ add_test(NAME lcd COMMAND test_lcd ${CMAKE_BINARY_DIR}/modules)
 
 add_executable(test_design design.cpp)
 target_link_libraries(test_design PRIVATE theseus_design)
-add_test(NAME design COMMAND test_design ${CMAKE_BINARY_DIR}/modules ${CMAKE_SOURCE_DIR}/circuits/z80-pio-leds)
+add_test(NAME design COMMAND test_design ${CMAKE_BINARY_DIR}/modules ${CMAKE_SOURCE_DIR}/circuits/examples/z80-pio-leds)
 set_tests_properties(design PROPERTIES PROCESSORS 8) # it routes on 8 threads, and has a limit of time for that
 add_executable(test_one_layer one_layer.cpp)
 target_link_libraries(test_one_layer PRIVATE theseus_design)
@@ -56,7 +56,7 @@ if(TARGET theseus_gui_parts)
   if(THESEUS_EXTRAS)
     set(gui_searle searle=${CMAKE_SOURCE_DIR}/extras/circuits/searle-z80)
   endif()
-  add_test(NAME gui COMMAND test_gui ${CMAKE_BINARY_DIR}/modules ${CMAKE_SOURCE_DIR}/circuits/z80-pio-leds ${gui_searle})
+  add_test(NAME gui COMMAND test_gui ${CMAKE_BINARY_DIR}/modules ${CMAKE_SOURCE_DIR}/circuits/examples/z80-pio-leds ${gui_searle})
   add_executable(test_debugger debugger.cpp)
   target_link_libraries(test_debugger PRIVATE theseus_gui_parts)
   add_test(NAME debugger COMMAND test_debugger ${CMAKE_BINARY_DIR}/modules ${CMAKE_SOURCE_DIR}/circuits)
@@ -90,10 +90,6 @@ add_dependencies(test_z80_zex modules_cpu_z80)
 file(GLOB_RECURSE projects ${CMAKE_SOURCE_DIR}/circuits/*.theseus)
 add_test(NAME programs COMMAND sh -c "for p in \"$@\"; do $<TARGET_FILE:theseus> build \"$p\" || exit 1; done" sh ${projects})
 set_tests_properties(programs PROPERTIES FIXTURES_SETUP programs FAIL_REGULAR_EXPRESSION "error")
-function(example name expected)
-  add_test(NAME example-${name} COMMAND theseus run ${CMAKE_SOURCE_DIR}/circuits/${name}/${name}.theseus ${ARGN})
-  set_tests_properties(example-${name} PROPERTIES PASS_REGULAR_EXPRESSION "${expected}" FAIL_REGULAR_EXPRESSION "warning:;error:")
-endfunction()
 function(small_example name expected)
   add_test(NAME example-${name} COMMAND theseus run ${CMAKE_SOURCE_DIR}/circuits/examples/${name}/${name}.theseus --run 20ms ${ARGN})
   set_tests_properties(example-${name} PROPERTIES PASS_REGULAR_EXPRESSION "${expected}" FAIL_REGULAR_EXPRESSION "warning:;error:")
@@ -139,7 +135,7 @@ small_example(tft-sd "38;2;0;0;255m" --run 600ms --look DS1)
 small_example(lcd-counter "DS1: -bc----- abcdef--" --run 5s --look DS1)
 small_example(speaker-booster "OUT: -1\\.[45][0-9]* to 1\\.[45][0-9]* V[^\n]* 1000 Hz" --measure OUT=5ms)
 # The light stays at one LED for 79 ms, and the button turns it round.
-example(z80-pio-leds "1\\.[56][0-9]* Hz" --run 100ms --press SW2=20ms --measure LED1=2s)
+small_example(z80-pio-leds "1\\.[56][0-9]* Hz" --run 100ms --press SW2=20ms --measure LED1=2s)
 
 # Printed circuit boards: a divider that runs from its copper, the files for the factory, and parts of a sheet put
 # on a new board without touching each other.
@@ -180,7 +176,7 @@ board_example(examples/sound-effects " 4\\.0[0-9]* Hz" --measure SLFC=2s)
 board_example(examples/crystals " 2 Hz" --measure TWO_HERTZ=3s)
 board_example(examples/led-chaser " 7\\.[01][0-9]* Hz" --measure CLOCK=2s)
 board_example(examples/voltage-regulators "mean 4\\.99[0-9]* V" --run 20ms --measure +5V=1ms)
-board_example(z80-pio-leds "1\\.[56][0-9]* Hz"
+board_example(examples/z80-pio-leds "1\\.[56][0-9]* Hz"
               --run 100ms --press SW2=20ms --measure LED1=2s)
 
 # A VCD file has the voltages of analog nets as real numbers.

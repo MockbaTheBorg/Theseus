@@ -198,7 +198,7 @@ int main(int argc, char **argv) {
     names(lib);
     jumpers(lib, circuits / "examples");
     making_room(lib, circuits / "examples");
-    round_copper(lib, circuits / "z80-pio-leds");
+    round_copper(lib, circuits / "examples/z80-pio-leds");
     std::printf("%s\n", failures ? "FAILED" : "one layer ok");
     return failures != 0;
 }

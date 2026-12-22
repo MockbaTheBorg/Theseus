@@ -387,7 +387,7 @@ void track_editing(const Library &lib, const fs::path &folder) {
 
     // A class for GND: the rules want its tracks 0.6 mm wide, the router lays them so, and the file keeps it.
     Project p;
-    p.load(folder / "../../tests/pcb/divider.theseus");
+    p.load(folder / "../../../tests/pcb/divider.theseus");
     const Netlist sheet = extract_netlist(p.schematic, store);
     p.pcb.rules.classes = {{"Power", 60, 25, {"GND"}}};
     CHECK(check_rules(p.pcb, store).empty());
@@ -411,7 +411,7 @@ void track_editing(const Library &lib, const fs::path &folder) {
     // A wall of no net down the board on both sides, with two doors that only a track on the grid of 0.3175 mm
     // passes: MID and GND go through them.
     Project walled;
-    walled.load(folder / "../../tests/pcb/divider.theseus");
+    walled.load(folder / "../../../tests/pcb/divider.theseus");
     walled.pcb.tracks.clear();
     for (const Layer side : {Front, Back})
         for (const auto [top, bottom] : {std::pair{60, 607}, {727, 1242}, {1362, 1640}})
@@ -430,7 +430,7 @@ void track_editing(const Library &lib, const fs::path &folder) {
 void tightening(const Library &lib, const fs::path &folder) {
     SymbolStore store(lib);
     Project p;
-    p.load(folder / "../../tests/pcb/divider.theseus");
+    p.load(folder / "../../../tests/pcb/divider.theseus");
     Pcb &b = p.pcb;
     const Netlist sheet = extract_netlist(p.schematic, store);
     b.tracks.erase(b.tracks.begin() + 2, b.tracks.begin() + 5); // MID, from R1 at (1616, 600) to R2 at (600, 1100)
@@ -467,7 +467,7 @@ void tightening(const Library &lib, const fs::path &folder) {
 void hand_routing(const Library &lib, const fs::path &folder) {
     SymbolStore store(lib);
     Project p;
-    p.load(folder / "../../tests/pcb/divider.theseus");
+    p.load(folder / "../../../tests/pcb/divider.theseus");
     Pcb b = p.pcb;
     const Netlist sheet = extract_netlist(p.schematic, store);
     b.tracks.erase(b.tracks.begin() + 2, b.tracks.begin() + 5); // MID, from R1 at (1616, 600) to R2 at (600, 1100)
@@ -503,7 +503,7 @@ void hand_routing(const Library &lib, const fs::path &folder) {
 void arranging(const Library &lib, const fs::path &folder) {
     SymbolStore store(lib);
     Project p;
-    p.load(folder / "../examples/led-chaser/led-chaser.theseus"); // small enough to be arranged in a second
+    p.load(folder / "../led-chaser/led-chaser.theseus"); // small enough to be arranged in a second
     Pcb b = pcb_from_sheet(p.schematic, store);
     b.parts[0].locked = true;
     const Placement kept = b.parts[0].place;
@@ -642,7 +642,7 @@ void routing(const Library &lib, const fs::path &folder) {
 void specctra(const Library &lib, const fs::path &folder) {
     SymbolStore store(lib);
     Project p;
-    p.load(folder / "../../tests/pcb/divider.theseus");
+    p.load(folder / "../../../tests/pcb/divider.theseus");
     const Netlist sheet = extract_netlist(p.schematic, store);
     p.pcb.rules.classes = {{"Power", 60, 25, {"GND"}}};
     const std::string dsn = dsn_text(p.pcb, store, sheet);
@@ -671,7 +671,7 @@ void specctra(const Library &lib, const fs::path &folder) {
 void planes(const Library &lib, const fs::path &folder) {
     SymbolStore store(lib);
     Project p;
-    p.load(folder / "../../tests/pcb/divider.theseus");
+    p.load(folder / "../../../tests/pcb/divider.theseus");
     Pcb &b = p.pcb;
     b.tracks.erase(b.tracks.begin() + 5, b.tracks.end()); // those of GND
     CHECK(compare(p.schematic, b, store).missing.size() == 1);
@@ -725,7 +725,7 @@ void planes(const Library &lib, const fs::path &folder) {
 void silkscreen(const Library &lib, const fs::path &folder) {
     SymbolStore store(lib);
     Project p;
-    p.load(folder / "../../tests/pcb/divider.theseus");
+    p.load(folder / "../../../tests/pcb/divider.theseus");
     p.pcb.texts = {{"DIVIDER 1.0", {1000, 300}, 150, 0, Front}, {"UNDER", {1000, 1500}, 100, 1, Back}};
     p.pcb.parts[1].place.mirror = true; // R2 on the back
     p.pcb.names = false; // references only
@@ -884,7 +884,7 @@ void shapes() {
 void kicad(const Library &lib, const fs::path &folder) {
     SymbolStore store(lib);
     Project p;
-    p.load(folder / "../../tests/pcb/divider.theseus");
+    p.load(folder / "../../../tests/pcb/divider.theseus");
     p.pcb.texts = {{"SAY \"HI\"", {1000, 300}, 150, 1, Back}};
     p.pcb.zones = {{"GND", Back}};
     const Netlist sheet = extract_netlist(p.schematic, store);

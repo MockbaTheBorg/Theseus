@@ -1051,7 +1051,7 @@ Z80:
 
 - `z80-ctc-lamps`: a small Z80 computer with a CTC, an 82C55 and a ULN2003. Its program `lamps.asm` runs on
   interrupts.
-- `circuits/z80-pio-leds`: a Z80 that moves a light over eight LEDs through a PIO. Its program is `leds.asm`.
+- `z80-pio-leds`: a Z80 that moves a light over eight LEDs through a PIO. Its program is `leds.asm`.
 
 8051:
 

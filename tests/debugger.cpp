@@ -104,7 +104,7 @@ int main(int argc, char **argv) {
     const fs::path circuits = argv[2];
     cpu(lib, circuits / "examples/pic-clock/pic-clock.theseus", "U1");
     cpu(lib, circuits / "examples/87c51-lights/87c51-lights.theseus", "U1");
-    cpu(lib, circuits / "z80-pio-leds/z80-pio-leds.theseus", "U1");
+    cpu(lib, circuits / "examples/z80-pio-leds/z80-pio-leds.theseus", "U1");
     cpu(lib, circuits / "examples/msp430-meter/msp430-meter.theseus", "U1");
     std::printf(failures ? "%d failures\n" : "debugger ok\n", failures);
     return failures != 0;

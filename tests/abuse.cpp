@@ -392,7 +392,7 @@ void garbage(const Library &lib, const fs::path &circuits) {
     const fs::path folder = fs::temp_directory_path() / ("theseus-garbage" + std::to_string(getpid()));
     fs::create_directories(folder);
     // The Z80 computers of the examples, as they are drawn. Their programs need not be made: the ROM gets garbage.
-    for (const char *name : {"z80-pio-leds/z80-pio-leds", "examples/z80-ctc-lamps/z80-ctc-lamps"}) {
+    for (const char *name : {"examples/z80-pio-leds/z80-pio-leds", "examples/z80-ctc-lamps/z80-ctc-lamps"}) {
         Project project;
         project.load(circuits / (std::string(name) + ".theseus"));
         SymbolStore store(lib);
