@@ -245,6 +245,7 @@ class Simulator final : public Host {
         std::vector<Output> outputs;
         Time first_edge = 0; // nothing moves before this
         bool quiet = false;  // has quiet edges
+        bool direct = false; // run_clock() can do its edges
         bool listen = false; // see at the next edge which edges somebody waits for
 
         Time next_time() const { return start + edges[next].offset; }
@@ -343,6 +344,7 @@ class Simulator final : public Host {
     Time next_loud_edge(const Wave &) const; // the next one that somebody waits for
     void find_quiet_edges(Wave &);
     void apply_quiet_edges();
+    void run_clock(Time end);
     void hear_all(const Group &);
     void add_driver(Connection &);
     void run_waves();
@@ -357,6 +359,7 @@ class Simulator final : public Host {
     Levels resolve_shared(Group &, Word &conflict) const;
     void track_conflicts(Group &, Word now);
     void settle();
+    void call_changed();
 
     Options options_;
     std::vector<ModuleSlot> modules_;
@@ -373,6 +376,7 @@ class Simulator final : public Host {
     std::vector<int> dirty_gates_;
     std::vector<Wave> waves_;
     bool quiet_ = false; // some wave has quiet edges
+    bool tuned_ = false; // some wave has quiet edges or is direct
     std::vector<std::pair<Time, int>> wave_queue_; // heap of the next edge of each wave
     std::vector<Group *> dirty_groups_;
     std::vector<ModuleSlot *> dirty_modules_;

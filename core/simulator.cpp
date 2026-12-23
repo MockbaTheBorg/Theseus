@@ -330,7 +330,7 @@ void Simulator::arrange_wave(Wave &w) {
     }
     std::stable_sort(w.edges.begin(), w.edges.end(),
                      [](const Wave::Edge &a, const Wave::Edge &b) { return a.offset < b.offset; });
-    w.quiet = false; // the new edges are not
+    w.quiet = w.direct = false; // until its next edge
     w.listen = !on_net;
     w.next = 0;
     w.cycle = std::floor(static_cast<double>(now_) / w.period);
@@ -350,6 +350,7 @@ void Simulator::queue_waves() {
             wave_queue_.push_back({wake_time(w), static_cast<int>(i)});
     std::make_heap(wave_queue_.begin(), wave_queue_.end(), std::greater<>());
     quiet_ = std::any_of(waves_.begin(), waves_.end(), [](const Wave &w) { return w.quiet; });
+    tuned_ = std::any_of(waves_.begin(), waves_.end(), [](const Wave &w) { return w.quiet || w.direct; });
 }
 
 Time Simulator::next_loud_edge(const Wave &w) const {
@@ -368,12 +369,15 @@ Time Simulator::next_loud_edge(const Wave &w) const {
 [[gnu::noinline, gnu::cold]] void Simulator::find_quiet_edges(Wave &w) {
     w.listen = false;
     std::size_t quiet = 0;
+    w.direct = true;
     for (Wave::Edge &e : w.edges) {
         const Connection &c = *e.connection;
         Group &g = *c.group;
         const bool gated = std::any_of(g.gates.begin(), g.gates.end(),
                                        [&](const GateInput &i) { return !gates_[i.gate].in_wave; });
-        e.quiet = c.drives && g.nets.size() == 1 && g.drivers.size() == 1 && !g.solver && !gated &&
+        const bool plain = c.drives && g.nets.size() == 1 && g.drivers.size() == 1 && !g.solver && !gated;
+        w.direct &= plain && (&e == w.edges.data() || (&e)[-1].offset != e.offset);
+        e.quiet = plain &&
                   std::none_of(g.listeners.begin(), g.listeners.end(), [&](const Listener &l) {
                       const PinWatch &p = *l.watch;
                       return (p.any | (e.high ? p.rise : p.fall)) >> l.left & 1;
@@ -384,6 +388,7 @@ Time Simulator::next_loud_edge(const Wave &w) const {
         w.edges[0].quiet = false, quiet--;
     w.quiet = quiet > 0;
     quiet_ |= w.quiet;
+    tuned_ |= w.quiet || w.direct;
     if (w.quiet) // a module that wants more from here on has to say so again: see attach()
         for (const Wave::Edge &e : w.edges)
             for (const Listener &l : e.connection->group->listeners)
@@ -646,7 +651,7 @@ void Simulator::drive(Module &m, int first, int count, const Levels &l, Strength
 }
 
 [[gnu::noinline, gnu::cold]] void Simulator::add_driver(Connection &c) {
-    if (quiet_)
+    if (tuned_)
         hear_all(*c.group);
     c.drives = true;
     c.group->drivers.push_back(&c);
@@ -706,11 +711,12 @@ void Simulator::schedule(Module &m, Time delay, std::uint32_t tag) {
 [[gnu::cold]] void Simulator::hear_all(const Group &g) {
     bool found = false;
     for (Wave &w : waves_)
-        if (w.quiet && std::any_of(w.edges.begin(), w.edges.end(),
+        if ((w.quiet || w.direct) &&
+            std::any_of(w.edges.begin(), w.edges.end(),
                                    [&](const Wave::Edge &e) { return e.connection->group == &g; })) {
             for (Wave::Edge &e : w.edges)
                 e.quiet = false;
-            w.quiet = false;
+            w.quiet = w.direct = false;
             w.listen = found = true;
         }
     if (found)
@@ -940,6 +946,16 @@ inline void Simulator::resolve(Group &g) {
     publish(g, r, changed);
 }
 
+inline void Simulator::call_changed() {
+    for (ModuleSlot *m : dirty_modules_) {
+        m->impl->on_change();
+        m->dirty = false;
+        for (PinWatch &w : m->watch)
+            w.changed = 0;
+    }
+    dirty_modules_.clear();
+}
+
 // Applies everything due at now_, then lets the affected modules react, once each.
 void Simulator::settle() {
     if (quiet_)
@@ -977,19 +993,62 @@ void Simulator::settle() {
             modules_[e.module].impl->on_event(e.data);
         due_.clear();
     }
-    for (ModuleSlot *m : dirty_modules_) {
-        m->impl->on_change();
-        m->dirty = false;
-        for (PinWatch &w : m->watch)
-            w.changed = 0;
+    call_changed();
+}
+
+// Most of the time only the clock moves, and what a CPU does inside reaches no pin. As long as nothing else
+// is due, this does edge after edge, each as settle() would, without looking at the rest of the circuit.
+void Simulator::run_clock(Time end) {
+    while (wave_time() < queue_.next() && wave_time() <= end) {
+        Wave &w = waves_[wave_queue_.front().second];
+        if (!w.direct || wave_queue_.size() != 1 || !dirty_groups_.empty())
+            return;
+        now_ = wave_time();
+        if (quiet_)
+            apply_quiet_edges();
+        const Wave::Edge &e = w.edges[w.next];
+        Group &g = *e.connection->group;
+        const bool changes = (g.state.now.val & 1) != e.high || g.state.now.invalid() & 1;
+        e.connection->drive.blend({e.high ? e.mask : 0, 0, 0, 0}, e.mask);
+        g.state.now = e.connection->drive;
+        events_++;
+        w.step();
+        wave_queue_.front().first = wake_time(w);
+        if (!changes)
+            continue;
+        g.state.last_change = g.state.changed_at[0] = now_;
+        for (const Listener &l : g.listeners) {
+            PinWatch &p = *l.watch;
+            const Word hit = (p.any | (e.high ? p.rise : p.fall)) & Word(1) << l.left;
+            if (!hit)
+                continue;
+            p.changed |= hit;
+            if (!l.module->dirty) {
+                l.module->dirty = true;
+                dirty_modules_.push_back(l.module);
+            }
+        }
+        call_changed();
+        if (stop_ || interrupted_.load(std::memory_order_relaxed) || !power_requests_.empty())
+            return;
     }
-    dirty_modules_.clear();
 }
 
 void Simulator::run_until(Time end) {
     stop_ = false;
     int deltas = 0;
     while (!stop_ && !interrupted_.load(std::memory_order_relaxed)) {
+        if (tuned_ && wave_queue_.size() == 1) {
+            const Time before = now_;
+            run_clock(end);
+            if (now_ != before)
+                deltas = 0;
+            if (stop_ || !power_requests_.empty()) {
+                if (!power_requests_.empty())
+                    switch_supplies();
+                continue;
+            }
+        }
         Time t = std::min(queue_.next(), wave_time());
         if (t > end || t == kNever)
             break;

@@ -678,6 +678,87 @@ void small_parts() {
     CHECK(open.net_level(open.find_net("Y3")) == Level::High);
 }
 
+// Listens to a clock and does all that may upset the short ways of the simulator with it: waits for other edges,
+// sleeps, drives at once or later, drives the clock itself, sets alarms and stops the run.
+struct Fickle : Module { // pins: clock, output, input
+    std::vector<Time> seen;
+    void (*stop)(void *) = nullptr;
+    void *sim = nullptr;
+    void look() {
+        seen.insert(seen.end(), {now(), static_cast<Time>(in(0)), changed_at(0), changed(0), static_cast<Time>(in(2)),
+                                 changed_at(2), changed(2)});
+    }
+    void act() {
+        look();
+        const std::uint64_t r = random();
+        if (r % 16 < 3)
+            sensitive(0, static_cast<Edge>(1 + r % 3));
+        if (r >> 8 & 1)
+            drive(1, r >> 9 & 1, (r >> 10 & 3) * ns(23));
+        if ((r >> 12 & 255) == 0) {
+            sensitive(0, Edge::None);
+            schedule(ns(777), 1);
+        }
+        if ((r >> 20 & 511) == 0) {
+            drive(0, true, ns(3));
+            drive(0, Level::Z, ns(90), Strength::Strong, DelayMode::Transport);
+        }
+        if ((r >> 32 & 31) == 0)
+            schedule(static_cast<Time>(r >> 40 & 0x3ffff), 2);
+        if ((r >> 32 & 1023) == 1)
+            stop(sim);
+    }
+    void start() override {
+        sensitive(0, Edge::Rise);
+        sensitive(2);
+    }
+    void on_change() override { act(); }
+    void on_event(std::uint32_t tag) override {
+        look();
+        if (tag == 1)
+            sensitive(0, Edge::Rise);
+    }
+};
+
+void short_ways() {
+    for (int chips : {1, 2, 3})
+        for (std::uint64_t seed = 1; seed <= 20; seed++) {
+            std::vector<Time> seen[2];
+            for (int shown : {0, 1}) { // a simulator that shows every change goes the long way
+                Simulator sim{{Corner::Typ, false, seed}};
+                Params p;
+                p.values["frequency"] = "10000000";
+                const int clock = sim.add_net("CLK"), ring = sim.add_net("A");
+                sim.connect(sim.add_module("X", make_primitive("clock", p), 1), 0, clock);
+                std::vector<Fickle *> all;
+                std::vector<int> nets{ring};
+                for (int i = 1; i < chips; i++)
+                    nets.push_back(sim.add_net("A" + std::to_string(i)));
+                for (int i = 0; i < chips; i++) {
+                    auto m = std::make_unique<Fickle>();
+                    m->sim = &sim;
+                    m->stop = [](void *s) { static_cast<Simulator *>(s)->stop(); };
+                    all.push_back(m.get());
+                    const int id = sim.add_module("F" + std::to_string(i), std::move(m), 3);
+                    sim.connect(id, 0, clock);
+                    sim.connect(id, 1, nets[i]);
+                    sim.connect(id, 2, nets[(i + 1) % chips], true);
+                }
+                if (shown)
+                    sim.on_net = [](int, Level) {};
+                sim.start();
+                for (int k = 1; k <= 200; k++) {
+                    sim.run_until(k * ns(1013));
+                    seen[shown].insert(seen[shown].end(), {sim.now(), static_cast<Time>(sim.net_level(clock)),
+                                                           static_cast<Time>(sim.events())});
+                }
+                for (Fickle *f : all)
+                    seen[shown].insert(seen[shown].end(), f->seen.begin(), f->seen.end());
+            }
+            CHECK(seen[0].size() > 1000 && seen[0] == seen[1]);
+        }
+}
+
 // Our own JSON: reading with comments, faults with their place, and the text written back.
 void json_text() {
     const Json j = Json::parse("// a comment\n{\"b\": [1, -2, 2.5, 1e-5, true, null], /* more */ \"a\": \"x\\u00e9\\n\"}", true);
@@ -727,6 +808,7 @@ int main(int argc, char **argv) {
     clock_is_exact();
     event_order();
     clock_tree();
+    short_ways();
     eeprom();
     instruments();
     supplies();
