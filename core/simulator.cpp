@@ -946,7 +946,26 @@ inline void Simulator::resolve(Group &g) {
     publish(g, r, changed);
 }
 
+inline void Simulator::take_pending(Connection &c, std::uint32_t change) {
+    if (c.pending.size() == 1)
+        c.pending.clear();
+    else
+        c.pending.erase(std::find(c.pending.begin(), c.pending.end(), change));
+}
+
+inline void Simulator::evaluate_dirty() {
+    if (dirty_gates_.empty())
+        return;
+    for (int i : dirty_gates_) {
+        gates_[i].dirty = false;
+        evaluate(gates_[i]);
+    }
+    dirty_gates_.clear();
+}
+
 inline void Simulator::call_changed() {
+    if (dirty_modules_.empty())
+        return;
     for (ModuleSlot *m : dirty_modules_) {
         m->impl->on_change();
         m->dirty = false;
@@ -969,10 +988,7 @@ void Simulator::settle() {
         }
         const Change &p = changes_[e.data];
         Connection &c = *p.connection;
-        if (c.pending.size() == 1)
-            c.pending.clear();
-        else
-            c.pending.erase(std::find(c.pending.begin(), c.pending.end(), e.data));
+        take_pending(c, e.data);
         if (p.mask)
             set_drive(c, p.drive, p.mask);
         free_changes_.push_back(e.data);
@@ -983,11 +999,7 @@ void Simulator::settle() {
         resolve(*g);
     dirty_groups_.clear();
 
-    for (int i : dirty_gates_) {
-        gates_[i].dirty = false;
-        evaluate(gates_[i]);
-    }
-    dirty_gates_.clear();
+    evaluate_dirty();
     if (!due_.empty()) {
         for (const Event &e : due_)
             modules_[e.module].impl->on_event(e.data);
@@ -996,59 +1008,102 @@ void Simulator::settle() {
     call_changed();
 }
 
-// Most of the time only the clock moves, and what a CPU does inside reaches no pin. As long as nothing else
-// is due, this does edge after edge, each as settle() would, without looking at the rest of the circuit.
-void Simulator::run_clock(Time end) {
-    while (wave_time() < queue_.next() && wave_time() <= end) {
-        Wave &w = waves_[wave_queue_.front().second];
-        if (!w.direct || wave_queue_.size() != 1 || !dirty_groups_.empty())
-            return;
-        now_ = wave_time();
-        if (quiet_)
-            apply_quiet_edges();
-        const Wave::Edge &e = w.edges[w.next];
-        Group &g = *e.connection->group;
-        const bool changes = (g.state.now.val & 1) != e.high || g.state.now.invalid() & 1;
-        e.connection->drive.blend({e.high ? e.mask : 0, 0, 0, 0}, e.mask);
-        g.state.now = e.connection->drive;
-        events_++;
-        w.step();
-        wave_queue_.front().first = wake_time(w);
-        if (!changes)
-            continue;
-        g.state.last_change = g.state.changed_at[0] = now_;
-        for (const Listener &l : g.listeners) {
-            PinWatch &p = *l.watch;
-            const Word hit = (p.any | (e.high ? p.rise : p.fall)) & Word(1) << l.left;
-            if (!hit)
-                continue;
-            p.changed |= hit;
-            if (!l.module->dirty) {
-                l.module->dirty = true;
-                dirty_modules_.push_back(l.module);
+// Most of the time a single thing happens at an instant: an edge of the only clock, or one output of one chip
+// that changes. As long as that is so, this does them one after the other, each as settle() would, without
+// looking at the rest of the circuit.
+void Simulator::run_short(Time end) {
+    for (;;) {
+        const Time clock = wave_time(), event = queue_.next();
+        if (clock < event) {
+            if (clock > end || wave_queue_.size() != 1)
+                return;
+            Wave &w = waves_[wave_queue_.front().second];
+            if (!w.direct)
+                return;
+            now_ = clock;
+            if (quiet_)
+                apply_quiet_edges();
+            clock_edge(w);
+        } else {
+            if (event == clock || event > end || event == now_ || !queue_.alone())
+                return;
+            now_ = event;
+            if (quiet_)
+                apply_quiet_edges();
+            const Event e = queue_.pop();
+            events_++;
+            if (e.module >= 0) {
+                modules_[e.module].impl->on_event(e.data);
+            } else {
+                const Change &p = changes_[e.data];
+                Connection &c = *p.connection;
+                take_pending(c, e.data);
+                free_changes_.push_back(e.data);
+                if (!p.mask)
+                    continue;
+                if (!c.drives) [[unlikely]]
+                    add_driver(c);
+                c.drive.blend(p.drive, p.mask);
+                c.group->dirty = p.mask;
+                resolve(*c.group);
+                evaluate_dirty();
+                call_changed();
             }
         }
-        call_changed();
         if (stop_ || interrupted_.load(std::memory_order_relaxed) || !power_requests_.empty())
             return;
     }
+}
+
+// The next edge of a clock that nothing but modules listens to.
+inline void Simulator::clock_edge(Wave &w) {
+    const Wave::Edge &e = w.edges[w.next];
+    Group &g = *e.connection->group;
+    const bool high = e.high, changes = (g.state.now.val & 1) != high || g.state.now.invalid() & 1;
+    e.connection->drive.blend({high ? e.mask : 0, 0, 0, 0}, e.mask);
+    g.state.now = e.connection->drive;
+    events_++;
+    w.step();
+    wave_queue_.front().first = wake_time(w);
+    if (!changes)
+        return;
+    g.state.last_change = g.state.changed_at[0] = now_;
+    if (g.listeners.size() == 1) { // the usual case: a CPU and its clock
+        const Listener l = g.listeners[0];
+        const PinWatch &p = *l.watch;
+        if (const Word hit = (p.any | (high ? p.rise : p.fall)) & Word(1) << l.left) {
+            l.watch->changed = hit;
+            l.module->impl->on_change();
+            l.watch->changed = 0;
+        }
+        return;
+    }
+    for (const Listener &l : g.listeners) {
+        PinWatch &p = *l.watch;
+        const Word hit = (p.any | (high ? p.rise : p.fall)) & Word(1) << l.left;
+        if (!hit)
+            continue;
+        p.changed |= hit;
+        if (!l.module->dirty) {
+            l.module->dirty = true;
+            dirty_modules_.push_back(l.module);
+        }
+    }
+    call_changed();
 }
 
 void Simulator::run_until(Time end) {
     stop_ = false;
     int deltas = 0;
     while (!stop_ && !interrupted_.load(std::memory_order_relaxed)) {
-        if (tuned_ && wave_queue_.size() == 1) {
-            const Time before = now_;
-            run_clock(end);
-            if (now_ != before)
-                deltas = 0;
-            if (stop_ || !power_requests_.empty()) {
-                if (!power_requests_.empty())
-                    switch_supplies();
-                continue;
-            }
-        }
+        const Time before = now_;
+        run_short(end);
+        if (now_ != before)
+            deltas = 0;
+        if (!power_requests_.empty()) [[unlikely]]
+            switch_supplies();
+        if (stop_ || interrupted_.load(std::memory_order_relaxed))
+            continue;
         Time t = std::min(queue_.next(), wave_time());
         if (t > end || t == kNever)
             break;

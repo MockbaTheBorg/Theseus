@@ -245,7 +245,7 @@ class Simulator final : public Host {
         std::vector<Output> outputs;
         Time first_edge = 0; // nothing moves before this
         bool quiet = false;  // has quiet edges
-        bool direct = false; // run_clock() can do its edges
+        bool direct = false; // run_short() can do its edges
         bool listen = false; // see at the next edge which edges somebody waits for
 
         Time next_time() const { return start + edges[next].offset; }
@@ -305,6 +305,10 @@ class Simulator final : public Host {
             if (near_.size() > kNear)
                 spill();
         }
+        bool alone() const { // nothing else is due at the time of the next event
+            const std::size_t n = near_.size();
+            return n > 1 ? near_[n - 2].time != near_[n - 1].time : far_.empty() || far_.front().time != near_[0].time;
+        }
         Event pop() {
             Event e = near_.back();
             near_.pop_back();
@@ -344,7 +348,10 @@ class Simulator final : public Host {
     Time next_loud_edge(const Wave &) const; // the next one that somebody waits for
     void find_quiet_edges(Wave &);
     void apply_quiet_edges();
-    void run_clock(Time end);
+    void run_short(Time end);
+    void clock_edge(Wave &);
+    void take_pending(Connection &, std::uint32_t change);
+    void evaluate_dirty();
     void hear_all(const Group &);
     void add_driver(Connection &);
     void run_waves();
