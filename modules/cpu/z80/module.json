@@ -8,7 +8,8 @@
   "params": {
     "grade": { "default": "8", "values": ["4", "6", "8", "10"], "help": "Speed grade in MHz" },
     "producer": { "default": "zilog", "values": ["zilog", "nec", "st"], "help": "Undocumented SCF/CCF flag behavior" },
-    "cmos": { "default": true, "help": "OUT (C),0 writes FF instead of 00" }
+    "cmos": { "default": true, "help": "OUT (C),0 writes FF instead of 00" },
+    "bus": { "default": "pins", "values": ["pins", "direct"], "help": "direct: reads memory without the pins, which is faster but hides those reads from the rest of the circuit and from the checks of timing" }
   },
   "kicad": { "symbol": "CPU:Z80CPU", "footprint": "Package_DIP:DIP-40_W15.24mm" },
   "pins": [

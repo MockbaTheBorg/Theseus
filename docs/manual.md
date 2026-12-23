@@ -1087,6 +1087,19 @@ The Z80 (Z84C00, grades 4 to 10 MHz) does each machine cycle as the Zilog user m
 It passes ZEXALL, undocumented flags and MEMPTR included. `producer` chooses what SCF and CCF put in the
 undocumented flags.
 
+With `bus` set to `direct` a computer with a Z80 runs two to four times as fast while it calculates, and no faster
+while it is busy with I/O, such as reading a card bit by bit. The first read of each address then goes over the
+pins as always, and shows which memory answers. Later reads of opcodes and data take the byte from that memory
+without the pins, in the same number of clocks. Programs see no difference, but:
+
+- the pins stand still during those reads, so instruments do not show them, refresh cycles are missing, and nothing
+  checks their timing. Do not use it with dynamic memories, and check a design with `pins`, the usual setting;
+- writes, I/O, interrupts and opcodes that begin with ED always use the pins, and so do reads from anything but
+  EPROMs and static RAMs, or with wait states;
+- after an I/O write, a write that reaches no RAM, a switch or a change of supply the Z80 looks again which memory
+  answers, and in any case every 10 ms. A circuit that selects memories in another way, such as by a timer, can
+  give it a wrong byte for that long.
+
 Not simulated:
 
 - the special reset by a short RESET pulse;
@@ -1477,6 +1490,7 @@ Run all tests with `ctest --test-dir build`.
   placed on a board that keeps the rules.
 - `gui`: draws and runs circuits in the real window, with mouse and keys, without a display.
 - `z80`: the clocks of the Z80 instructions on the pins, against the Zilog user manual.
+- `direct_bus`: a Z80 that switches memory banks and changes its own code, with `bus` set to `direct` and to `pins`.
 - `abuse`: random circuits, parts with open, shorted or reversed pins, random ROM contents.
   `build/tests/test_abuse build/modules circuits 300 SEED` tries others.
 - `boards`: random protoboards and damaged project files. The GUI test also clicks and types at random; set

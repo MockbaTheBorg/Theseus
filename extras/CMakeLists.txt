@@ -15,6 +15,7 @@ if(EXISTS ${local}/searle/ROM.HEX)
   foreach(corner min typ max)
     add_test(NAME searle-basic-${corner} COMMAND theseus run ${searle} --corner ${corner} ${basic})
   endforeach()
+  add_test(NAME searle-basic-direct COMMAND theseus run ${searle} --set U2.bus=direct ${basic})
   # At the wrong baud rate nothing readable may arrive.
   add_test(NAME searle-wrong-baud COMMAND theseus run ${searle} --set TERM.baud=9600 --timeout 50ms
            --press RESET=1ms --expect "Grant")

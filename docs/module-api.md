@@ -155,6 +155,10 @@ Nothing in the API is specific to one CPU:
 - A multiplexed bus uses `drive_bus`, `fill_bus` and strobes, as any chip.
 - Internal flash, RAM and timers live in the module; `memories()` shows them. Pull-ups are `Weak` drives.
 - ADC and comparator pins use `voltage()` and `compare`.
+- A CPU may offer to read its memory without the pins, as an option for speed. During a read over the pins,
+  `stored_byte(first_data_pin, false)` gives the byte that answers, if it is one of an EPROM or a static RAM with
+  its data pins in order; during a write, `stored_byte(first_data_pin, true)` tells whether a RAM takes it. The byte
+  may be used until `*version` changes; what else selects memories, the CPU has to watch itself. See `z80.cpp`.
 - A CPU whose clock is far above its pin activity runs in batches, and schedules only pin changes and
   peripheral events.
 

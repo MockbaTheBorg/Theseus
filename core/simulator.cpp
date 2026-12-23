@@ -535,6 +535,7 @@ void Simulator::set_power(int module, bool on) {
     if (m.on == on)
         return;
     m.on = on;
+    version_++;
     if (!started_)
         return;
     const auto *primitive = dynamic_cast<const Primitive *>(m.impl.get());
@@ -606,6 +607,7 @@ void Simulator::update_lazy() {
 }
 
 void Simulator::input(int module, std::string_view channel, std::span<const std::uint8_t> bytes) {
+    version_++; // a switch may select another memory
     if (ModuleSlot &m = modules_.at(module); m.on)
         m.impl->on_input(channel, bytes);
 }
@@ -822,6 +824,57 @@ bool Simulator::is_analog(Module &m, int pin) {
 void Simulator::watch_voltage(Module &m, int pin, bool on) {
     if (const int net = slot_of(m).nets[pin]; net >= 0 && solver_)
         solver_->watch_voltage(m, net, on);
+}
+
+StoredByte Simulator::stored_byte(Module &m, int first, bool writing) {
+    const std::vector<int> &nets = slot_of(m).nets;
+    ModuleSlot *memory = nullptr;
+    auto candidate = [&](ModuleSlot *s, int bit, int pin) { // each data pin must find the same chip, pins in order
+        const bool fits = s->data.size() == 8 && s->data[bit] == pin && (!memory || memory == s);
+        memory = s;
+        return fits;
+    };
+    for (int i = 0; i < 8; i++) {
+        const int net = nets.at(first + i);
+        if (net < 0)
+            return {};
+        const Group &g = groups_[nets_[net].group];
+        const int bit = nets_[net].bit;
+        if (g.solver)
+            return {};
+        int found = 0;
+        if (writing) {
+            for (const Connection &c : connections_) {
+                if (c.group != &g || bit < c.bit || bit >= c.bit + c.count || c.module->data.empty())
+                    continue;
+                // A memory waits for changes of its address only while it is selected.
+                const int a = c.module->address[0];
+                if (!(c.module->watch[a >> 6].any >> (a & 63) & 1))
+                    continue;
+                if (found++ || !candidate(c.module, i, c.pin + bit - c.bit))
+                    return {};
+            }
+        } else {
+            for (const Connection *c : g.drivers)
+                if (!(c->drive.z >> bit & 1) && (found++ || !candidate(c->module, i, c->pin + bit - c->bit)))
+                    return {};
+        }
+        if (!found)
+            return {};
+    }
+    std::size_t at = 0;
+    for (std::size_t i = 0; i < memory->address.size(); i++) {
+        const int net = memory->nets[memory->address[i]];
+        const Level l = net < 0 ? Level::X : net_level(net);
+        if (!is_valid(l))
+            return {};
+        at |= std::size_t(l == Level::High) << i;
+    }
+    // A chip that keeps its contents without power answers with its state while it stores.
+    const std::vector<MemoryView> views = memory->impl->memories();
+    if (views.size() != 1 || views[0].nonvolatile || views[0].bytes.size() != std::size_t(1) << memory->address.size())
+        return {};
+    return {&views[0].bytes[at], &version_};
 }
 
 std::vector<Warning> Simulator::warnings() const {

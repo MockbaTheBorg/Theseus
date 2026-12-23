@@ -170,6 +170,13 @@ class Params {
 
 class Module;
 
+// The byte of a memory that a CPU sees at its data pins. It stays the same byte only as long as `version` does:
+// after that `byte` must not be used any more.
+struct StoredByte {
+    const std::uint8_t *byte = nullptr; // null: not a plain memory, or not only one
+    const std::uint64_t *version = nullptr;
+};
+
 // Implemented by the simulator. Modules use the wrappers in Module instead.
 class Host {
   public:
@@ -183,6 +190,7 @@ class Host {
     virtual double voltage(Module &m, int pin) = 0;
     virtual void watch_voltage(Module &m, int pin, bool on) = 0;
     virtual bool is_analog(Module &m, int pin) = 0;
+    virtual StoredByte stored_byte(Module &m, int first_data_pin, bool writing) = 0;
 
   protected:
     ~Host() = default;
@@ -469,6 +477,10 @@ class Module {
     void watch_voltage(int pin, bool on) { link.host->watch_voltage(*this, pin, on); }
     // Whether the net of this pin is solved as an analog circuit.
     bool is_analog(int pin) const { return link.host->is_analog(const_cast<Module &>(*this), pin); }
+
+    // For a CPU that may read its memory without the pins. During a read, the byte of the memory that drives the
+    // eight data pins from `first`; while `writing`, the byte of the memory that listens to them.
+    StoredByte stored_byte(int first, bool writing) { return link.host->stored_byte(*this, first, writing); }
 
     // Reproducible noise for power-up contents and strict mode (splitmix64).
     std::uint64_t random() {

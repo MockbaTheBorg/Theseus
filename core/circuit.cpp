@@ -1126,6 +1126,14 @@ std::vector<Warning> load_circuit(const json &j, const fs::path &folder, const L
                 m = lib.create(*p.info, p.params);
         }
         p.id = sim.add_module(ref, std::move(m), static_cast<int>(all.size()), p.info->buses);
+        auto numbered = [&](const std::string &letter) {
+            std::vector<int> pins;
+            for (int k; (k = p.info->find_pin(letter + std::to_string(pins.size()))) >= 0;)
+                pins.push_back(k);
+            return pins;
+        };
+        if (std::vector<int> a = numbered("A"), d = numbered("D"); a.size() > 4 && d.size() == 8)
+            sim.set_memory(p.id, std::move(a), std::move(d));
         if (const auto l = limits_of.find(ref); source_block && l != limits_of.end()) {
             std::vector<SourceBlock::Limited> outputs;
             for (const Limit &x : l->second) {

@@ -85,6 +85,11 @@ class Simulator final : public Host {
     void set_remake(int module, std::function<std::unique_ptr<Module>()> remake) {
         modules_.at(module).remake = std::move(remake);
     }
+    // The pins of a memory chip, from A0 and from D0, so that stored_byte() can find a byte in it.
+    void set_memory(int module, std::vector<int> address, std::vector<int> data) {
+        modules_.at(module).address = std::move(address);
+        modules_.at(module).data = std::move(data);
+    }
     // `module` must be a NetSolver. It is asked for every voltage.
     void set_solver(int module) { solver_module_ = module; }
     void set_solved(int net) { nets_.at(net).solved = true; }
@@ -134,6 +139,7 @@ class Simulator final : public Host {
     double voltage(Module &, int pin) override;
     void watch_voltage(Module &, int pin, bool on) override;
     bool is_analog(Module &, int pin) override;
+    StoredByte stored_byte(Module &, int first_data_pin, bool writing) override;
 
   private:
     using Word = std::uint64_t;
@@ -277,6 +283,7 @@ class Simulator final : public Host {
         bool dirty = false;
         bool on = true;
         std::function<std::unique_ptr<Module>()> remake;
+        std::vector<int> address, data; // of a memory: its pins, see set_memory()
     };
     struct Event {
         Time time;
@@ -382,6 +389,7 @@ class Simulator final : public Host {
     std::vector<Gate::Input> gate_inputs_;
     std::vector<int> dirty_gates_;
     std::vector<Wave> waves_;
+    std::uint64_t version_ = 0; // changes when a StoredByte may not be right any more
     bool quiet_ = false; // some wave has quiet edges
     bool tuned_ = false; // some wave has quiet edges or is direct
     std::vector<std::pair<Time, int>> wave_queue_; // heap of the next edge of each wave

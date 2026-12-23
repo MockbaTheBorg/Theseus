@@ -98,6 +98,10 @@ class Z80 : public Module, public CpuDebug {
         if (producer_ < 0)
             throw std::runtime_error("z80: unknown producer '" + producer + "'");
         cmos_ = p.flag("cmos", true);
+        if (const std::string bus = p.str("bus", "pins"); bus == "direct")
+            known_.resize(0x10000);
+        else if (bus != "pins")
+            throw std::runtime_error("z80: unknown bus '" + bus + "'");
     }
     ~Z80() override {
         if (program_.handle)
@@ -189,6 +193,8 @@ class Z80 : public Module, public CpuDebug {
         bool main = false;       // an opcode of the main table, which may be HALT
         bool quiet = false;      // a fetch whose byte is not used: HALT and NMI
         bool first = false;      // the first byte of an instruction
+        const std::uint8_t *byte = nullptr; // where a read finds its byte without the pins
+        bool hidden = false;     // the pins stay as they are
     };
     int phases(const Cycle &c) const {
         switch (c.kind) {
@@ -278,6 +284,8 @@ class Z80 : public Module, public CpuDebug {
                 return;
             }
             released_ = false;
+            if (!known_.empty())
+                forget();
             begin_cycle();
         } else if (hold_) {
             waiting_ = true; // another wait state
@@ -313,7 +321,71 @@ class Z80 : public Module, public CpuDebug {
         busrq_ = !bit(BUSRQ);
     }
 
+    // ---- direct reads
+    //
+    // The first read of an address goes over the pins, and the simulator tells which byte of which memory answered.
+    // Later reads take that byte in the same clocks. All other cycles use the pins, and so do the opcodes that begin
+    // with ED: the peripherals of the family wait for RETI on the bus. What is known is forgotten when something may
+    // have selected other memories: I/O writes, writes that reach no RAM, switches and supplies. Because a circuit
+    // may find other ways, it is also forgotten every 10 ms.
+
+    struct Known {
+        const std::uint8_t *byte = nullptr;
+        std::uint32_t age = 0; // right while it is the same as age_
+    };
+    void forget() {
+        if (++age_ == 0) {
+            std::fill(known_.begin(), known_.end(), Known{});
+            age_ = 1;
+        }
+        forget_at_ = now() + 10 * kMs;
+    }
+    void hide(Cycle &c) {
+        const bool prefixed = std::exchange(prefixed_, false);
+        if (c.kind == Kind::Fetch && c.quiet) { // HALT: the byte does not matter
+            c.hidden = !nmi_;
+            return;
+        }
+        if (c.kind != Kind::Fetch && c.kind != Kind::Read)
+            return;
+        if (now() >= forget_at_ || (version_ && *version_ != version_seen_))
+            forget();
+        const Known &k = known_[c.address];
+        if (k.age != age_ || prefixed)
+            return;
+        if (c.kind == Kind::Fetch && *k.byte == 0xed) {
+            prefixed_ = true;
+            return;
+        }
+        c.byte = k.byte;
+        c.data = *k.byte;
+        c.hidden = true;
+    }
+    // As late as the pins would, because the write before may still be on its way.
+    std::uint8_t stored(const Cycle &c) const { return *version_ == version_seen_ ? *c.byte : c.data; }
+    // At the end of a read over the pins, when its byte has just been taken.
+    void learn(const Cycle &c) {
+        if (known_.empty())
+            return;
+        if (c.kind == Kind::Fetch && data_ == 0xed)
+            prefixed_ = true;
+        if (waited_) // a memory that asks for wait states gets them each time
+            return;
+        const StoredByte s = stored_byte(D0, false);
+        if (!s.byte || *s.byte != data_)
+            return;
+        version_ = s.version;
+        if (*version_ != version_seen_) {
+            forget();
+            version_seen_ = *version_;
+        }
+        known_[c.address] = {s.byte, age_};
+    }
+
     void begin_cycle() {
+        if (!known_.empty())
+            hide(cycle_);
+        waited_ = false;
         phase_ = 0;
         waiting_ = hold_ = false;
         if (floating_) { // after a reset or a bus request
@@ -338,7 +410,17 @@ class Z80 : public Module, public CpuDebug {
         case Kind::Fetch:
         case Kind::Ack: {
             const int refresh = c.kind == Kind::Fetch ? 2 : 4;
-            if (phase_ == 0) {
+            if (c.hidden) {
+                if (phase_ != refresh)
+                    break;
+                if (c.byte)
+                    seen_[c.address] = data_ = stored(c);
+                if (c.first) {
+                    at_ = c.address;
+                    starting(at_, ++count_);
+                }
+                r_ = (r_ & 0x80) | ((r_ + 1) & 0x7f);
+            } else if (phase_ == 0) {
                 drive_bus(A0, 16, c.address, delay(ps_.addr));
                 out(M1, false, ps_.m1);
             } else if (phase_ == refresh) {
@@ -348,8 +430,11 @@ class Z80 : public Module, public CpuDebug {
                 else if (!c.quiet)
                     data_ = static_cast<std::uint8_t>(
                         sample(D0, 8, ns(t_->su_fetch), "fetch-setup", "opcode was not stable when the CPU read it"));
-                if (!c.quiet)
+                if (!c.quiet) {
                     seen_[c.address] = data_;
+                    if (c.kind == Kind::Fetch)
+                        learn(c);
+                }
                 if (c.first) { // the instruction before is complete, and this one has not begun
                     at_ = c.address;
                     starting(at_, ++count_);
@@ -370,7 +455,7 @@ class Z80 : public Module, public CpuDebug {
         }
         case Kind::Read:
         case Kind::Write:
-            if (phase_ == 0)
+            if (phase_ == 0 && !c.hidden)
                 drive_bus(A0, 16, c.address, delay(ps_.addr));
             break;
         case Kind::In:
@@ -399,9 +484,19 @@ class Z80 : public Module, public CpuDebug {
             return;
         }
         const Cycle &c = cycle_;
+        if (c.hidden) {
+            if (c.kind == Kind::Read && phase_ == 2) {
+                seen_[c.address] = data_ = stored(c);
+                touching(0, c.address, 1, false, data_);
+            } else if (c.kind == Kind::Fetch && phase_ == 3) {
+                halt_pin(c);
+            }
+            return;
+        }
         if (phase_ == wait_point(c.kind)) {
             require(now() - changed_at(WAIT), ns(t_->su_wait), "wait-setup", "WAIT changed too close to the falling clock edge");
             hold_ = !bit(WAIT);
+            waited_ |= hold_;
         }
         if (waiting_)
             return;
@@ -414,10 +509,7 @@ class Z80 : public Module, public CpuDebug {
                 out(MREQ, false, ps_.mreq_fall); // refresh
             } else if (phase_ == 3) {
                 out(MREQ, true, ps_.mreq_rise);
-                if (c.main && !c.quiet && data_ == 0x76)
-                    out(HALT, false, ps_.halt);
-                else if (halted_ && (nmi_ || (int_ && iff1_)))
-                    out(HALT, true, ps_.halt);
+                halt_pin(c);
             }
             break;
         case Kind::Ack:
@@ -436,6 +528,7 @@ class Z80 : public Module, public CpuDebug {
                 data_ = static_cast<std::uint8_t>(
                     sample(D0, 8, ns(t_->su_read), "read-setup", "memory data was not stable when the CPU read it"));
                 seen_[c.address] = data_;
+                learn(c);
                 touching(0, c.address, 1, false, data_);
                 out(MREQ, true, ps_.mreq_rise);
                 out(RD, true, ps_.rd_rise);
@@ -451,6 +544,8 @@ class Z80 : public Module, public CpuDebug {
             } else if (phase_ == 1) {
                 out(WR, false, ps_.wr_fall_cf);
             } else if (phase_ == 2) {
+                if (!known_.empty() && !stored_byte(D0, true).byte)
+                    forget();
                 out(MREQ, true, ps_.mreq_rise);
                 out(WR, true, ps_.wr_rise);
             }
@@ -470,6 +565,8 @@ class Z80 : public Module, public CpuDebug {
                 data_out_ = true;
                 touching(1, c.address & 0xff, 1, true, c.data);
             } else if (phase_ == 3) {
+                if (!known_.empty())
+                    forget();
                 out(IORQ, true, ps_.iorq_rise);
                 out(WR, true, ps_.wr_rise);
             }
@@ -477,6 +574,13 @@ class Z80 : public Module, public CpuDebug {
         default:
             break;
         }
+    }
+
+    void halt_pin(const Cycle &c) {
+        if (c.main && !c.quiet && data_ == 0x76)
+            out(HALT, false, ps_.halt);
+        else if (halted_ && (nmi_ || (int_ && iff1_)))
+            out(HALT, true, ps_.halt);
     }
 
     // Contents at power-up. They are drawn when the power comes and again by the first reset, so that circuits run
@@ -509,6 +613,8 @@ class Z80 : public Module, public CpuDebug {
         nmi_ = halted_ = ei_ = false;
         q_ = 0;
         refreshing_ = false;
+        if (!known_.empty())
+            forget();
         if (program_.handle)
             program_.handle.destroy();
         program_ = run();
@@ -1268,6 +1374,15 @@ class Z80 : public Module, public CpuDebug {
     int reset_count_ = 0;
     int idle_clocks_ = 0;
     Time rose_ = -1, fell_ = -1;
+
+    // Direct reads
+    std::vector<Known> known_;   // by address; empty: every cycle uses the pins
+    std::uint32_t age_ = 1;
+    Time forget_at_ = 0;
+    const std::uint64_t *version_ = nullptr;
+    std::uint64_t version_seen_ = 0;
+    bool prefixed_ = false; // the opcode before was ED
+    bool waited_ = false;   // this cycle had wait states
 
     // For the debugger
     std::uint16_t at_ = 0;
