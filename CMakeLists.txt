@@ -1,9 +1,9 @@
 cmake_minimum_required(VERSION 3.25)
-project(Theseus VERSION 1.0 LANGUAGES C CXX)
+project(Theseus VERSION 1.1 LANGUAGES C CXX)
 if(WIN32)
   enable_language(RC)
 endif()
-set(THESEUS_VERSION "1.00") # as the programs show it
+set(THESEUS_VERSION "1.01") # as the programs show it
 add_compile_definitions(THESEUS_VERSION="${THESEUS_VERSION}")
 
 if(NOT CMAKE_BUILD_TYPE)
