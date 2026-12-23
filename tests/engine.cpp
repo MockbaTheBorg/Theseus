@@ -31,6 +31,7 @@ struct Probe : Module {
     }
     using Module::drive;
     using Module::bus;
+    using Module::changed_at;
     using Module::drive_bus;
     using Module::fill_bus;
     using Module::in;
@@ -287,6 +288,33 @@ void clock_tree() {
     watched.watcher->sensitive(0);
     watched.sim.run_until(ns(1001));
     CHECK(watched.watcher->calls == 16 && watched.watcher->last == ns(960));
+
+    // One that waits for one edge only sees no difference: the other edges happen without a visit, and every
+    // level and time is right whenever somebody looks.
+    ClockTree one(true, false);
+    one.watcher->sensitive(0, Edge::Rise);
+    one.sim.run_until(ns(1001));
+    CHECK(one.watcher->calls == 10 && one.watcher->last == ns(960));
+    for (Time t : {ns(1009), ns(1011), ns(1059), ns(1061), ns(1111), ns(5009), ns(5011)}) {
+        one.sim.run_until(t);
+        const bool high = (t - ns(60)) % ns(100) < ns(50);
+        CHECK(one.sim.net_level(one.nets[2]) == level(high) && one.watcher->in(0) == level(high));
+        CHECK(one.watcher->changed_at(0) == t - (t - ns(60)) % ns(50));
+    }
+    one.watcher->sensitive(0, Edge::Both); // from now on it wants the others too
+    one.watcher->calls = 0;
+    one.sim.run_until(ns(6001));
+    CHECK(one.watcher->calls == 19 && one.watcher->last == ns(5960));
+    one.watcher->sensitive(0, Edge::Fall);
+    one.watcher->calls = 0;
+    one.sim.run_until(ns(7001));
+    CHECK(one.watcher->calls == 10 && one.watcher->last == ns(6910));
+    one.watcher->sensitive(0, Edge::None);
+    one.sim.run_until(ns(8001));
+    CHECK(one.watcher->calls == 10 && one.sim.net_level(one.nets[2]) == Level::High);
+    one.watcher->sensitive(0, Edge::Rise);
+    one.sim.run_until(ns(9001));
+    CHECK(one.watcher->calls == 20 && one.watcher->last == ns(8960));
 
     // Another output on the way disturbs everything behind it.
     ClockTree fought(false, true);

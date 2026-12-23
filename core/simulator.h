@@ -227,6 +227,7 @@ class Simulator final : public Host {
             Connection *connection;
             Word mask;
             bool high;
+            bool quiet = false; // nobody waits for it: applied when time has passed it
         };
         struct Output {
             Connection *connection;
@@ -243,6 +244,16 @@ class Simulator final : public Host {
         std::size_t next = 0;
         std::vector<Output> outputs;
         Time first_edge = 0; // nothing moves before this
+        bool quiet = false;  // has quiet edges
+        bool listen = false; // see at the next edge which edges somebody waits for
+
+        Time next_time() const { return start + edges[next].offset; }
+        void step() {
+            if (++next == edges.size()) {
+                next = 0;
+                start = static_cast<Time>(++cycle * period);
+            }
+        }
     };
     struct PinMap {
         Connection *connection = nullptr;
@@ -328,6 +339,12 @@ class Simulator final : public Host {
     void cancel_pending(Connection &, Word mask);
     Time wave_time() const { return wave_queue_.empty() ? kNever : wave_queue_.front().first; }
     void queue_waves();
+    Time wake_time(const Wave &w) const { return w.quiet ? next_loud_edge(w) : w.next_time(); }
+    Time next_loud_edge(const Wave &) const; // the next one that somebody waits for
+    void find_quiet_edges(Wave &);
+    void apply_quiet_edges();
+    void hear_all(const Group &);
+    void add_driver(Connection &);
     void run_waves();
     void update_lazy();
     void set_drive(Connection &, const Levels &, Word mask);
@@ -355,6 +372,7 @@ class Simulator final : public Host {
     std::vector<Gate::Input> gate_inputs_;
     std::vector<int> dirty_gates_;
     std::vector<Wave> waves_;
+    bool quiet_ = false; // some wave has quiet edges
     std::vector<std::pair<Time, int>> wave_queue_; // heap of the next edge of each wave
     std::vector<Group *> dirty_groups_;
     std::vector<ModuleSlot *> dirty_modules_;

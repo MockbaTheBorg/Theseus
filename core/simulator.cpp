@@ -330,6 +330,8 @@ void Simulator::arrange_wave(Wave &w) {
     }
     std::stable_sort(w.edges.begin(), w.edges.end(),
                      [](const Wave::Edge &a, const Wave::Edge &b) { return a.offset < b.offset; });
+    w.quiet = false; // the new edges are not
+    w.listen = !on_net;
     w.next = 0;
     w.cycle = std::floor(static_cast<double>(now_) / w.period);
     w.start = static_cast<Time>(w.cycle * w.period);
@@ -345,8 +347,60 @@ void Simulator::queue_waves() {
     wave_queue_.clear();
     for (std::size_t i = 0; i < waves_.size(); i++)
         if (const Wave &w = waves_[i]; !w.edges.empty())
-            wave_queue_.push_back({w.start + w.edges[w.next].offset, static_cast<int>(i)});
+            wave_queue_.push_back({wake_time(w), static_cast<int>(i)});
     std::make_heap(wave_queue_.begin(), wave_queue_.end(), std::greater<>());
+    quiet_ = std::any_of(waves_.begin(), waves_.end(), [](const Wave &w) { return w.quiet; });
+}
+
+Time Simulator::next_loud_edge(const Wave &w) const {
+    for (std::size_t i = w.next; i < w.edges.size(); i++)
+        if (!w.edges[i].quiet)
+            return w.start + w.edges[i].offset;
+    const Time start = static_cast<Time>((w.cycle + 1) * w.period);
+    for (const Wave::Edge &e : w.edges) // one of them is never quiet
+        if (!e.quiet)
+            return start + e.offset;
+    return kNever;
+}
+
+// Most CPUs wait for one of the two edges of their clock. The other one then costs no visit: its level is
+// brought up to date before anything else happens after it, so nobody can see the difference.
+[[gnu::noinline, gnu::cold]] void Simulator::find_quiet_edges(Wave &w) {
+    w.listen = false;
+    std::size_t quiet = 0;
+    for (Wave::Edge &e : w.edges) {
+        const Connection &c = *e.connection;
+        Group &g = *c.group;
+        const bool gated = std::any_of(g.gates.begin(), g.gates.end(),
+                                       [&](const GateInput &i) { return !gates_[i.gate].in_wave; });
+        e.quiet = c.drives && g.nets.size() == 1 && g.drivers.size() == 1 && !g.solver && !gated &&
+                  std::none_of(g.listeners.begin(), g.listeners.end(), [&](const Listener &l) {
+                      const PinWatch &p = *l.watch;
+                      return (p.any | (e.high ? p.rise : p.fall)) >> l.left & 1;
+                  });
+        quiet += e.quiet;
+    }
+    if (quiet == w.edges.size()) // everybody sleeps
+        w.edges[0].quiet = false, quiet--;
+    w.quiet = quiet > 0;
+    quiet_ |= w.quiet;
+    if (w.quiet) // a module that wants more from here on has to say so again: see attach()
+        for (const Wave::Edge &e : w.edges)
+            for (const Listener &l : e.connection->group->listeners)
+                l.watch->attached &= ~(Word(1) << l.left);
+}
+
+[[gnu::noinline]] void Simulator::apply_quiet_edges() {
+    for (Wave &w : waves_)
+        while (w.quiet && w.edges[w.next].quiet && w.next_time() <= now_) {
+            const Wave::Edge &e = w.edges[w.next];
+            Group &g = *e.connection->group;
+            e.connection->drive.blend({e.high ? e.mask : 0, 0, 0, 0}, e.mask);
+            g.state.now = e.connection->drive;
+            g.state.last_change = g.state.changed_at[0] = w.next_time();
+            events_++;
+            w.step();
+        }
 }
 
 // Gives a group new levels and marks the modules that want to know.
@@ -390,7 +444,9 @@ inline void Simulator::publish(Group &g, const Levels &r, Word changed) {
 void Simulator::run_waves() {
     while (wave_time() == now_) {
         Wave &w = waves_[wave_queue_.front().second];
-        while (w.start + w.edges[w.next].offset == now_) {
+        if (w.listen) [[unlikely]]
+            find_quiet_edges(w);
+        while (w.next_time() == now_) {
             const Wave::Edge &e = w.edges[w.next];
             Connection &c = *e.connection;
             Group &g = *c.group;
@@ -404,12 +460,9 @@ void Simulator::run_waves() {
                 set_drive(c, l, e.mask);
             }
             events_++;
-            if (++w.next == w.edges.size()) {
-                w.next = 0;
-                w.start = static_cast<Time>(++w.cycle * w.period);
-            }
+            w.step();
         }
-        const Time next = w.start + w.edges[w.next].offset;
+        const Time next = wake_time(w);
         if (wave_queue_.size() == 1) {
             wave_queue_.front().first = next;
         } else {
@@ -592,12 +645,17 @@ void Simulator::drive(Module &m, int first, int count, const Levels &l, Strength
     }
 }
 
+[[gnu::noinline, gnu::cold]] void Simulator::add_driver(Connection &c) {
+    if (quiet_)
+        hear_all(*c.group);
+    c.drives = true;
+    c.group->drivers.push_back(&c);
+}
+
 inline void Simulator::set_drive(Connection &c, const Levels &d, Word mask) {
     Group &g = *c.group;
-    if (!c.drives) {
-        c.drives = true;
-        g.drivers.push_back(&c);
-    }
+    if (!c.drives) [[unlikely]]
+        add_driver(c);
     c.drive.blend(d, mask);
     if (!g.dirty)
         dirty_groups_.push_back(&g);
@@ -644,12 +702,31 @@ void Simulator::schedule(Module &m, Time delay, std::uint32_t tag) {
     queue_.push(now_ + std::max<Time>(delay, 0), index_of(m), tag);
 }
 
+// A module may wait for other edges of this clock from now on.
+[[gnu::cold]] void Simulator::hear_all(const Group &g) {
+    bool found = false;
+    for (Wave &w : waves_)
+        if (w.quiet && std::any_of(w.edges.begin(), w.edges.end(),
+                                   [&](const Wave::Edge &e) { return e.connection->group == &g; })) {
+            for (Wave::Edge &e : w.edges)
+                e.quiet = false;
+            w.quiet = false;
+            w.listen = found = true;
+        }
+    if (found)
+        queue_waves();
+}
+
 void Simulator::attach(Module &m, int first, int count) {
     ModuleSlot &s = slot_of(m);
     for (int p = first; p < first + count; p++) {
         s.watch[p >> 6].attached |= Word(1) << (p & 63);
         Connection *c = s.map[p].connection;
-        if (!c || c->listens)
+        if (!c)
+            continue;
+        if (quiet_)
+            hear_all(*c->group);
+        if (c->listens)
             continue;
         c->listens = true;
         Group &g = *c->group;
@@ -865,6 +942,8 @@ inline void Simulator::resolve(Group &g) {
 
 // Applies everything due at now_, then lets the affected modules react, once each.
 void Simulator::settle() {
+    if (quiet_)
+        apply_quiet_edges();
     while (queue_.next() == now_) {
         Event e = queue_.pop();
         events_++;
@@ -924,6 +1003,8 @@ void Simulator::run_until(Time end) {
     }
     if (!stop_ && !interrupted_ && now_ < end)
         now_ = end;
+    if (quiet_)
+        apply_quiet_edges();
     update_lazy();
 }
 

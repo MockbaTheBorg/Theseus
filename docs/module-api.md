@@ -142,6 +142,8 @@ Rules:
 2. Power-up contents are undefined. Fill them with `random()`, which is reproducible.
 3. Ask only for the edges that matter, and drop them while idle. This is what makes a
    simulation fast. The 6850 ignores its clock until a start bit arrives.
+   A chip that needs only one edge of its clock asks for `Edge::Rise` or `Edge::Fall`: the simulator then
+   passes over the other one.
 4. Report violations with `warn`, `require` or `sample`. Repeated ones are counted, and the
    worst margin is kept.
 5. Never block, and never draw. Send data to the user interface with `emit(channel, bytes)`.
