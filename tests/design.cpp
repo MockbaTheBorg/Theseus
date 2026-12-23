@@ -134,9 +134,14 @@ void files(const Library &lib) {
     p.schematic.labels = {{"~{INT}", {5, 6}, 2}};
     p.schematic.notes = {{"two\nlines", {7, 8}, 200}};
     p.schematic.no_connects = {{9, 10}};
+    p.debugging["U1"] = {{0x100, 0x1a2b},
+                         {{"memory", 0x8000, 0x80ff, false, true}, {"I/O", 0x10, 0x10, true, true}},
+                         {{"U3: RAM", 0x8000, 4}, {"U1: registers", 0x20, 1}}};
+    p.debugging["U2"] = {}; // nothing to keep
     p.save();
     Project q;
     q.load(p.file);
+    CHECK(q.debugging.size() == 1 && q.debugging.at("U1") == p.debugging.at("U1"));
     const Schematic &s = q.schematic;
     CHECK(q.name == p.name && q.corner == "max" && q.strict);
     CHECK(s.parts.size() == 1 && s.parts[0].place.rotation == 3 && s.parts[0].place.mirror &&

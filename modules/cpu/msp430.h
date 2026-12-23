@@ -242,9 +242,12 @@ class Msp430 : public Module, public CpuDebug {
     std::int64_t code(std::uint64_t a) const override { return a >= 0x10000 ? -1 : mem_[a]; } // bytes, as objdump
     std::uint64_t code_size() const override { return 0x10000; }
     int code_digits() const override { return 2; }
+    std::vector<std::string> spaces() const override { return {"memory"}; }
     Instruction disassemble(std::uint64_t a) const override {
-        return msp430_text([this](std::uint32_t at) -> long { return at >= 0xffff ? -1 : word(static_cast<int>(at)); },
-                           static_cast<std::uint32_t>(a));
+        return stepped_over(
+            msp430_text([this](std::uint32_t at) -> long { return at >= 0xffff ? -1 : word(static_cast<int>(at)); },
+                        static_cast<std::uint32_t>(a)),
+            {"call"});
     }
     std::vector<RegisterView> registers() const override {
         std::vector<RegisterView> out{{"PC", at_, 16}, {"SP", r_[1], 16}, {"SR", r_[2], 16}};
@@ -510,8 +513,9 @@ class Msp430 : public Module, public CpuDebug {
 
     void step() {
         at_ = r_[0];
+        if (stop_before(at_, count_)) // the debugger looks first; the next clock begins it again
+            return;
         count_++;
-        starting(at_, count_);
         late_ = false;
         const int cycles = execute();
         busy_ = cycles - 1;
@@ -624,7 +628,17 @@ class Msp430 : public Module, public CpuDebug {
 
     bool flash(int a) const { return (a >= 0x1000 && a < 0x1100) || a >= c_.flash_start; }
 
+    // What the instructions read and write, which the watchpoints see; the DMA and the ADC use the bus as it is.
     std::uint16_t read(int a, bool byte) {
+        const std::uint16_t v = read_unwatched(a, byte);
+        touching(0, std::uint64_t(a & 0xffff), byte ? 1 : 2, false, v);
+        return v;
+    }
+    void write(int a, std::uint16_t v, bool byte) {
+        touching(0, std::uint64_t(a & 0xffff), byte ? 1 : 2, true, byte ? v & 0xff : v);
+        write_unwatched(a, v, byte);
+    }
+    std::uint16_t read_unwatched(int a, bool byte) {
         a &= 0xffff;
         if (a < 0x100) {
             if (byte)
@@ -642,7 +656,7 @@ class Msp430 : public Module, public CpuDebug {
             return mem_[static_cast<std::size_t>(ram_address(a))];
         return word(a);
     }
-    void write(int a, std::uint16_t v, bool byte) {
+    void write_unwatched(int a, std::uint16_t v, bool byte) {
         a &= 0xffff;
         if (a < 0x100) {
             if (byte) {
@@ -1506,7 +1520,7 @@ class Msp430 : public Module, public CpuDebug {
         bool done = true;
         if (adc_dtc1_) {
             const int at = adc_sa_ + 2 * adc_done_;
-            write(at, adc_mem_, false);
+            write_unwatched(at, adc_mem_, false);
             done = ++adc_done_ >= adc_dtc1_;
             if (done)
                 adc_done_ = 0;
@@ -1965,13 +1979,13 @@ class Msp430 : public Module, public CpuDebug {
             dma_clear(tsel);
         }
         const bool sb = d.ctl & 0x40, db = d.ctl & 0x80;
-        std::uint16_t v = read(d.src, sb);
+        std::uint16_t v = read_unwatched(d.src, sb);
         if (db)
             v &= 0xff;
         if (d.dst >= 0x1c8 && d.dst < 0x1cc && c_.dac12)
             dac_write(d.dst & 0x1fe, v, true);
         else
-            write(d.dst, v, db);
+            write_unwatched(d.dst, v, db);
         auto step = [](std::uint16_t &at, int mode, bool byte) {
             if (mode == 2)
                 at = static_cast<std::uint16_t>(at - (byte ? 1 : 2));

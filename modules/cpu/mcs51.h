@@ -117,8 +117,13 @@ class Mcs51 : public Module, public CpuDebug {
     std::int64_t code(std::uint64_t a) const override {
         return a >= 0x10000 ? -1 : inside(static_cast<std::uint16_t>(a)) ? rom_[a] : seen_[a];
     }
+    // Internal RAM as direct and indirect addresses reach it, the SFRs, and the external data of MOVX. R0 to R7
+    // used by name are not watched.
+    std::vector<std::string> spaces() const override { return {"data", "SFR", "xdata"}; }
     Instruction disassemble(std::uint64_t a) const override {
-        return mcs51_text([this](std::uint16_t x) { return static_cast<int>(code(x)); }, static_cast<std::uint16_t>(a));
+        return stepped_over(
+            mcs51_text([this](std::uint16_t x) { return static_cast<int>(code(x)); }, static_cast<std::uint16_t>(a)),
+            {"acall", "lcall"});
     }
     std::vector<RegisterView> registers() const override {
         auto s = [&](int a) { return std::uint64_t(sfr_[a - 0x80]); };
@@ -438,8 +443,8 @@ class Mcs51 : public Module, public CpuDebug {
                 pc_++;
                 length_ = length(v);
                 cycles_ = cycles(v);
+                starting(at_, count_); // before what MOVX does, so that a watchpoint stops after it
                 prepare(v);
-                starting(at_, count_);
             }
         } else if (kind_of_bus_ == Table) {
             data_ = v;
@@ -506,6 +511,9 @@ class Mcs51 : public Module, public CpuDebug {
         case 0xf2: case 0xf3: target_ = static_cast<std::uint16_t>(sfr(0xa0) << 8 | r(op & 1)); kind_of_bus_ = Write; break;
         default: return;
         }
+        if (kind_of_bus_ != Table)
+            touching(2, target_, 1, kind_of_bus_ == Write,
+                     kind_of_bus_ == Write ? a : inner(op) ? xram_[target_] : -1);
         if (inner(op)) { // no bus cycle: the byte moves at once
             if (kind_of_bus_ == Read)
                 data_ = xram_[target_];
@@ -872,12 +880,14 @@ class Mcs51 : public Module, public CpuDebug {
     std::uint8_t &r(int i) { return ram_[bank() + i]; }
 
     std::uint8_t indirect(int a) {
+        touching(0, std::uint64_t(a), 1, false, a < kind_.ram ? ram_[a] : 0xff);
         if (a < kind_.ram)
             return ram_[a];
         warn("no-ram", "reads RAM that this chip does not have");
         return 0xff;
     }
     void indirect(int a, std::uint8_t v) {
+        touching(0, std::uint64_t(a), 1, true, v);
         if (a < kind_.ram)
             ram_[a] = v;
         else
@@ -907,7 +917,13 @@ class Mcs51 : public Module, public CpuDebug {
         return false;
     }
     // `latch`: instructions that read, change and write a port use what it holds, not its pins.
+    // A direct address as the instructions read it, which the watchpoints see.
     std::uint8_t read(int a, bool latch = false) {
+        const std::uint8_t v = read_unwatched(a, latch);
+        touching(a < 0x80 ? 0 : 1, std::uint64_t(a), 1, false, v);
+        return v;
+    }
+    std::uint8_t read_unwatched(int a, bool latch) {
         if (a < 0x80)
             return ram_[a];
         switch (a) {
@@ -928,6 +944,7 @@ class Mcs51 : public Module, public CpuDebug {
         return sfr(a);
     }
     void write(int a, std::uint8_t v) {
+        touching(a < 0x80 ? 0 : 1, std::uint64_t(a), 1, true, v);
         if (a < 0x80) {
             ram_[a] = v;
             return;

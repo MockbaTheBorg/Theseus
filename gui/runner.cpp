@@ -178,8 +178,25 @@ void Runner::set_breakpoints(const std::string &ref, std::vector<std::uint64_t> 
     i->second.breakpoints = at;
     jobs_.push_back([d = i->second.debug, at] {
         d->breakpoints = at;
-        d->watch(!at.empty() || d->stop_after != ~std::uint64_t(0));
+        d->watch(!at.empty() || !d->watchpoints.empty() || d->stop_after != ~std::uint64_t(0));
     });
+}
+
+void Runner::set_watchpoints(const std::string &ref, std::vector<Watchpoint> w) {
+    const std::lock_guard lock(mutex_);
+    const auto i = cpus_.find(ref);
+    if (i == cpus_.end())
+        return;
+    i->second.watchpoints = w;
+    jobs_.push_back([d = i->second.debug, w] {
+        d->watchpoints = w;
+        d->watch(!w.empty() || !d->breakpoints.empty() || d->stop_after != ~std::uint64_t(0));
+    });
+}
+
+std::vector<std::string> Runner::spaces(const std::string &ref) const {
+    const auto i = cpus_.find(ref);
+    return i == cpus_.end() ? std::vector<std::string>{} : i->second.debug->spaces();
 }
 
 void Runner::resume(const std::string &ref, bool step, std::optional<std::uint64_t> until) {
@@ -203,7 +220,7 @@ void Runner::after_halt() {
     for (auto &[ref, c] : cpus_) { // what a step added goes again
         c.debug->stop_after = ~std::uint64_t(0);
         c.debug->breakpoints = c.breakpoints;
-        c.debug->watch(!c.breakpoints.empty());
+        c.debug->watch(!c.breakpoints.empty() || !c.watchpoints.empty());
     }
     const std::lock_guard lock(mutex_);
     news_.halted = sim_->module_name(halted_);

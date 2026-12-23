@@ -167,9 +167,12 @@ class Pic18 : public Module, public CpuDebug {
     std::int64_t code(std::uint64_t a) const override { return a & 1 || a >= flash_.size() ? -1 : word(static_cast<std::uint32_t>(a)); }
     std::uint64_t code_size() const override { return flash_.size(); }
     int code_digits() const override { return 4; }
+    std::vector<std::string> spaces() const override { return {"data"}; }
     Instruction disassemble(std::uint64_t a) const override {
-        return pic18_text([this](std::uint32_t at) -> long { return at < flash_.size() ? long(word(at)) : -1; },
-                          static_cast<std::uint32_t>(a), xinst_);
+        return stepped_over(
+            pic18_text([this](std::uint32_t at) -> long { return at < flash_.size() ? long(word(at)) : -1; },
+                       static_cast<std::uint32_t>(a), xinst_),
+            {"call", "rcall", "callw"});
     }
     std::vector<RegisterView> registers() const override {
         std::vector<RegisterView> out{{"PC", at_, 24}, {"WREG", r(WREG), 8}, {"STATUS", r(STATUS), 8},
@@ -578,10 +581,11 @@ class Pic18 : public Module, public CpuDebug {
             past_end_ = true;
             warn("past-end", "the program ran past the end of the flash");
         }
+        if (stop_before(at_, count_)) // the debugger looks first; the next clock begins it again
+            return;
         const std::uint16_t op = word(pc_);
         pc_ = (pc_ + 2) & 0x1fffff;
         count_++;
-        starting(at_, count_);
         busy_ = execute(op) - 1;
         if (stack_fault_) {
             stack_fault_ = false;
@@ -705,7 +709,14 @@ class Pic18 : public Module, public CpuDebug {
         return indirect(static_cast<int>(t)) ? -1 : static_cast<int>(t);
     }
 
+    // Data memory and the SFRs as the instructions read them, which the watchpoints see.
     std::uint8_t load(int a) {
+        const std::uint8_t v = load_unwatched(a);
+        if (a >= 0)
+            touching(0, std::uint64_t(a), 1, false, v);
+        return v;
+    }
+    std::uint8_t load_unwatched(int a) {
         if (a < 0)
             return 0;
         if (a < 0x800)
@@ -757,6 +768,7 @@ class Pic18 : public Module, public CpuDebug {
     void store(int a, std::uint8_t v) {
         if (a < 0)
             return;
+        touching(0, std::uint64_t(a), 1, true, v);
         if (a < 0x800) {
             ram_[static_cast<std::size_t>(a)] = v;
             return;

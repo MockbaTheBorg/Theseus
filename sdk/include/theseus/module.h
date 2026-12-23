@@ -8,8 +8,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <initializer_list>
 #include <iterator>
 #include <map>
+#include <optional>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -203,8 +205,32 @@ struct RegisterView {
 
 // One instruction in text, as its assembler would write it.
 struct Instruction {
-    std::string text; // empty if the bytes are not known
-    int length = 1;   // in units of the code space: bytes, or words for a PIC
+    std::string text;  // empty if the bytes are not known
+    int length = 1;    // in units of the code space: bytes, or words for a PIC
+    bool over = false; // a call, or an instruction that repeats itself: Step over runs until the one after it
+};
+
+// The instruction, marked for Step over when its name (the text before a space, tab or dot) is one of these.
+inline Instruction stepped_over(Instruction i, std::initializer_list<std::string_view> names) {
+    const std::string_view name = std::string_view(i.text).substr(0, i.text.find_first_of(" \t."));
+    i.over = std::find(names.begin(), names.end(), name) != names.end();
+    return i;
+}
+
+// The chip stops before its next instruction when an instruction reads or writes an address from `first` to
+// `last` of one of its address spaces, an index into CpuDebug::spaces().
+struct Watchpoint {
+    int space = 0;
+    std::uint64_t first = 0, last = 0;
+    bool read = false, write = true;
+};
+
+// The access that stopped the chip at a watchpoint.
+struct WatchHit {
+    int space = 0;
+    std::uint64_t address = 0;
+    bool write = false;
+    std::int64_t value = -1; // read or written; -1 if not known yet, as on a bus that answers later
 };
 
 // Optional interface for programmable chips. It says nothing about the instruction set, so a
@@ -223,23 +249,63 @@ class CpuDebug {
     virtual int code_digits() const { return 2; } // hexadecimal digits of one word of code
     virtual Instruction disassemble(std::uint64_t address) const { (void)address; return {}; }
 
-    // Breakpoints and steps. The debugger sets them between two runs of the simulator; the chip calls starting()
-    // when it begins an instruction, and that calls `halt` when the debugger wants to look.
+    // Breakpoints and steps. The debugger sets them between two runs of the simulator. When the chip begins an
+    // instruction it calls starting(), which calls `halt` when the debugger wants to look; the simulator stops
+    // after the current event, so the instruction must do its work in a later one. A chip that does the whole
+    // instruction at once calls stop_before() instead, with the count of the instructions before this one: when
+    // that says yes, the chip leaves the instruction for its next clock, as if it had not begun, and then
+    // stop_before() lets it pass.
     std::vector<std::uint64_t> breakpoints;
     std::uint64_t stop_after = ~std::uint64_t(0); // halt when instructions() reaches this
     std::function<void()> halt;
     void watch(bool on) { watching_ = on; }
 
+    // Watchpoints. A chip that has them names its address spaces, such as {"memory", "I/O"}, and calls
+    // touching() for each byte or word an instruction reads or writes; fetching the instructions themselves does
+    // not count. `hit` tells the debugger which access stopped it.
+    virtual std::vector<std::string> spaces() const { return {}; }
+    std::vector<Watchpoint> watchpoints;
+    std::optional<WatchHit> hit;
+
   protected:
-    void starting(std::uint64_t address, std::uint64_t count) {
-        if (!watching_ || !halt)
+    void starting(std::uint64_t address, std::uint64_t count) { (void)stops(address, count); }
+    bool stop_before(std::uint64_t address, std::uint64_t count) {
+        if (passing_) {
+            passing_ = false;
+            return false;
+        }
+        passing_ = stops(address, count);
+        return passing_;
+    }
+    void touching(int space, std::uint64_t address, int size, bool write, std::int64_t value) {
+        if (!watching_ || hit_now_)
             return;
-        if (count >= stop_after || std::find(breakpoints.begin(), breakpoints.end(), address) != breakpoints.end())
-            halt();
+        for (const Watchpoint &w : watchpoints)
+            if (w.space == space && (write ? w.write : w.read) && address <= w.last &&
+                address + std::uint64_t(size) > w.first) {
+                hit = WatchHit{space, address, write, value};
+                hit_now_ = true; // the instruction finishes first
+                return;
+            }
     }
 
   private:
-    bool watching_ = false; // costs one test per instruction when off
+    bool stops(std::uint64_t address, std::uint64_t count) {
+        if (!watching_ || !halt)
+            return false;
+        if (hit_now_) {
+            hit_now_ = false;
+        } else if (count >= stop_after ||
+                   std::find(breakpoints.begin(), breakpoints.end(), address) != breakpoints.end()) {
+            hit.reset(); // not a watchpoint this time
+        } else {
+            return false;
+        }
+        halt();
+        return true;
+    }
+    bool watching_ = false; // costs one test per instruction, and one per access, when off
+    bool hit_now_ = false, passing_ = false;
 };
 
 // ---------------------------------------------------------------- module

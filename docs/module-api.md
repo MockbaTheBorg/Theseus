@@ -165,9 +165,20 @@ Two optional interfaces serve every chip the same way:
 `CpuDebug` also gives the program as the chip sees it: `code(address)` is a word of the code space, or -1
 where the chip cannot know it (a CPU with external memory remembers what it read from the bus),
 `code_size()`, `code_digits()` and `disassemble(address)`, which returns the text and length of one
-instruction. Disassemblers live in `modules/cpu/disassemble`. For breakpoints and steps a CPU calls
+instruction. Disassemblers live in `modules/cpu/disassemble`. `Instruction::over` marks a call, or an
+instruction that repeats itself, which Step over runs to its end; `stepped_over(instruction, {"call", "rst"})`
+sets it from the name of the instruction. For breakpoints and steps a CPU calls
 `starting(address, instructions())` each time it begins an instruction; the debugger does the rest, and the
-call costs one test while no debugger watches.
+call costs one test while no debugger watches. The simulator stops after the event that asked for it, so the
+instruction must do its work in a later event. A CPU that does a whole instruction in one event calls
+`stop_before(address, instructions())` before it begins, with the count of the instructions done so far: when
+it returns true, the CPU leaves the instruction alone until its next clock, and then calls it again, which lets
+it pass.
+
+For watchpoints a CPU names its address spaces in `spaces()`, such as `{"memory", "I/O"}`, and calls
+`touching(space, address, size, write, value)` for every byte or word that an instruction reads or writes, with
+the value, or -1 when a bus brings it later. Fetching the instructions does not count, and neither does what
+DMA or other peripherals move. The CPU stops before its next instruction, and `hit` tells which access it was.
 
 ## Analog devices
 

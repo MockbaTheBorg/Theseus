@@ -986,12 +986,32 @@ the PIC16F873, the PIC16F84A, the AVRs, the PIC18F4550 and the MSP430s.
 It shows the program around the current instruction, the registers (changed ones in another colour) and any
 memory of the circuit.
 
-- Double click a line for a breakpoint. Breakpoints stay while the window is open, from one run to the next.
+- Double click a line for a breakpoint, and again to remove it.
 - Step (F11) runs one instruction.
-- Step over (F10) stops at the next line, also after a call.
+- Step over (F10) runs a call, or an instruction that repeats itself such as the Z80's LDIR, to its end and stops
+  at the line after it. Any other instruction it runs as Step does, so a jump stops where it lands.
 - Run to line (F4) stops at the line chosen.
 
 A chip that stops pauses the whole circuit.
+
+The Watch tab keeps an eye on places in memory. Choose a memory of the circuit, type an address in hexadecimal
+and the number of bytes, and press Add. Each time the chip stops, the list shows their values: one byte in
+hexadecimal, binary and decimal, several as hexadecimal and text. Values that changed since the last stop are in
+another colour. Delete removes the entry chosen.
+
+Watchpoints, in the tab beside it, stop the chip when its program reads or writes an address:
+
+1. Choose the address space: "memory" and "I/O" on the Z80; "data", "SFR" and "xdata" on the 8051 family;
+   "data" on the AVRs and the PIC18; "file registers" on the PIC16; "memory" on the MSP430s.
+2. Type the first address in hexadecimal, and the last one for a range.
+3. Choose write, read, or read or write, and press Add.
+
+The chip stops after the instruction that did it, and the top of the window tells what was read or written, and
+where. Delete removes the watchpoint chosen in the list. The 8051 family does not watch R0 to R7 used by name,
+and no chip watches what DMA moves.
+
+Breakpoints, watched places and watchpoints are saved with the project, for each chip. They work in every run, also before
+the debugger window is opened.
 
 A Z80 or 8051 with its program in outside memory knows only the bytes it has read or written. Lines it has not
 seen show "?".

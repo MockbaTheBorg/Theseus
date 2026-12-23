@@ -2,6 +2,7 @@
 #include "project.h"
 
 #include <algorithm>
+#include <cstdio>
 #include <fstream>
 #include <set>
 #include <stdexcept>
@@ -146,6 +147,17 @@ void Project::load(const fs::path &path) {
             i.scale = std::clamp(o.value("scale", 1.0), 0.4, 4.0);
             i.hidden = o.value("hidden", false);
         }
+        auto address = [](const json &v) { return std::stoull(v.get<std::string>(), nullptr, 16); };
+        for (const json &o : j.value("debugging", json::array())) {
+            Debugging &d = p.debugging[o.at("chip").get<std::string>()];
+            for (const json &b : o.value("breakpoints", json::array()))
+                d.breakpoints.push_back(address(b));
+            for (const json &w : o.value("watches", json::array()))
+                d.watches.push_back({w.at("space"), address(w.at("first")), address(w.value("last", w.at("first"))),
+                                     w.value("read", false), w.value("write", true)});
+            for (const json &w : o.value("watched", json::array()))
+                d.watched.push_back({w.at("memory"), address(w.at("at")), std::clamp(w.value("count", 1), 1, 64)});
+        }
         p.schematic = read_sheet(j);
         const json insides = j.value("subcircuits", json::object());
         for (const auto &[key, o] : insides.items()) {
@@ -246,6 +258,40 @@ void Project::save() const {
             items.push_back(std::move(o));
         }
         list("panel", items);
+    }
+    if (std::any_of(debugging.begin(), debugging.end(), [](const auto &d) { return d.second != Debugging{}; })) {
+        items.clear();
+        auto hex = [](std::uint64_t a) {
+            char text[24];
+            std::snprintf(text, sizeof text, "%04llX", static_cast<unsigned long long>(a));
+            return std::string(text);
+        };
+        for (const auto &[chip, d] : debugging) {
+            if (d == Debugging{})
+                continue;
+            json o{{"chip", chip}};
+            if (!d.breakpoints.empty()) {
+                o["breakpoints"] = json::array();
+                for (std::uint64_t b : d.breakpoints)
+                    o["breakpoints"].push_back(hex(b));
+            }
+            for (const Watch &w : d.watches) {
+                json x{{"space", w.space}, {"first", hex(w.first)}};
+                if (w.last != w.first)
+                    x["last"] = hex(w.last);
+                x["read"] = w.read;
+                x["write"] = w.write;
+                o["watches"].push_back(x);
+            }
+            for (const Watched &w : d.watched) {
+                json x{{"memory", w.memory}, {"at", hex(w.address)}};
+                if (w.count != 1)
+                    x["count"] = w.count;
+                o["watched"].push_back(x);
+            }
+            items.push_back(std::move(o));
+        }
+        list("debugging", items);
     }
     auto write_sheet = [&](const Schematic &s) {
         items.clear();

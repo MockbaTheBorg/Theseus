@@ -143,8 +143,11 @@ class Z80 : public Module, public CpuDebug {
     std::uint64_t pc() const override { return at_; }
     std::uint64_t instructions() const override { return count_; }
     std::int64_t code(std::uint64_t a) const override { return a < 0x10000 ? seen_[a] : -1; }
+    // Memory read and written by instructions, operands included, and the I/O ports by the low byte of their address.
+    std::vector<std::string> spaces() const override { return {"memory", "I/O"}; }
     Instruction disassemble(std::uint64_t a) const override {
-        return z80_text([this](std::uint16_t x) { return int(seen_[x]); }, static_cast<std::uint16_t>(a));
+        return stepped_over(z80_text([this](std::uint16_t x) { return int(seen_[x]); }, static_cast<std::uint16_t>(a)),
+                            {"call", "rst", "ldir", "lddr", "cpir", "cpdr", "inir", "indr", "otir", "otdr"});
     }
     std::vector<RegisterView> registers() const override {
         return {{"PC", at_, 16},
@@ -433,6 +436,7 @@ class Z80 : public Module, public CpuDebug {
                 data_ = static_cast<std::uint8_t>(
                     sample(D0, 8, ns(t_->su_read), "read-setup", "memory data was not stable when the CPU read it"));
                 seen_[c.address] = data_;
+                touching(0, c.address, 1, false, data_);
                 out(MREQ, true, ps_.mreq_rise);
                 out(RD, true, ps_.rd_rise);
             }
@@ -443,6 +447,7 @@ class Z80 : public Module, public CpuDebug {
                 drive_bus(D0, 8, c.data, delay(ps_.data_out));
                 data_out_ = true;
                 seen_[c.address] = c.data;
+                touching(0, c.address, 1, true, c.data);
             } else if (phase_ == 1) {
                 out(WR, false, ps_.wr_fall_cf);
             } else if (phase_ == 2) {
@@ -454,6 +459,7 @@ class Z80 : public Module, public CpuDebug {
             if (phase_ == 3) {
                 data_ = static_cast<std::uint8_t>(
                     sample(D0, 8, ns(t_->su_read), "io-setup", "I/O data was not stable when the CPU read it"));
+                touching(1, c.address & 0xff, 1, false, data_);
                 out(IORQ, true, ps_.iorq_rise);
                 out(RD, true, ps_.rd_rise);
             }
@@ -462,6 +468,7 @@ class Z80 : public Module, public CpuDebug {
             if (phase_ == 0) {
                 drive_bus(D0, 8, c.data, delay(ps_.data_out));
                 data_out_ = true;
+                touching(1, c.address & 0xff, 1, true, c.data);
             } else if (phase_ == 3) {
                 out(IORQ, true, ps_.iorq_rise);
                 out(WR, true, ps_.wr_rise);

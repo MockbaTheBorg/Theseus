@@ -46,6 +46,8 @@ class Runner {
     // Every memory of the circuit, as "chip: name". Only while still().
     std::vector<std::pair<std::string, theseus::MemoryView>> memories() const;
     void set_breakpoints(const std::string &ref, std::vector<std::uint64_t>);
+    void set_watchpoints(const std::string &ref, std::vector<theseus::Watchpoint>);
+    std::vector<std::string> spaces(const std::string &ref) const; // that watchpoints can watch; at any time
     // Goes on until the next instruction of this chip (step), until it reaches `until`, or until a breakpoint.
     void resume(const std::string &ref, bool step, std::optional<std::uint64_t> until = {});
 
@@ -77,6 +79,7 @@ class Runner {
         int module;
         theseus::CpuDebug *debug;
         std::vector<std::uint64_t> breakpoints; // those of the user; a step adds its own for a while
+        std::vector<theseus::Watchpoint> watchpoints;
     };
     void after_halt(); // in the thread of the simulation
     std::map<std::string, Cpu> cpus_;           // fixed during a run

@@ -94,11 +94,14 @@ On top of the rules above:
   from it, and parameters may override them, with the values a programmer would write.
 - Cycles as the manual counts them, with the clock as the datasheet allows.
 - `debug()` returns a `CpuDebug` with the registers, the program counter and the instruction counter, and the
-  CPU calls `starting()` at the start of each instruction, so that the debugger can step it and stop at
-  breakpoints.
+  CPU calls `starting()` or `stop_before()` at the start of each instruction, so that the debugger can step it
+  and stop at breakpoints.
+- `spaces()` names its address spaces, and every read and write of an instruction goes through `touching()`, so
+  that watchpoints work.
 - `memories()` lists its flash, RAM, EEPROM and registers for the viewers.
 - A disassembler in `modules/cpu/disassemble/<family>.h` writes the instructions as the free assembler of the
-  chip takes them.
+  chip takes them. `disassemble()` passes its result through `stepped_over()` with the names of the calls and of
+  the instructions that repeat themselves, so that Step over runs past them.
 - If the chip needs a tool that Theseus does not run yet, add it to `firmware/firmware.cpp`, found on the path,
   and name it in the manual under Programs.
 

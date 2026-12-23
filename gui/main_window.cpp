@@ -1702,13 +1702,30 @@ DebuggerWindow *MainWindow::debugger(const std::string &ref) {
             runner_.resume(ref, false, at);
             go_on();
         });
-        connect(w, &DebuggerWindow::breakpoints_changed, this, [this, ref, w = w] {
-            runner_.set_breakpoints(ref, {w->breakpoints().begin(), w->breakpoints().end()});
+        w->set_spaces(runner_.spaces(ref));
+        if (const auto d = doc_.project().debugging.find(ref); d != doc_.project().debugging.end())
+            w->set_debugging(d->second);
+        connect(w, &DebuggerWindow::debugging_changed, this, [this, ref, w = w] {
+            doc_.set_debugging(ref, w->debugging());
+            debug_with(ref);
         });
         show_debuggers();
         find_place(ref + " debugger", *w);
     }
     return w;
+}
+
+// The breakpoints and watchpoints that the project keeps for a chip, given to the running chip.
+void MainWindow::debug_with(const std::string &ref) {
+    const auto d = doc_.project().debugging.find(ref);
+    const Debugging none, &kept = d == doc_.project().debugging.end() ? none : d->second;
+    runner_.set_breakpoints(ref, kept.breakpoints);
+    const std::vector<std::string> spaces = runner_.spaces(ref);
+    std::vector<Watchpoint> w;
+    for (const Watch &x : kept.watches)
+        if (const auto s = std::find(spaces.begin(), spaces.end(), x.space); s != spaces.end())
+            w.push_back({static_cast<int>(s - spaces.begin()), x.first, x.last, x.read, x.write});
+    runner_.set_watchpoints(ref, w);
 }
 
 void MainWindow::show_debuggers() {
@@ -1928,8 +1945,10 @@ bool MainWindow::run() {
     begin_instruments(net);
     if (ControlPanel::useful(doc_) && !QSettings().contains("panels/" + project_key()))
         control_panel()->show();
-    for (auto &[ref, w] : debuggers_) // they stay open from one run to the next, with their breakpoints
-        runner_.set_breakpoints(ref, {w->breakpoints().begin(), w->breakpoints().end()});
+    for (const std::string &ref : runner_.cpus()) // the breakpoints and watchpoints of the project
+        debug_with(ref);
+    for (auto &[ref, w] : debuggers_) // they stay open from one run to the next
+        w->set_spaces(runner_.spaces(ref));
     show_debuggers();
     poll_.start();
     update_state();

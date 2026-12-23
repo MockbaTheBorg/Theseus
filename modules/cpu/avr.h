@@ -186,9 +186,12 @@ class Avr : public Module, public CpuDebug {
     }
     std::uint64_t code_size() const override { return flash_.size(); }
     int code_digits() const override { return 4; }
+    std::vector<std::string> spaces() const override { return {"data"}; } // registers, I/O and SRAM, as LD sees them
     Instruction disassemble(std::uint64_t a) const override {
-        return avr_text([this](std::uint32_t w) -> long { return w < unsigned(c_.flash_words) ? word(int(w)) : -1; },
-                        static_cast<std::uint32_t>(a / 2));
+        return stepped_over(
+            avr_text([this](std::uint32_t w) -> long { return w < unsigned(c_.flash_words) ? word(int(w)) : -1; },
+                     static_cast<std::uint32_t>(a / 2)),
+            {"call", "rcall", "icall", "eicall"});
     }
     std::vector<RegisterView> registers() const override {
         std::vector<RegisterView> out{{"PC", 2u * at_, 16}, {"SP", sp_, 16}, {"SREG", sreg_, 8},
@@ -367,12 +370,13 @@ class Avr : public Module, public CpuDebug {
                 return;
             }
         }
-        hold_ = false;
         at_ = pc_;
+        if (stop_before(2u * at_, count_)) // the debugger looks first; the next clock begins it again
+            return;
+        hold_ = false;
         op_ = word(pc_);
         pc_ = static_cast<std::uint16_t>((pc_ + 1) % c_.flash_words);
         count_++;
-        starting(2u * at_, count_);
         accesses_ = 0, extra_ = 0;
         late_ = false;
         const int cycles = execute() + extra_;
@@ -579,14 +583,17 @@ class Avr : public Module, public CpuDebug {
         a &= 0xffff;
         const int at = accesses_++;
         if (a < 0x20) {
+            touching(0, std::uint64_t(a), 1, false, d_[a]);
             put(target, d_[a]);
         } else if (a < c_.ram_start) {
             put(target, read_io(a));
         } else if (!external(a)) {
             if (sre_)
                 xmem(a, false, false, 0, at, target);
+            touching(0, std::uint64_t(a), 1, false, d_[a]);
             put(target, d_[a]);
         } else if (sre_) {
+            touching(0, std::uint64_t(a), 1, false, -1); // the byte comes from the bus later
             xmem(a, true, false, 0, at, target);
         } else {
             warn("no-memory", "a read where the chip has no memory");
@@ -596,6 +603,8 @@ class Avr : public Module, public CpuDebug {
     void store(int a, std::uint8_t v) {
         a &= 0xffff;
         const int at = accesses_++;
+        if (a < 0x20 || a >= c_.ram_start)
+            touching(0, std::uint64_t(a), 1, true, v); // write_io() looks at the I/O registers
         if (a < 0x20) {
             d_[a] = v;
         } else if (a < c_.ram_start) {
@@ -728,7 +737,13 @@ class Avr : public Module, public CpuDebug {
         return v;
     }
 
+    // The I/O registers as the instructions read them, which the watchpoints see.
     std::uint8_t read_io(int a) {
+        const std::uint8_t v = read_io_unwatched(a);
+        touching(0, std::uint64_t(a), 1, false, v);
+        return v;
+    }
+    std::uint8_t read_io_unwatched(int a) {
         const Reg r = reg_[a];
         switch (r) {
         case PinA: case PinB: case PinC: case PinD: case PinE: return pins_of(r - PinA);
@@ -850,6 +865,7 @@ class Avr : public Module, public CpuDebug {
     }
 
     void write_io(int a, std::uint8_t v) {
+        touching(0, std::uint64_t(a), 1, true, v);
         const Reg r = reg_[a];
         irq_dirty_ = true;
         switch (r) {

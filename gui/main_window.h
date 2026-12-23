@@ -53,6 +53,7 @@ class MainWindow : public QMainWindow {
     GeneratorWindow *generator(const std::string &ref);
     FunctionWindow *function_generator(const std::string &ref);
     DebuggerWindow *debugger(const std::string &ref);
+    void debug_with(const std::string &ref);
     void show_debuggers(); // as the chips are now
     bool save_image(const QString &file); // of the sheet, with lights and displays while it runs
     bool save_build_sheet(const QString &file); // .html or .pdf, of the protoboard

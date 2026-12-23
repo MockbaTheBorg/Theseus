@@ -216,7 +216,10 @@ class Pic : public Module, public CpuDebug {
     std::int64_t code(std::uint64_t a) const override { return a < 0x2000 ? flash_[a & (words_ - 1)] : -1; }
     std::uint64_t code_size() const override { return words_; }
     int code_digits() const override { return 4; }
-    Instruction disassemble(std::uint64_t a) const override { return {pic14_text(code(a) < 0 ? 0 : flash_[a]), 1}; }
+    std::vector<std::string> spaces() const override { return {"file registers"}; } // with the bank: 0A0h is bank 1
+    Instruction disassemble(std::uint64_t a) const override {
+        return stepped_over({pic14_text(code(a) < 0 ? 0 : flash_[a]), 1}, {"call"});
+    }
     std::vector<RegisterView> registers() const override {
         std::vector<RegisterView> out{{"PC", at_, 13}, {"W", w_, 8}};
         if (small_) {
@@ -487,7 +490,13 @@ class Pic : public Module, public CpuDebug {
         }
     }
 
+    // A file register as the instructions read it, with its bank, which the watchpoints see.
     std::uint8_t read(int a) {
+        const std::uint8_t v = read_unwatched(a);
+        touching(0, std::uint64_t(a), 1, false, v);
+        return v;
+    }
+    std::uint8_t read_unwatched(int a) {
         if ((a & 0x7f) >= 0x20)
             return ram_[(a & 0x80 ? 96 : 0) + (a & 0x7f) - 0x20];
         a = canonical(a);
@@ -525,6 +534,7 @@ class Pic : public Module, public CpuDebug {
     }
 
     void write(int a, std::uint8_t v) {
+        touching(0, std::uint64_t(a), 1, true, v);
         if ((a & 0x7f) >= 0x20) {
             ram_[(a & 0x80 ? 96 : 0) + (a & 0x7f) - 0x20] = v;
             return;
