@@ -399,7 +399,8 @@ class Pic18 : public Module, public CpuDebug {
     }
     void timed_tick() {
         next_ += period_;
-        schedule(std::max<Time>(static_cast<Time>(std::llround(next_)) - now(), 1), kTickBase + (gen_ & 0xffff));
+        // Rounded by hand: next_ is never negative, and llround() is slow in WebAssembly.
+        schedule(std::max<Time>(static_cast<Time>(next_ + 0.5) - now(), 1), kTickBase + (gen_ & 0xffff));
         if (clko_)
             clock_out();
         cycle();
