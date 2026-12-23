@@ -36,7 +36,9 @@ A module is one folder, `modules/<family>/<part>/`, named after the part number 
 
 Chips of one family share a header beside their folders, as `modules/cpu/avr.h` serves the ATmega328P and the
 ATmega8515. Each chip then keeps only its own pins and sizes in its folder. Use an existing family header when
-the part belongs to one, instead of writing a second copy.
+the part belongs to one, instead of writing a second copy. The instruction set of a family whose chips differ in
+their peripherals, such as the AVRs, lives in a core of its own, `modules/cpu/avr_core.h`, which each kind of
+chip builds on.
 
 ## module.json
 
