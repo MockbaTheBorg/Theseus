@@ -35,8 +35,8 @@ class SdSpi {
 
     void load(const std::string &file) {
         std::ifstream f(file, std::ios::binary | std::ios::ate);
-        if (!f)
-            throw std::runtime_error("cannot open card image '" + file + "'");
+        if (!f) // a file that does not exist yet is a blank card; it is made when the simulation stops
+            return;
         const auto size = static_cast<std::uint64_t>(f.tellg());
         if (size > blocks_ * 512)
             throw std::runtime_error("card image '" + file + "' is larger than the card");

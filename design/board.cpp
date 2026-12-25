@@ -1045,8 +1045,9 @@ Protoboard with_missing_parts(const Schematic &s, Protoboard b, const SymbolStor
             const int turn = on.vertical ? 3 : 0;
             for (int c = 1; c <= on.columns; c++) {
                 if (k.kind == Package::Dip || k.kind == Package::Tact) {
-                    const bool wide = k.leads.back().at.y < -3 * kPitch;
-                    p.place = {on.hole(c, wide ? Board::kBottom + 1 : Board::kBottom), turn, false};
+                    // Across the middle: a 0.3 inch DIP in rows e and f, 0.6 inch in d and h, 0.9 inch in b and i.
+                    const int rows = -k.leads.back().at.y / kPitch;
+                    p.place = {on.hole(c, Board::kBottom + std::max(0, rows - 3) / 2), turn, false};
                     bool good = c == 1 || k.kind == Package::Tact ||
                                 strip_free(h, on, on.hole(c - 1, Board::kBottom)); // a finger's width
                     for (const Package::Lead &l : k.leads)

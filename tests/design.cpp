@@ -221,10 +221,10 @@ void boards(const Library &lib) {
         if (k.kind == Package::Header) // a module with headers at both ends stands on boards above and below as well
             x.boards.push_back(Board{{0, -Board::kHeight * kPitch}}), x.boards.push_back(Board{{0, Board::kHeight * kPitch}});
         const bool dip = k.kind == Package::Dip;
-        x.parts = {plugged("U1", name.c_str(), hole(x.boards[0], dip ? 'd' : k.kind == Package::Tact ? 'e' : 'c', 10),
-                           hole(x.boards[0], 'c', 10 + k.span))};
-        if (dip && k.leads.back().at.y == -3 * kPitch)
-            x.parts[0].place.at = hole(x.boards[0], 'e', 10);
+        // A DIP lies across the middle: 0.3 inch in rows e and f, 0.6 inch in d and h, 0.9 inch in b and i.
+        const char first = dip ? static_cast<char>('e' - std::max(0, -k.leads.back().at.y / kPitch - 3) / 2)
+                               : k.kind == Package::Tact ? 'e' : 'c';
+        x.parts = {plugged("U1", name.c_str(), hole(x.boards[0], first, 10), hole(x.boards[0], 'c', 10 + k.span))};
         if (k.kind == Package::Header && k.leads.size() > 1 && k.leads[1].at.x == k.leads[0].at.x)
             x.parts[0].place.rotation = 1; // a header that runs down goes along a row of the board
         std::string why = cannot_place(x, {}, {0}, {}, store);

@@ -124,6 +124,19 @@ Steps xc8(const Files &f, const char *cpu, const char *pack) {
             {"=copy", "out.hex", f.output}};
 }
 
+// GCC for the 68000: m68k-elf-gcc where it is installed, else the m68k-linux-gnu-gcc of Linux distributions. The
+// program has no C library and no libgcc, whose copy in Linux distributions is made for the 68020: it brings its own
+// start, memcpy and memset if it uses them, and the 32-bit multiplication and division (__mulsi3, __divsi3, ...).
+// The 68000 cannot read a word at an odd address, but GCC joins neighbouring byte accesses into words even with
+// -mstrict-align: store merging and the passes that find byte swaps must be off.
+Steps m68k(const Files &f) {
+    const std::string prefix = find_program("m68k-elf-gcc").empty() ? "m68k-linux-gnu-" : "m68k-elf-";
+    return {{prefix + "gcc", "-m68000", "-mstrict-align", "-fno-store-merging", "-fno-expensive-optimizations", "-Os",
+             "-ffreestanding", "-nostdlib", "-fno-pie", "-no-pie", "-static", "-ffunction-sections", "-fdata-sections",
+             "-Wl,--gc-sections", "-Wl,--build-id=none", "-T", f.stem + ".ld", "-o", f.stem + ".elf", f.source},
+            {prefix + "objcopy", "-O", "ihex", f.stem + ".elf", f.output}};
+}
+
 } // namespace
 
 const std::vector<Tool> &tools() {
@@ -136,6 +149,8 @@ const std::vector<Tool> &tools() {
              return {{"ca65", "--cpu", "65C02", "-o", f.stem + ".o", f.source},
                      {"ld65", "-C", f.stem + ".cfg", "-o", f.output, f.stem + ".o"}};
          }},
+        {"m68k-gcc", "C compiler and assembler of GCC for the 68000, linked by the script beside the source (NAME.ld)",
+         [](const Files &f) { return m68k(f); }},
         {"sdas8051", "8051 assembler of SDCC",
          [](const Files &f) -> Steps {
              return {{"sdas8051", "-plosgff", f.source}, {"sdld", "-i", f.stem}, {"=move", f.stem + ".ihx", f.output}};

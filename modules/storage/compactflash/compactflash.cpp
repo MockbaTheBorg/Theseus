@@ -6,6 +6,7 @@
 // parameters. Bus times are those of the ATA PIO modes.
 #include <algorithm>
 #include <cstring>
+#include <fstream>
 
 #include "theseus/image.h"
 #include "theseus/module.h"
@@ -50,7 +51,8 @@ class CompactFlash : public Module {
         t_read_ = ns(p.num("read_us", 300) * 1000);
         t_write_ = ns(p.num("write_us", 600) * 1000);
         disk_.resize(total() * kSize);
-        if (const std::string f = p.str("image"); !f.empty())
+        // A file that does not exist yet is a blank card; it is made when the simulation stops.
+        if (const std::string f = p.str("image"); !f.empty() && std::ifstream(f))
             load_image(f, disk_);
     }
 

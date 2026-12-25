@@ -1,0 +1,38 @@
+{
+  "api": 1,
+  "name": "mc68000",
+  "title": "MC68000 16/32-bit CPU (64-pin DIP)",
+  "drawer": "CPUs",
+  "prefix": "U",
+  "behavior": {"native": "module.so"},
+  "kicad": {"footprint": "Package_DIP:DIP-64_W22.86mm"},
+  "logic": "nmos",
+  "params": {
+    "grade": {"default": "8", "values": ["8", "10", "12"], "help": "Speed grade: 8, 10 or 12.5 MHz"}
+  },
+  "pins": [
+    {"name": "A[1..23]", "number": [29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 50, 51, 52], "type": "tristate"},
+    {"name": "D[0..15]", "number": [5, 4, 3, 2, 1, 64, 63, 62, 61, 60, 59, 58, 57, 56, 55, 54], "type": "bidir"},
+    {"name": "AS", "number": 6, "type": "tristate"},
+    {"name": "UDS", "number": 7, "type": "tristate"},
+    {"name": "LDS", "number": 8, "type": "tristate"},
+    {"name": "R/W", "number": 9, "type": "tristate"},
+    {"name": "FC[0..2]", "number": [28, 27, 26], "type": "tristate"},
+    {"name": "VMA", "number": 19, "type": "out"},
+    {"name": "E", "number": 20, "type": "out"},
+    {"name": "BG", "number": 11, "type": "out"},
+    {"name": "RESET", "number": 18, "type": "open_collector"},
+    {"name": "HALT", "number": 17, "type": "open_collector"},
+    {"name": "CLK", "number": 15, "type": "in"},
+    {"name": "DTACK", "number": 10, "type": "in"},
+    {"name": "BERR", "number": 22, "type": "in"},
+    {"name": "VPA", "number": 21, "type": "in"},
+    {"name": "IPL[0..2]", "number": [25, 24, 23], "type": "in"},
+    {"name": "BR", "number": 13, "type": "in"},
+    {"name": "BGACK", "number": 12, "type": "in"},
+    {"name": "VCC1", "number": 14, "type": "power", "volts": [4.75, 5.25], "amperes": 0.3},
+    {"name": "VCC2", "number": 49, "type": "power"},
+    {"name": "GND1", "number": 16, "type": "ground"},
+    {"name": "GND2", "number": 53, "type": "ground"}
+  ]
+}

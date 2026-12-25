@@ -134,6 +134,10 @@ small_example(87c51-lights "Pattern 1.*Pattern 2" --expect "Pattern 1" --run 100
 small_example(6502-serial "W65C02S ready.*HELLO" --expect "ready" --send "hello\\r" --expect "HELLO")
 small_example(8080-serial "8080A ready.*HELLO" --expect "ready" --send "hello\\r" --expect "HELLO")
 small_example(8085-serial "8085A ready.*HELLO" --expect "ready" --run 5ms --send "hello\\r" --expect "HELLO")
+small_example(68000-computer "68000 monitor.*\n1\r\n4\r\n9\r\n16\r\n25\r\nOK.*SQ\\.BAS +[0-9]+\r\n1 file" --expect "> " --send "b\\r"
+  --expect "OK" --send "10 for i=1 to 5:print i*i:next\\r" --send "format\\r" --expect "OK" --send "save \"sq\"\\r"
+  --expect "OK" --send "new\\r" --send "load \"sq\"\\r" --expect "OK" --send "run\\r" --expect "25" --send "dir\\r"
+  --expect "file")
 small_example(z80-ctc-lamps "0\\.6[34][0-9]* Hz.*61\\.0[0-9]* Hz" --measure K0=4s --measure INT_N=100ms)
 small_example(crystals " 2 Hz.* 244\\.[0-9]* Hz" --measure TWO_HERTZ=3s --measure SLOW=100ms)
 small_example(keypad "A: 0 to 0[^\n]*\nB: [2-5][^\n]*\nC: [2-5][^\n]*\nD: 0 to 0" --press SW7=20ms --measure A=1ms --measure B=1ms --measure C=1ms --measure D=1ms)
@@ -330,6 +334,29 @@ if(PASMO)
     PASS_REGULAR_EXPRESSION "8080A ready\r\nABCD\r\nABC\r\n" FAIL_REGULAR_EXPRESSION "warning:;error:")
   set_tests_properties(i8085-check-min i8085-check-typ PROPERTIES
     PASS_REGULAR_EXPRESSION "8085A ready\r\nABCD1\r\nABC\r\n" FAIL_REGULAR_EXPRESSION "warning:;error:")
+endif()
+
+# The MC68000 on the 68000 computer of the examples, with this program in its EPROMs: results and condition
+# codes, exceptions, STOP and a vectored interrupt, at every speed of the parts. Needs the GNU assembler for m68k.
+find_program(M68K_AS NAMES m68k-elf-as m68k-linux-gnu-as)
+find_program(M68K_LD NAMES m68k-elf-ld m68k-linux-gnu-ld)
+find_program(M68K_OBJCOPY NAMES m68k-elf-objcopy m68k-linux-gnu-objcopy)
+if(M68K_AS AND M68K_LD AND M68K_OBJCOPY)
+  set(M68K_DIR ${CMAKE_BINARY_DIR}/m68k)
+  add_custom_command(OUTPUT ${M68K_DIR}/check.hex
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${M68K_DIR}
+    COMMAND ${M68K_AS} -m68000 -o ${M68K_DIR}/check.o ${CMAKE_CURRENT_SOURCE_DIR}/m68k/check.s
+    COMMAND ${M68K_LD} -e 0 -Ttext=0 -Tbss=0x200000 -o ${M68K_DIR}/check.elf ${M68K_DIR}/check.o
+    COMMAND ${M68K_OBJCOPY} -O ihex ${M68K_DIR}/check.elf ${M68K_DIR}/check.hex
+    DEPENDS m68k/check.s)
+  add_custom_target(m68k_check ALL DEPENDS ${M68K_DIR}/check.hex)
+  foreach(corner min typ max)
+    add_test(NAME m68k-check-${corner} COMMAND theseus run
+      ${CMAKE_SOURCE_DIR}/circuits/examples/68000-computer/68000-computer.theseus --corner ${corner}
+      --set U2.image=${M68K_DIR}/check.hex --set U3.image=${M68K_DIR}/check.hex --expect done --timeout 100ms)
+    set_tests_properties(m68k-check-${corner} PROPERTIES
+      PASS_REGULAR_EXPRESSION "68000 check\r\nchecks 2C failed 00\r\ndone" FAIL_REGULAR_EXPRESSION "warning:;error:")
+  endforeach()
 endif()
 
 # The MSP430 chips run programs of TI's msp430-gcc, with the support files in its include folder.

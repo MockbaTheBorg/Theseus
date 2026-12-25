@@ -41,7 +41,7 @@ class FlipFlops : public Module {
                 continue;
             if (!bit(f + CLK)) {
                 fell_[f > 0] = now();
-            } else if (!set && !clear) {
+            } else if (!set && !clear && fell_[f > 0] >= 0) { // a clock that comes up high at power-on is no edge
                 require(now() - fell_[f > 0], ns(25), "clock-pulse", "the clock was low for too short a time");
                 const bool d = sample(f + D, 1, ns(20), "setup", "D changed too close to the rising clock");
                 if (d != q) {

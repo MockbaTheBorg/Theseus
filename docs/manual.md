@@ -1021,8 +1021,9 @@ The terminal parameters `pause` (after each character) and `line_pause` (after e
 
 ## Debugger
 
-Simulate > Debugger opens the window of a CPU while the circuit runs. It works with the Z80, the 8051 family,
-the PIC16F873, the PIC16F84A, the AVRs, the PIC18F4550 and the MSP430s.
+Simulate > Debugger opens the window of a CPU while the circuit runs. It works with the Z80, the 8080A, the
+8085A, the W65C02S, the MC68000, the 8051 family, the PIC16F873, the PIC16F84A, the AVRs, the PIC18F4550 and the
+MSP430s.
 
 It shows the program around the current instruction, the registers (changed ones in another colour) and any
 memory of the circuit.
@@ -1042,7 +1043,8 @@ another colour. Delete removes the entry chosen.
 
 Watchpoints, in the tab beside it, stop the chip when its program reads or writes an address:
 
-1. Choose the address space: "memory" and "I/O" on the Z80, the 8080A and the 8085A; "memory" on the W65C02S; "data", "SFR" and "xdata" on the 8051 family;
+1. Choose the address space: "memory" and "I/O" on the Z80, the 8080A and the 8085A; "memory" on the W65C02S and
+   the MC68000; "data", "SFR" and "xdata" on the 8051 family;
    "data" on the AVRs and the PIC18; "file registers" on the PIC16; "memory" on the MSP430s.
 2. Type the first address in hexadecimal, and the last one for a range.
 3. Choose write, read, or read or write, and press Add.
@@ -1054,8 +1056,8 @@ and no chip watches what DMA moves.
 Breakpoints, watched places and watchpoints are saved with the project, for each chip. They work in every run, also before
 the debugger window is opened.
 
-A Z80, 8080A, 8085A, W65C02S or 8051 with its program in outside memory knows only the bytes it has read or written. Lines it has not
-seen show "?".
+A Z80, 8080A, 8085A, W65C02S, MC68000 or 8051 with its program in outside memory knows only the bytes it has read
+or written. Lines it has not seen show "?".
 
 ## Programs
 
@@ -1080,6 +1082,11 @@ must be installed.
 - ca65 and ld65 of cc65 for the W65C02S. The linker takes its memory map from a file beside the source with the
   same name and `.cfg`, such as `serial.cfg` for `serial.s`; see the example `6502-serial`;
 - the assemblers and C compilers of SDCC;
+- m68k-gcc for the MC68000: C and assembler with GCC, m68k-elf-gcc where it is installed, otherwise the
+  m68k-linux-gnu-gcc of Linux distributions. The linker takes its memory map from a file beside the source with
+  the same name and `.ld`, such as `rom.ld` for `rom.c`. The program has no C library and no libgcc: it brings
+  its own start, and `memcpy`, `memset`, `__mulsi3`, `__divsi3` and the like if it uses them. See the example
+  `68000-computer`;
 - avr-gcc for the AVRs: C or assembler, with `#include <avr/io.h>`;
 - XC8 for the PIC18F4550: C with `#include <xc.h>`. It needs the device pack of MPLAB X;
 - TI's msp430-gcc for the MSP430s: C with `#include <msp430.h>`. It is found on the path or in
@@ -1112,6 +1119,9 @@ simulated.
 
 - Flash memories understand the commands of their datasheets, with the times to program and erase.
 - Their contents are kept in the file of the `image` parameter, as are those of the 28C256.
+- CompactFlash and SD cards keep theirs in the file of `image` too. A file that does not exist yet is a blank
+  card, and it is made when the run stops. With no `image`, the card's file is `memory/REF.bin` in the folder
+  of the project.
 - Write protection and locked boot blocks last until the supply goes off.
 - What 12 V does on address pins is not simulated. The 28F020 needs 12 V on VPP.
 - The 29F010 erases in a typical one second, so give programs that wait for it time.
@@ -1220,6 +1230,37 @@ Not simulated:
 
 - the one-instruction delay of an interrupt after a taken branch;
 - the current that WAI draws when RDY is tied straight to VDD. Use a pull-up resistor, as the datasheet asks.
+
+### MC68000
+
+The MC68000 does each bus cycle as Motorola's manual draws it, state by state on the clock:
+
+- FC0 to FC2 and the address, then AS, UDS and LDS and R/W; DTACK, looked at in S5, with wait states until it
+  comes; BERR, which ends the cycle with a bus error;
+- byte and word accesses on the halves of the data bus, read-modify-write for TAS, and an address error for a
+  word at an odd address;
+- VPA with E and VMA for the peripherals of the 6800, and autovectors when VPA answers an interrupt acknowledge;
+- IPL0 to IPL2, each level looked at twice, with level 7 taken on its edge; vectors from the bus or autovectors;
+- RESET and HALT: both low reset the chip, HALT alone stops it between cycles; the RESET instruction pulls RESET
+  low, and a double fault pulls HALT low;
+- every instruction with its clocks from the manual, and the trace, the exceptions and their stack frames.
+
+`grade` chooses the timing: 8, 10 or 12 MHz.
+
+Not simulated: BR, BG and BGACK, the bus arbitration, which is reported when BR goes low.
+
+### MC68681
+
+The MC68681 DUART has two serial channels, a counter/timer, six inputs and eight outputs:
+
+- 5 to 8 data bits, parity, and 1 or 2 stop bits; the baud rates of both sets of the ACR, or the counter/timer;
+- a receive FIFO of three characters, with its errors for each; the commands of the CR, break included;
+- the counter/timer as a timer (a square wave on OP3) or as a counter, started and stopped by reads;
+- the interrupts of the ISR under the IMR on INTR, and its own vector, from the IVR, when IACK is low;
+- DTACK and INTR as open drain outputs; X1 and X2 for a crystal of 3.6864 MHz, or a clock on X1.
+
+Not simulated, and reported when they are used: clocks from the IP pins, the local and remote loopback and
+multidrop modes, the special functions of the outputs, and the automatic RTS and CTS.
 
 ### 8051 family
 
@@ -1463,6 +1504,17 @@ Z80:
 - `8085-serial`: the same with an 8085A, whose serial port is SID and SOD, timed by the program.
 
 CP/M runs on both, from a CompactFlash card: see `extras/circuits/intel-cpm` in [extras/README.md](../extras/README.md).
+
+MC68000:
+
+- `68000-computer`: an MC68000 at 8 MHz with two 27C256s and two 62256s, an MC68681 DUART for the terminal and
+  the clock, and a CompactFlash card. Its program `rom.c` is a monitor: D shows memory, M changes it, G runs a
+  program, T tells the time, and B starts a small BASIC. The BASIC keeps its programs on the card:
+  1. Type FORMAT once, to make a file system on the blank card.
+  2. Type SAVE "NAME", LOAD "NAME", DIR and DEL "NAME" to keep, get, list and delete programs.
+  3. Type BYE to go back to the monitor.
+
+  The card's file is `memory/CF1.bin`.
 
 W65C02S:
 

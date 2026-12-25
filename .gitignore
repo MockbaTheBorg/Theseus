@@ -2,8 +2,8 @@ build/
 build-windows/
 build-linux/
 local/
-circuits/*/memory/
-extras/circuits/*/memory/
+circuits/**/memory/
+extras/circuits/**/memory/
 
 # What the assemblers leave beside their output
 circuits/**/*.lst
