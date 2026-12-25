@@ -5,7 +5,7 @@
   "corner": "typ",
   "strict": false,
   "builds": [
-    {"output":"serial.bin","source":"serial.asm","tool":"pasmo"}
+    {"output":"serial.hex","source":"serial.asm","tool":"pasmo"}
   ],
   "parts": [
     {"at":[17780,15240],"module":"8080a","ref":"U1"},
@@ -18,7 +18,7 @@
     {"at":[27940,15240],"module":"8228","ref":"U3"},
     {"at":[27940,12192],"module":"vcc","ref":"#PWR"},
     {"at":[27940,18542],"module":"gnd","ref":"#PWR"},
-    {"at":[38100,8890],"module":"27128","params":{"image":"serial.bin"},"ref":"U4"},
+    {"at":[38100,8890],"module":"27128","params":{"image":"serial.hex"},"ref":"U4"},
     {"at":[38100,5588],"module":"vcc","ref":"#PWR"},
     {"at":[38100,12192],"module":"gnd","ref":"#PWR"},
     {"at":[38100,20320],"module":"62256","ref":"U5"},

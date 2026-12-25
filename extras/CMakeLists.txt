@@ -71,6 +71,17 @@ if(EXISTS ${hex}/ROM.HEX)
     set_tests_properties(searle-cpm-sd-${view} PROPERTIES PASS_REGULAR_EXPRESSION "TEST     COM" FAIL_REGULAR_EXPRESSION "error"
                          FIXTURES_REQUIRED extras-programs)
   endforeach()
+  # The 8080A and 8085A computers boot CP/M from a CompactFlash card image and write on it.
+  set(intel ${circuits}/intel-cpm)
+  foreach(cpu 8080 8085)
+    set(card ${CMAKE_CURRENT_BINARY_DIR}/cpm-${cpu}.img)
+    add_test(NAME cpm-${cpu}-programs COMMAND theseus build ${intel}/cpm-${cpu}.theseus)
+    set_tests_properties(cpm-${cpu}-programs PROPERTIES FIXTURES_SETUP cpm-${cpu} FAIL_REGULAR_EXPRESSION "error"
+                         RESOURCE_LOCK intel-cpm)
+    add_test(NAME cpm-${cpu} COMMAND sh -c "python3 ${sd}/mkimage.py ${hex}/CPM22.HEX ${card} --package ${cpm_pkg} && ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:theseus> run ${intel}/cpm-${cpu}.theseus --set CF1.image=${card} --timeout 10s --expect 'on an ${cpu}A' --expect 'A>' --send 'SAVE 40 TEST.COM\\r' --expect 'A>' --send 'PIP B:=A:PIP.COM\\r' --expect 'A>' --send 'DIR B:\\r' --expect 'B: PIP' --expect 'A>' --send 'DIR\\r' --expect 'TEST     COM' --expect 'A>'")
+    set_tests_properties(cpm-${cpu} PROPERTIES PASS_REGULAR_EXPRESSION "TEST     COM" FAIL_REGULAR_EXPRESSION "error;warning:"
+                         FIXTURES_REQUIRED cpm-${cpu})
+  endforeach()
 else()
   message(STATUS "Searle CP/M files not found in extras/local/cpm/z80sbcFiles: CP/M tests skipped")
 endif()

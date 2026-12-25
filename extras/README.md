@@ -4,6 +4,7 @@ Demonstration computers, with the tools for their disks. Nothing else in Theseus
 
 - `circuits/searle-z80`: Grant Searle's Z80 computer with BASIC.
 - `circuits/searle-cpm`, `circuits/searle-cpm-sio0`, `circuits/searle-cpm-sd`: his CP/M computer.
+- `circuits/intel-cpm`: CP/M on an 8080A and on an 8085A, from a CompactFlash card.
 - `circuits/basic-52`: an 80C32 with Intel's BASIC-52.
 - `tools/cpm_card.py` and `circuits/searle-cpm-sd/mkimage.py`: the files on a card image, and a new card image.
 
@@ -20,7 +21,7 @@ to `extras/local/`, which git does not keep.
 | `z80sbcFiles.zip`, unpacked | http://searle.x10host.com/cpm/index.html | `extras/local/cpm/z80sbcFiles/` |
 | `BASIC52.HEX`, version 1.3 | assemble it, or get its HEX file | `extras/local/basic52/` |
 
-The computer with an SD card also needs `z80asm` and `python3`.
+The computer with an SD card and the CP/M computers with an 8080A or an 8085A also need `z80asm` and `python3`.
 
 ## Tests
 
@@ -37,6 +38,8 @@ adds the tests of this folder to `ctest`. CMake tells which of them it leaves ou
   Needs the files from Searle's page.
 - `searle-cpm-sd-*`: makes an SD card image, boots CP/M from it and writes files, from the schematic and from
   the protoboard. Needs the files from Searle's page.
+- `cpm-8080`, `cpm-8085`: make a card image, boot CP/M on the 8080A and the 8085A computers, and write files.
+  Need the files from Searle's page.
 - `wire-*`, `board-*`, `pcb-searle-cpm-sio0*`: these computers on protoboards that Theseus has wired itself, and
   the SIO/0 computer on a board that Theseus has arranged and routed.
 
@@ -140,6 +143,38 @@ To copy the image to a real card:
 ```
 dd if=memory/card.img of=/dev/sdX bs=512 conv=sparse
 ```
+
+## CP/M on the 8080A and the 8085A
+
+`extras/circuits/intel-cpm` has two CP/M computers with the same memory, ports and programs:
+
+- `cpm-8080`: an 8080A with its 8224 clock generator and 8228 system controller, at 2.048 MHz.
+- `cpm-8085`: an 8085A at 3.072 MHz, with a 74LS373 for the low half of the address and four OR gates that make
+  the strobes of memory and I/O.
+
+Both have:
+
+- 64K of RAM in two 62256, and a 27128 boot ROM that answers reads at 0000h to 3FFFh after a reset;
+- an 8251A at ports 00h and 01h, at 19200 baud, for the terminal;
+- a CompactFlash card at ports 10h to 17h;
+- a 74LS74 that switches the ROM off at the first OUT to port 18h.
+
+The ROM (`rom.asm`), the BIOS (`bios.asm`) and the card driver (`cf.asm`) are written for Theseus. They use only
+the instructions of the 8080, so the same files serve both computers.
+
+- The ROM sets up the 8251A, tells on which processor it runs, starts the card, loads CCP and BDOS from its first
+  blocks, copies the BIOS to E600h and starts it.
+- The BIOS keeps Searle's disk layout: sixteen 8 MB drives, A: to P:, with 512-byte blocks.
+- `extras/tools/cpm_card.py` works on these images too.
+
+To make the card:
+
+1. Download `z80sbcFiles.zip` as for the CP/M computer above.
+2. Run `theseus build`, or press F5. It makes `memory/card.img` with `../searle-cpm-sd/mkimage.py` from CP/M and
+   the programs in z80sbcFiles.zip, when the image is not there yet.
+3. To start again from a clean card, remove the image.
+
+CP/M comes with ASM, the assembler of the 8080, and DDT, its debugger: both run on these computers.
 
 ## BASIC-52
 

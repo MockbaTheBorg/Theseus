@@ -1462,6 +1462,8 @@ Z80:
   what you type, in capitals. Its program is `serial.asm`.
 - `8085-serial`: the same with an 8085A, whose serial port is SID and SOD, timed by the program.
 
+CP/M runs on both, from a CompactFlash card: see `extras/circuits/intel-cpm` in [extras/README.md](../extras/README.md).
+
 W65C02S:
 
 - `6502-serial`: a W65C02S with RAM, a ROM and a 68B50 serial port. It greets the terminal and sends back what you
