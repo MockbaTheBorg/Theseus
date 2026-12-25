@@ -33,6 +33,14 @@ class ControlPanel : public panel::Face {
     void hide_element(const std::string &ref, bool hidden = true);
     void arrange(); // forgets the places
 
+    // Presets: snapshots of all switches, potentiometers and encoders, also of hidden ones. They belong to the project.
+    void record(const QString &name);  // the positions of now; replaces a preset of that name
+    bool recall(const QString &name);  // false: there is none
+    void rename_preset(const QString &from, const QString &to);
+    void remove_preset(const QString &name);
+    void turned(const std::string &ref, int clicks); // an encoder, on the panel or on the sheet
+    QString preset() const; // what is printed below: the name of the last one, and if it was changed since
+
   Q_SIGNALS:
     void button(const QString &ref, bool down);
     void knob(const QString &ref, const QString &param, const QString &value);
@@ -61,15 +69,22 @@ class ControlPanel : public panel::Face {
     void store(const theseus::PanelItem &); // and the places of all others, which then stay too
     void ask_name(const std::string &ref);
     void menu(int element, QPoint global);
+    std::map<std::string, std::string> positions() const; // of all that a preset keeps
+    bool matches(const theseus::Preset &) const;
+    void preset_menu();
+    void print_foot();
     int at(QPoint) const; // the topmost element, or -1
 
     Document &doc_;
     panel::Section *board_;
     QWidget *cover_;
-    panel::Key *edit_, *arrange_;
+    panel::Key *edit_, *arrange_, *presets_;
     panel::Print *hint_;
     std::vector<Element> elements_;
     QString signature_;
+    bool running_ = false;
+    std::map<std::string, int> turns_; // clicks of the encoders since the circuit started
+    std::string preset_;               // the last one that was recalled or recorded
     int chosen_ = -1;
     bool resizing_ = false, dragging_ = false;
     QPoint grab_; // from the corner of the element

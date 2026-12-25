@@ -48,7 +48,7 @@ template <int kPins, bool kButton> class RotaryEncoder : public Module {
     }
 
   private:
-    static constexpr int kMost = 100; // clicks that can wait
+    static constexpr int kMost = 1000; // clicks that can wait; a preset of the control panel may send many
     Time quarter_;
     int left_ = 0, place_ = 0, way_ = 1;
     bool moving_ = false;

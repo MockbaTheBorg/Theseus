@@ -1341,6 +1341,7 @@ ControlPanel *MainWindow::control_panel() {
         control_panel_->setParent(this, Qt::Window);
         control_panel_->setWindowTitle("Control panel - Theseus");
         control_panel_->setAttribute(Qt::WA_ShowWithoutActivating); // the terminal keeps the keyboard
+        control_panel_->set_running(runner_.active());
         connect(control_panel_, &ControlPanel::button, this, &MainWindow::press);
         connect(control_panel_, &ControlPanel::knob, this, &MainWindow::operate);
         connect(control_panel_, &ControlPanel::closed, this, [this] {
@@ -1355,6 +1356,7 @@ ControlPanel *MainWindow::control_panel() {
 void MainWindow::operate(const QString &ref, const QString &param, const QString &value) {
     if (param == "turn") { // the clicks of an encoder
         runner_.input(ref.toStdString(), "turn", value.toStdString());
+        control_panel()->turned(ref.toStdString(), value.toInt()); // also if it was turned on the sheet
         return;
     }
     doc_.set_knob(ref.toStdString(), param.toStdString(), value.toStdString());
@@ -1943,6 +1945,8 @@ bool MainWindow::run() {
     }
     properties_->set_running(true);
     begin_instruments(net);
+    if (control_panel_)
+        control_panel_->set_running(true);
     if (ControlPanel::useful(doc_) && !QSettings().contains("panels/" + project_key()))
         control_panel()->show();
     for (const std::string &ref : runner_.cpus()) // the breakpoints and watchpoints of the project

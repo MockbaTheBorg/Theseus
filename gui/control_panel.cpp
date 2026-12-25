@@ -7,6 +7,7 @@
 #include <QInputDialog>
 #include <QLocale>
 #include <QMenu>
+#include <QMessageBox>
 #include <QMouseEvent>
 #include <QPainter>
 #include <QSignalBlocker>
@@ -110,6 +111,7 @@ class PanelShow : public QWidget {
 ControlPanel::ControlPanel(Document &doc)
     : Face("THESEUS   CONTROL PANEL"), doc_(doc), board_(new panel::Section({})), cover_(new QWidget(board_)),
       edit_(new panel::Key("EDIT", panel::colours().amber)), arrange_(new panel::Key("ARRANGE")),
+      presets_(new panel::Key("PRESETS")),
       hint_(new panel::Print({}, false)) {
     edit_->setCheckable(true);
     edit_->setToolTip("Move, rename and hide what is on the panel");
@@ -120,6 +122,9 @@ ControlPanel::ControlPanel(Document &doc)
     board_->installEventFilter(this);
     cover_->setMouseTracking(true);
     auto *foot = new QHBoxLayout;
+    presets_->setToolTip("Keeps the positions of the switches and knobs, and brings them back");
+    connect(presets_, &panel::Key::clicked, this, &ControlPanel::preset_menu);
+    foot->addWidget(presets_);
     foot->addWidget(hint_, 1);
     foot->addWidget(arrange_);
     foot->addWidget(edit_);
@@ -133,7 +138,7 @@ ControlPanel::ControlPanel(Document &doc)
         arrange_->setVisible(on);
         cover_->setVisible(on);
         cover_->raise();
-        hint_->set_text(on ? "Drag to move, right click for more" : "");
+        print_foot();
     });
     connect(arrange_, &panel::Key::clicked, this, &ControlPanel::arrange);
     const auto check = [this] {
@@ -339,10 +344,7 @@ void ControlPanel::rebuild() {
     }
     for (const Element &e : elements_)
         e.box->show();
-    if (elements_.empty())
-        hint_->set_text("The project has no switch, potentiometer or display");
-    else if (!editing())
-        hint_->set_text({});
+    presets_->setVisible(!positions().empty());
     cover_->raise();
     refresh();
     fit();
@@ -379,11 +381,21 @@ void ControlPanel::refresh() {
             static_cast<PanelShow *>(e.control)->set_part(*p);
         }
     }
+    print_foot();
+}
+
+void ControlPanel::print_foot() {
+    hint_->set_text(elements_.empty() ? "The project has no switch, potentiometer or display"
+                    : editing()       ? "Drag to move, right click for more"
+                                      : preset());
 }
 
 void ControlPanel::set_running(bool on) {
+    running_ = on;
+    turns_.clear();
     if (!on)
         show_news({}, {}, {});
+    print_foot();
 }
 
 void ControlPanel::show_news(const std::map<std::string, int> &lights, const std::map<std::string, std::string> &displays,
@@ -424,6 +436,170 @@ QRect ControlPanel::place(const std::string &ref) const {
         if (e.ref == ref)
             return e.box->geometry();
     return {};
+}
+
+// ---------------------------------------------------------------- presets
+
+std::map<std::string, std::string> ControlPanel::positions() const {
+    std::map<std::string, std::string> out;
+    for (const auto &[ref, part] : parts(doc_)) {
+        const ModuleInfo &m = *doc_.store.module(part->module);
+        const Kind kind = kind_of(m);
+        if (kind == Encoder) {
+            const auto it = turns_.find(ref);
+            out[ref] = std::to_string(it == turns_.end() ? 0 : it->second);
+        } else if (const auto chosen = selector_of(*part, doc_.store)) {
+            out[ref] = std::to_string(chosen->position);
+        } else if (kind == Switch) {
+            out[ref] = param_of(*part, doc_.store, "closed") == "true" ? "true" : "false";
+        } else if (kind == Knob) {
+            out[ref] = param_of(*part, doc_.store, m.behavior.at("wheel").at("param").get<std::string>());
+        }
+    }
+    return out;
+}
+
+bool ControlPanel::matches(const Preset &p) const {
+    const auto now = positions();
+    return !p.positions.empty() && std::all_of(p.positions.begin(), p.positions.end(), [&](const auto &x) {
+        const auto it = now.find(x.first);
+        if (it == now.end() || it->second == x.second)
+            return true; // the part may be gone
+        const Part *part = doc_.find(x.first);
+        return !running_ && part && kind_of(*doc_.store.module(part->module)) == Encoder; // it stands nowhere
+    });
+}
+
+QString ControlPanel::preset() const {
+    const auto &all = doc_.project().presets;
+    auto it = std::find_if(all.begin(), all.end(), [&](const Preset &p) { return p.name == preset_; });
+    const bool same = it != all.end() && matches(*it);
+    if (it == all.end())
+        it = std::find_if(all.begin(), all.end(), [&](const Preset &p) { return matches(p); });
+    if (it == all.end())
+        return {};
+    return QString::fromStdString(it->name) + (same || it->name != preset_ ? "" : " (changed)");
+}
+
+void ControlPanel::record(const QString &name) {
+    Preset p{name.trimmed().toStdString(), positions()};
+    if (p.name.empty() || p.positions.empty())
+        return;
+    if (!running_) // an encoder has a position only while the circuit runs
+        std::erase_if(p.positions, [&](const auto &x) { return kind_of(*doc_.store.module(doc_.find(x.first)->module)) == Encoder; });
+    preset_ = p.name;
+    std::vector<Preset> all = doc_.project().presets;
+    const auto it = std::find_if(all.begin(), all.end(), [&](const Preset &o) { return o.name == p.name; });
+    it == all.end() ? all.push_back(std::move(p)) : void(*it = std::move(p));
+    doc_.set_presets(std::move(all));
+    print_foot();
+}
+
+bool ControlPanel::recall(const QString &name) {
+    const auto &all = doc_.project().presets;
+    const auto it = std::find_if(all.begin(), all.end(), [&](const Preset &p) { return p.name == name.toStdString(); });
+    if (it == all.end())
+        return false;
+    preset_ = it->name;
+    const auto wanted = it->positions, now = positions();
+    for (const auto &[ref, position] : wanted) {
+        const auto is = now.find(ref);
+        if (is == now.end() || is->second == position)
+            continue;
+        const Part &part = *doc_.find(ref);
+        const ModuleInfo &m = *doc_.store.module(part.module);
+        const QString full = QString::fromStdString(ref), value = QString::fromStdString(position);
+        bool number;
+        const double v = value.toDouble(&number); // the part may be another one by now, so that it does not fit
+        if (kind_of(m) == Encoder) {
+            if (running_ && number)
+                Q_EMIT knob(full, "turn", QString::number(int(v) - std::stoi(is->second)));
+        } else if (const auto chosen = selector_of(part, doc_.store)) {
+            if (number && v == std::floor(v) && v >= 1 && v <= double(chosen->contacts.size()))
+                Q_EMIT knob(full, QString::fromStdString(chosen->param), value);
+        } else if (kind_of(m) == Switch) {
+            if (position == "true" || position == "false")
+                Q_EMIT knob(full, "closed", value);
+        } else if (const auto &w = m.behavior.at("wheel"); number && v >= w.at("min").get<double>() && v <= w.at("max").get<double>()) {
+            Q_EMIT knob(full, QString::fromStdString(w.at("param")), value);
+        }
+    }
+    print_foot();
+    return true;
+}
+
+void ControlPanel::rename_preset(const QString &from, const QString &to) {
+    const std::string name = to.trimmed().toStdString();
+    std::vector<Preset> all = doc_.project().presets;
+    const auto named = [&](const std::string &n) { return std::find_if(all.begin(), all.end(), [&](const Preset &p) { return p.name == n; }); };
+    const auto it = named(from.toStdString());
+    if (it == all.end() || name.empty() || named(name) != all.end())
+        return;
+    if (preset_ == it->name)
+        preset_ = name;
+    it->name = name;
+    doc_.set_presets(std::move(all));
+}
+
+void ControlPanel::remove_preset(const QString &name) {
+    std::vector<Preset> all = doc_.project().presets;
+    std::erase_if(all, [&](const Preset &p) { return p.name == name.toStdString(); });
+    doc_.set_presets(std::move(all));
+}
+
+void ControlPanel::turned(const std::string &ref, int clicks) {
+    if (running_)
+        turns_[ref] += clicks;
+    print_foot();
+}
+
+void ControlPanel::preset_menu() {
+    QMenu menu(this);
+    std::vector<QString> names;
+    for (const Preset &p : doc_.project().presets)
+        names.push_back(QString::fromStdString(p.name));
+    const auto exists = [&](const QString &n) { return std::find(names.begin(), names.end(), n.trimmed()) != names.end(); };
+    const auto list = [&](QMenu *in, auto act) {
+        for (const QString &n : names)
+            in->addAction(QString(n).replace("&", "&&"), this, [n, act] { act(n); });
+        in->setEnabled(!names.empty());
+    };
+    const auto sure = [this](const QString &question) { return QMessageBox::question(this, "Presets", question) == QMessageBox::Yes; };
+    list(&menu, [this](const QString &n) { recall(n); });
+    const QString now = preset();
+    for (std::size_t i = 0; i < names.size(); i++) {
+        QAction *a = menu.actions()[static_cast<qsizetype>(i)];
+        a->setCheckable(true);
+        a->setChecked(names[i] == now);
+    }
+    menu.setEnabled(true);
+    menu.addSeparator();
+    menu.addAction("Record...", this, [&] {
+        int n = 1;
+        while (exists(QString("Preset %1").arg(n)))
+            n++;
+        bool ok;
+        const QString name = QInputDialog::getText(this, "Presets", "Name of the preset:", QLineEdit::Normal, QString("Preset %1").arg(n), &ok);
+        if (ok && (!exists(name) || sure("Replace the preset \"" + name.trimmed() + "\"?")))
+            record(name);
+    });
+    list(menu.addMenu("Replace"), [&](const QString &n) {
+        if (sure("Replace the preset \"" + n + "\" with the positions of now?"))
+            record(n);
+    });
+    list(menu.addMenu("Rename"), [&](const QString &n) {
+        bool ok;
+        const QString name = QInputDialog::getText(this, "Presets", "Name of the preset:", QLineEdit::Normal, n, &ok);
+        if (ok && name.trimmed() != n && exists(name))
+            QMessageBox::information(this, "Presets", "There is a preset \"" + name.trimmed() + "\" already.");
+        else if (ok)
+            rename_preset(n, name);
+    });
+    list(menu.addMenu("Delete"), [&](const QString &n) {
+        if (sure("Delete the preset \"" + n + "\"?"))
+            remove_preset(n);
+    });
+    menu.exec(presets_->mapToGlobal(QPoint(0, presets_->height())));
 }
 
 // ---------------------------------------------------------------- editing

@@ -24,6 +24,14 @@ struct PanelItem {
     bool placed = false, hidden = false;
 };
 
+// A snapshot of what is operated on the control panel, by full reference: "true" or "false" for a switch, the
+// position of a potentiometer or a rotary switch, and for an encoder its clicks since the circuit started.
+struct Preset {
+    std::string name;
+    std::map<std::string, std::string> positions;
+    bool operator==(const Preset &) const = default;
+};
+
 // What the debugger of one chip keeps with the project.
 struct Watch {
     std::string space; // one of the address spaces the chip names, such as "memory" or "I/O"
@@ -57,6 +65,7 @@ struct Project {
     bool strict = false;
     double speed = 1; // limit, times real time. 0: none
     std::vector<PanelItem> panel; // what differs from the usual
+    std::vector<Preset> presets;  // of the control panel
     std::vector<Build> builds; // programs for its chips, made before each run
     std::map<std::string, Debugging> debugging; // by the full reference of the chip
 

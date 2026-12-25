@@ -1144,6 +1144,13 @@ void selectors(MainWindow &w, const QString &circuits) {
     CHECK(position("SW21") == "2" && static_cast<QAbstractButton *>(c.control("SW21"))->isChecked());
     QTest::mouseClick(&sheet, Qt::LeftButton, {}, place("SW21").toPoint());
     CHECK(position("SW21") == "1");
+    CHECK(c.recall("Siren") && position("SW9") == "3" && c.preset() == "Siren");
+    CHECK(c.recall("Explosion") && position("SW22") == "2" && c.preset() == "Explosion");
+    CHECK(static_cast<QAbstractButton *>(c.control("SW17"))->isChecked());
+    CHECK(c.recall("Siren") && position("SW22") == "1" && !static_cast<QAbstractButton *>(c.control("SW17"))->isChecked());
+    volume->turn(1);
+    CHECK(c.preset() == "Siren (changed)");
+    volume->turn(-1);
     QTest::qWait(300);
     shoot(c, "panel-sound-lab");
     w.stop();
@@ -1226,6 +1233,35 @@ void operating(MainWindow &w, const QString &circuits) {
     CHECK(turned.size() == 1 && turned[0][1] == "turn" && turned[0][2] == "-2");
     QTest::mouseClick(encoder, Qt::LeftButton, {}, {encoder->width() / 2, 31});
     CHECK(pushed.size() == 2 && turned.size() == 1);
+    // Presets: a switch, a potentiometer and an encoder, but no button.
+    const auto preset = [&](const char *name) {
+        for (const Preset &x : w.document().project().presets)
+            if (x.name == name)
+                return x.positions;
+        return std::map<std::string, std::string>();
+    };
+    const std::string pot_was = value(pot, "position");
+    c.record("A & B");
+    CHECK(preset("A & B") == (std::map<std::string, std::string>{{"SW1", "false"}, {"SW3", "-2"}, {pot, pot_was}}));
+    CHECK(c.preset() == "A & B");
+    QTest::mouseClick(c.control("SW1"), Qt::LeftButton);
+    static_cast<panel::Knob *>(c.control(pot))->set_value(77);
+    Q_EMIT w.canvas().knob("SW3", "turn", "5"); // as the sheet does
+    CHECK(c.preset() == "A & B (changed)");
+    c.record("Other");
+    CHECK(preset("Other").at("SW3") == "3" && preset("Other").at("SW1") == "true");
+    turned.clear();
+    CHECK(c.recall("A & B") && value("SW1", "closed") != "true" && value(pot, "position") == pot_was);
+    CHECK(turned.size() == 3 && c.preset() == "A & B");
+    CHECK(std::any_of(turned.begin(), turned.end(), [](const auto &x) { return x[1] == "turn" && x[2] == "-5"; }));
+    turned.clear();
+    CHECK(c.recall("A & B") && turned.empty() && !c.recall("none")); // nothing to change
+    c.rename_preset("Other", "A & B"); // taken
+    CHECK(!preset("Other").empty());
+    c.rename_preset("Other", "Third");
+    c.record("Fourth");
+    c.remove_preset("Fourth");
+    CHECK(preset("Other").empty() && !preset("Third").empty() && preset("Fourth").empty());
     c.set_look("SW1", "rocker");
     c.arrange();
     shoot(c, "control-panel-looks");
@@ -1246,6 +1282,14 @@ void operating(MainWindow &w, const QString &circuits) {
     CHECK(c.control("SW2") && !c.place("SW2").intersects(c.place("SW1")));
     w.document().set_reference("SW1", "SW9");
     CHECK(c.place("SW9").topLeft() == kept);
+    CHECK(preset("Third").contains("SW9") && !preset("Third").contains("SW1"));
+    CHECK(c.recall("Third") && value("SW9", "closed") == "true" && value(pot, "position") == "77"); // stopped: without the encoder
+    CHECK(c.preset() == "Third" || c.editing());
+    c.record("Stopped");
+    CHECK(preset("Stopped").size() == 2 && !preset("Stopped").contains("SW3"));
+    std::vector<Preset> odd{{"Odd", {{"SW9", "3"}, {pot, "400"}, {"gone", "1"}}}}; // as after changes of the circuit
+    w.document().set_presets(odd);
+    CHECK(c.recall("Odd") && value("SW9", "closed") == "true" && value(pot, "position") == "77");
     c.set_editing(false);
     w.document().reset({});
     CHECK(c.elements().empty() && !ControlPanel::useful(w.document()));

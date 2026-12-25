@@ -147,6 +147,8 @@ void Project::load(const fs::path &path) {
             i.scale = std::clamp(o.value("scale", 1.0), 0.4, 4.0);
             i.hidden = o.value("hidden", false);
         }
+        for (const json &o : j.value("presets", json::array()))
+            p.presets.push_back({o.at("name"), o.at("positions")});
         auto address = [](const json &v) { return std::stoull(v.get<std::string>(), nullptr, 16); };
         for (const json &o : j.value("debugging", json::array())) {
             Debugging &d = p.debugging[o.at("chip").get<std::string>()];
@@ -258,6 +260,12 @@ void Project::save() const {
             items.push_back(std::move(o));
         }
         list("panel", items);
+    }
+    if (!presets.empty()) {
+        items.clear();
+        for (const Preset &x : presets)
+            items.push_back({{"name", x.name}, {"positions", x.positions}});
+        list("presets", items);
     }
     if (std::any_of(debugging.begin(), debugging.end(), [](const auto &d) { return d.second != Debugging{}; })) {
         items.clear();

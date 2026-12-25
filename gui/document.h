@@ -60,6 +60,7 @@ class Document : public QObject {
     void set_speed(double limit); // also while it runs
     void set_builds(std::vector<theseus::Build>);
     void set_panel(std::vector<theseus::PanelItem>); // also while it runs; no step to undo
+    void set_presets(std::vector<theseus::Preset>);  // the same
     void set_debugging(const std::string &chip, theseus::Debugging); // the same
 
     // Replaces the sheet or the board as one step that can be undone.

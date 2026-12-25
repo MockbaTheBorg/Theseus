@@ -779,6 +779,14 @@ void Document::set_panel(std::vector<PanelItem> items) {
     Q_EMIT state_changed();
 }
 
+void Document::set_presets(std::vector<Preset> presets) {
+    if (project_.presets == presets)
+        return;
+    project_.presets = std::move(presets);
+    modified_ = true;
+    Q_EMIT state_changed();
+}
+
 void Document::set_debugging(const std::string &chip, Debugging d) {
     Debugging &now = project_.debugging[chip];
     if (now == d)
@@ -831,6 +839,15 @@ void Document::set_reference(const std::string &from, const std::string &to) {
         const std::string old = prefix() + from;
         if (i.ref == old || i.ref.starts_with(old + "/"))
             i.ref = prefix() + to + i.ref.substr(old.size());
+    }
+    for (Preset &x : project_.presets) {
+        std::map<std::string, std::string> positions;
+        for (auto &[ref, position] : x.positions) {
+            const std::string old = prefix() + from;
+            const bool moved = ref == old || ref.starts_with(old + "/");
+            positions[moved ? prefix() + to + ref.substr(old.size()) : ref] = std::move(position);
+        }
+        x.positions = std::move(positions);
     }
     std::map<std::string, Debugging> debugging; // and the debugger its breakpoints
     for (auto &[chip, d] : project_.debugging) {

@@ -664,6 +664,21 @@ To change the panel:
 ARRANGE puts everything in rows again. Right click > Show brings back what is hidden. The panel is saved with the
 project.
 
+#### Presets
+
+A preset keeps the positions of all switches, potentiometers and encoders, also of hidden ones. Buttons, lights
+and displays are not part of it. Press PRESETS on the panel:
+
+- Record... keeps the positions of now under a name.
+- A click on a name brings its positions back, also while the circuit runs.
+- Replace, Rename and Delete change the list.
+
+The name of the preset stands beside the key, with "(changed)" once you move something. Presets are saved with the
+project.
+
+An encoder has no position of its own: a preset counts its clicks since the circuit started, and turns it by the
+difference. Encoders are left out while the circuit is stopped.
+
 ### Warnings
 
 Theseus reports:
@@ -1335,7 +1350,7 @@ Analog and logic:
 - `phase-locked-loop`: two CD4046;
 - `sound-effects`: a siren with an SN76477;
 - `sound-lab`: a demo board with every function of the SN76477 on switches and knobs, after the circuit on its
-  Wikipedia page;
+  Wikipedia page, with presets for a few sounds;
 - `ltc1043-switch`: an LTC1043 as a changeover switch for analog signals, driven at COSC;
 - `speaker-booster`: a TL072 with an HA5002 inside its loop, to drive an 8 Ω speaker.
 
