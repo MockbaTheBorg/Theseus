@@ -79,7 +79,7 @@ class Runner {
         int module;
         theseus::CpuDebug *debug;
         std::vector<std::uint64_t> breakpoints; // those of the user; a step adds its own for a while
-        std::vector<theseus::Watchpoint> watchpoints;
+        std::vector<theseus::Watchpoint> watchpoints{};
     };
     void after_halt(); // in the thread of the simulation
     std::map<std::string, Cpu> cpus_;           // fixed during a run

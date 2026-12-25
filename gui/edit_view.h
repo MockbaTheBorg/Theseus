@@ -82,12 +82,16 @@ class EditView : public QWidget {
     void press_part(const theseus::Part &, int pin = -1); // while the simulation runs; the pin nearest the mouse
     void release_part();
     std::optional<QColor> level_colour(const std::string &net) const; // nothing: levels are not shown
+    void draw_band(QPainter &) const; // the selection rectangle, if one is being drawn; in pixels
 
     Document &doc_;
     double scale_ = 0.1; // pixels per unit
     QPointF offset_;     // of the origin, in pixels
     bool fitted_ = false;
     QPointF mouse_;      // last position, in pixels
+    QPointF press_;      // where the button went down, in pixels
+    bool panning_ = false, dragging_ = false, following_ = false;
+    bool banding_ = false; // a rectangle from press_ to mouse_ selects what it touches
     bool grid_ = true;
     bool inside_ = false;
 

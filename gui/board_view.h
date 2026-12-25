@@ -78,8 +78,6 @@ class BoardView : public EditView {
     std::string net_at(theseus::Point) const;
 
     Tool tool_ = Select;
-    QPointF press_;
-    bool panning_ = false, dragging_ = false, banding_ = false, following_ = false;
     Qt::MouseButton pan_button_ = Qt::NoButton;
     QPointF drag_from_;
     std::optional<End> pulling_;

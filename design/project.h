@@ -48,7 +48,7 @@ struct Watched { // bytes of a memory shown each time the chip stops
 struct Debugging {
     std::vector<std::uint64_t> breakpoints;
     std::vector<Watch> watches;
-    std::vector<Watched> watched;
+    std::vector<Watched> watched{};
     bool operator==(const Debugging &) const = default;
 };
 

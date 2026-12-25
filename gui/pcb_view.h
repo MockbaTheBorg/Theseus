@@ -100,8 +100,7 @@ class PcbView : public EditView {
     Tool tool_ = Select;
     theseus::Layer layer_ = theseus::Front;
     int layers_ = 2; // of the board when it was last looked at
-    QPointF press_, drag_from_;
-    bool panning_ = false, dragging_ = false, banding_ = false, following_ = false;
+    QPointF drag_from_;
     Qt::MouseButton pan_button_ = Qt::NoButton;
     int resizing_ = None; // Edge flags
     std::optional<theseus::Pcb> preview_; // during a move

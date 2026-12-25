@@ -3,6 +3,7 @@
 
 #include <QDragEnterEvent>
 #include <QMimeData>
+#include <QPainter>
 #include <QWheelEvent>
 #include <cmath>
 
@@ -264,4 +265,14 @@ void EditView::set_readings(std::map<std::string, QString> r) {
 void EditView::set_levels(std::map<std::string, Level> l) {
     levels_ = std::move(l);
     update();
+}
+
+void EditView::draw_band(QPainter &p) const {
+    if (!banding_)
+        return;
+    QColor c = Theme::current()["accent"];
+    p.setPen(c);
+    c.setAlpha(40);
+    p.setBrush(c);
+    p.drawRect(QRectF(press_, mouse_).normalized());
 }

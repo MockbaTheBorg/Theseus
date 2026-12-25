@@ -18,7 +18,7 @@ struct Part {
     int unit = 1;
     Placement place;
     std::map<std::string, std::string> params; // only those that differ from the default
-    std::string footprint; // on a board: the package, one of the module's; empty: the first
+    std::string footprint{}; // on a board: the package, one of the module's; empty: the first
     bool locked = false;   // on a board: arranging the parts leaves it where it is
 };
 

@@ -20,7 +20,7 @@ class AnalogPart : public Module {
         std::string parameter;
         std::function<void(double)> turn;
         double min = -INFINITY, max = INFINITY;
-        std::function<void(const std::string &)> choose; // for a parameter that is a name, in place of turn
+        std::function<void(const std::string &)> choose{}; // for a parameter that is a name, in place of turn
     };
     std::vector<Knob> knobs;
     analog::Switch *pressed = nullptr;

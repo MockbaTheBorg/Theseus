@@ -209,13 +209,7 @@ void BoardView::paintEvent(QPaintEvent *) {
         }
     }
     p.resetTransform();
-    if (banding_) {
-        QColor c = t["accent"];
-        p.setPen(c);
-        c.setAlpha(40);
-        p.setBrush(c);
-        p.drawRect(QRectF(press_, mouse_).normalized());
-    }
+    draw_band(p);
 }
 
 // ---------------------------------------------------------------- tools

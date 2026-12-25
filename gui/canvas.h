@@ -64,8 +64,6 @@ class Canvas : public EditView {
     void update_cursor();
 
     Tool tool_ = Select;
-    QPointF press_;
-    bool panning_ = false, dragging_ = false, banding_ = false, following_ = false;
     Qt::MouseButton pan_button_ = Qt::NoButton;
     theseus::Point drag_from_;
     std::optional<theseus::Schematic> preview_; // during a move
