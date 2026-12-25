@@ -131,6 +131,11 @@ const std::vector<Tool> &tools() {
         {"gpasm", "PIC assembler of gputils", [](const Files &f) -> Steps { return {{"gpasm", "-o", f.output, f.source}}; }},
         {"pasmo", "Z80 assembler", [](const Files &f) -> Steps { return {{"pasmo", "--hex", f.source, f.output}}; }},
         {"z80asm", "Z80 assembler, binary output", [](const Files &f) -> Steps { return {{"z80asm", "-o", f.output, f.source}}; }},
+        {"ca65", "6502 assembler of cc65, linked by the configuration beside the source (NAME.cfg)",
+         [](const Files &f) -> Steps {
+             return {{"ca65", "--cpu", "65C02", "-o", f.stem + ".o", f.source},
+                     {"ld65", "-C", f.stem + ".cfg", "-o", f.output, f.stem + ".o"}};
+         }},
         {"sdas8051", "8051 assembler of SDCC",
          [](const Files &f) -> Steps {
              return {{"sdas8051", "-plosgff", f.source}, {"sdld", "-i", f.stem}, {"=move", f.stem + ".ihx", f.output}};

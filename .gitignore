@@ -17,11 +17,13 @@ circuits/**/*.lk
 circuits/**/*.noi
 circuits/**/*.asm.ihx
 circuits/**/*.elf
+circuits/**/*.o
 circuits/examples/dac1600-pwm/pwm.asm
 
 # Programs that Theseus makes from their sources before a run: they are not kept, so that no compiler's
 # library code is handed out in them
 circuits/**/*.hex
+circuits/examples/6502-serial/serial.bin
 extras/circuits/searle-cpm-sd/bios.bin
 extras/circuits/searle-cpm-sd/rom.bin
 

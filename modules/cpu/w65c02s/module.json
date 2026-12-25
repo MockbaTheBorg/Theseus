@@ -1,0 +1,43 @@
+{
+  "api": 1,
+  "name": "w65c02s",
+  "title": "W65C02S 8-bit CPU, the CMOS 6502 (40-pin DIP)",
+  "drawer": "CPUs",
+  "prefix": "U",
+  "behavior": {"native": "module.so"},
+  "kicad": {"footprint": "Package_DIP:DIP-40_W15.24mm"},
+  "logic": {
+    "family": "cmos",
+    "threshold": 0,
+    "threshold_of_supply": 0.5,
+    "low_max": 0,
+    "low_max_of_supply": 0.3,
+    "high_min": 0,
+    "high_min_of_supply": 0.7,
+    "hysteresis_of_supply": 0.05,
+    "low_ohms": 250,
+    "high_ohms": 570,
+    "max_low": 0.0016,
+    "max_high": 0.0007
+  },
+  "pins": [
+    {"name": "A[0..15]", "number": [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 22, 23, 24, 25], "type": "tristate"},
+    {"name": "D[0..7]", "number": [33, 32, 31, 30, 29, 28, 27, 26], "type": "bidir"},
+    {"name": "RWB", "number": 34, "type": "tristate"},
+    {"name": "SYNC", "number": 7, "type": "out"},
+    {"name": "VPB", "number": 1, "type": "out"},
+    {"name": "MLB", "number": 5, "type": "out"},
+    {"name": "PHI2", "number": 37, "type": "in"},
+    {"name": "PHI1O", "number": 3, "type": "out"},
+    {"name": "PHI2O", "number": 39, "type": "out"},
+    {"name": "RESB", "number": 40, "type": "in"},
+    {"name": "IRQB", "number": 4, "type": "in"},
+    {"name": "NMIB", "number": 6, "type": "in"},
+    {"name": "RDY", "number": 2, "type": "bidir"},
+    {"name": "SOB", "number": 38, "type": "in"},
+    {"name": "BE", "number": 36, "type": "in"},
+    {"name": "VDD", "number": 8, "type": "power", "volts": [1.71, 5.25], "amperes": 0.025},
+    {"name": "VSS", "number": 21, "type": "ground"},
+    {"name": "NC", "number": 35, "type": "nc"}
+  ]
+}

@@ -1042,7 +1042,7 @@ another colour. Delete removes the entry chosen.
 
 Watchpoints, in the tab beside it, stop the chip when its program reads or writes an address:
 
-1. Choose the address space: "memory" and "I/O" on the Z80; "data", "SFR" and "xdata" on the 8051 family;
+1. Choose the address space: "memory" and "I/O" on the Z80; "memory" on the W65C02S; "data", "SFR" and "xdata" on the 8051 family;
    "data" on the AVRs and the PIC18; "file registers" on the PIC16; "memory" on the MSP430s.
 2. Type the first address in hexadecimal, and the last one for a range.
 3. Choose write, read, or read or write, and press Add.
@@ -1054,7 +1054,7 @@ and no chip watches what DMA moves.
 Breakpoints, watched places and watchpoints are saved with the project, for each chip. They work in every run, also before
 the debugger window is opened.
 
-A Z80 or 8051 with its program in outside memory knows only the bytes it has read or written. Lines it has not
+A Z80, W65C02S or 8051 with its program in outside memory knows only the bytes it has read or written. Lines it has not
 seen show "?".
 
 ## Programs
@@ -1076,6 +1076,8 @@ must be installed.
 ### Tools
 
 - gpasm, pasmo and z80asm;
+- ca65 and ld65 of cc65 for the W65C02S. The linker takes its memory map from a file beside the source with the
+  same name and `.cfg`, such as `serial.cfg` for `serial.s`; see the example `6502-serial`;
 - the assemblers and C compilers of SDCC;
 - avr-gcc for the AVRs: C or assembler, with `#include <avr/io.h>`;
 - XC8 for the PIC18F4550: C with `#include <xc.h>`. It needs the device pack of MPLAB X;
@@ -1147,6 +1149,26 @@ Not simulated:
 - the slip of LD A,I and LD A,R when an interrupt comes in the same instruction;
 - the flags of an interrupted block repeat;
 - IM 0 instructions longer than one byte. Their other bytes come from memory.
+
+### W65C02S
+
+The W65C02S is the CMOS 6502 of WDC. Each clock is one bus cycle, as the datasheet draws it:
+
+- the address, RWB, SYNC, VPB and MLB change after the falling edge of PHI2; reads take the data at the next
+  falling edge, and writes drive it while PHI2 is high;
+- every cycle reads or writes, dummy cycles included, at the addresses the chip puts out;
+- RDY low stops the CPU in any cycle, reads and writes alike. WAI pulls RDY low until an interrupt;
+- IRQB, NMIB, RESB, SOB and BE, and STP;
+- every opcode, the bit instructions RMB, SMB, BBR and BBS included. Unused opcodes are NOPs of the sizes and
+  cycles that the datasheet gives;
+- decimal mode, with valid N and Z flags and its extra cycle.
+
+The timing follows the supply: the column for 5 V (14 MHz), 3.3 V (8 MHz), 2.5 V (4 MHz) or 1.8 V (2 MHz).
+
+Not simulated:
+
+- the one-instruction delay of an interrupt after a taken branch;
+- the current that WAI draws when RDY is tied straight to VDD. Use a pull-up resistor, as the datasheet asks.
 
 ### 8051 family
 
@@ -1383,6 +1405,11 @@ Z80:
   interrupts.
 - `z80-pio-leds`: a Z80 that moves a light over eight LEDs through a PIO. Its program is `leds.asm`.
 
+W65C02S:
+
+- `6502-serial`: a W65C02S with RAM, a ROM and a 68B50 serial port. It greets the terminal and sends back what you
+  type, in capitals. Its program is `serial.s`.
+
 8051:
 
 - `87c51-lights`: an 87C51 alone, with its program `lights.asm` in its own EPROM.
@@ -1551,6 +1578,8 @@ Tests that need outside tools or files:
 - `msp430*`: the same checksums and the peripherals of each MSP430: flash writes, low power modes, timers, PWM,
   the ADCs, the DACs, the DMA, and serial ports talking to a 24C04 and to a second MSP430. They need TI's
   msp430-gcc.
+- `w65c02s-check`: a program checks the results and flags of each group of W65C02S instructions, interrupts and
+  WAI included, on a computer with a 68B50. Needs ca65 and ld65.
 - `z80-lockstep`: random code compared with RunCPM's Z80 after every instruction. Needs RunCPM next to this
   project's parent folder, or `-DRUNCPM_DIR=...`.
 
@@ -1559,3 +1588,8 @@ The tests of the Searle computers, CP/M and BASIC-52 are in `extras/`, and are a
 
 `build/tests/test_z80_zex build/modules ZEXALL.COM` runs the full instruction exerciser. It takes a long time on
 all cores, so it is not part of `ctest`.
+
+`build/tests/test_w65c02s_steps FOLDER` runs the W65C02S through tests of one instruction each, and compares every
+bus cycle. FOLDER holds a JSON file per opcode, `00.json` to `ff.json`: an array of tests, each with the registers
+and memory before (`initial`) and after (`final`), and the cycles between (`cycles`, as `[address, value, "read"
+or "write"]`).

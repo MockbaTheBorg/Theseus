@@ -158,6 +158,9 @@ BOXES = {
                ["Q1A", "Q2A", "Q3A", "Q4A", "", "", "Q1B", "Q2B", "Q3B", "Q4B"], ["VDD"], ["VSS"], 8),
     "8212": ("parallel", [f"DI{i}" for i in range(1, 9)] + ["", "~{DS1}", "DS2", "MD", "STB", "~{CLR}"],
              [f"DO{i}" for i in range(1, 9)] + ["", "", "", "", "~{INT}"], ["VCC"], ["GND"], 8),
+    "w65c02s": ("cpu", ["~{RESB}", "PHI2|>", "", "~{IRQB}", "~{NMIB}", "RDY", "~{SOB}", "BE", "", "PHI1O", "PHI2O", "",
+                        "SYNC", "~{VPB}", "~{MLB}", "RWB", "", "", "NC"],
+                [f"A{i}" for i in range(16)] + ["", *(f"D{i}" for i in range(8))], ["VDD"], ["VSS"], 10),
     "dm2504": ("ttl", ["D", "CP|>", "~{S}", "~{E}", "", "NC10", "NC15", "NC22"],
                [f"Q{i}" for i in range(11, -1, -1)] + ["", "Q11_N", "DO", "~{CC}"], ["VCC"], ["GND"], 8),
 }

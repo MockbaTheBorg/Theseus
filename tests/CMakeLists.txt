@@ -89,6 +89,10 @@ if(NOT WIN32) # it runs the exercisers side by side in processes of their own
 endif()
 # Not part of ctest: it takes a long time. See README.md.
 
+add_executable(test_w65c02s_steps w65c02s_steps.cpp)
+target_link_libraries(test_w65c02s_steps PRIVATE theseus_core)
+# Not part of ctest: it needs test files that are not in this project.
+
 # Every example runs without warnings, and one of its nets does what it should.
 # The programs of the projects are made from their sources, not kept in git. One test makes them all
 # before the tests that run them, so that two tests never make the same program at once.
@@ -127,6 +131,7 @@ set_tests_properties(example-jumper-address-moved PROPERTIES PASS_REGULAR_EXPRES
 small_example(cmos-oscillators " 64[0-9]\\.?[0-9]* Hz.* 24[0-9]\\.?[0-9]* Hz" --measure SCHMITT=50ms --measure DIV16=100ms)
 small_example(quad-timer " 1\\.3[0-9]* Hz" --run 50ms --press SW1=50ms --measure OUT3=4s)
 small_example(87c51-lights "Pattern 1.*Pattern 2" --expect "Pattern 1" --run 100ms --press SW2=20ms --expect "Pattern 2")
+small_example(6502-serial "W65C02S ready.*HELLO" --expect "ready" --send "hello\\r" --expect "HELLO")
 small_example(z80-ctc-lamps "0\\.6[34][0-9]* Hz.*61\\.0[0-9]* Hz" --measure K0=4s --measure INT_N=100ms)
 small_example(crystals " 2 Hz.* 244\\.[0-9]* Hz" --measure TWO_HERTZ=3s --measure SLOW=100ms)
 small_example(keypad "A: 0 to 0[^\n]*\nB: [2-5][^\n]*\nC: [2-5][^\n]*\nD: 0 to 0" --press SW7=20ms --measure A=1ms --measure B=1ms --measure C=1ms --measure D=1ms)
@@ -220,6 +225,11 @@ target_link_libraries(test_z80 PRIVATE theseus_core)
 add_dependencies(test_z80 modules_cpu_z80)
 add_test(NAME z80 COMMAND test_z80 ${CMAKE_BINARY_DIR}/modules)
 
+add_executable(test_w65c02s w65c02s.cpp)
+target_link_libraries(test_w65c02s PRIVATE theseus_core)
+add_dependencies(test_w65c02s modules_cpu_w65c02s)
+add_test(NAME w65c02s COMMAND test_w65c02s ${CMAKE_BINARY_DIR}/modules)
+
 # Microcontrollers run a program that sends checksums; the computer works them out too, and they must agree.
 add_executable(check_host check/host.c)
 find_program(AVR_GCC avr-gcc)
@@ -265,6 +275,23 @@ if(AVR_GCC AND AVR_OBJCOPY)
   add_test(NAME avr-periph COMMAND theseus run ${AVR_DIR}/periph.json --expect ready --send abc --run 800ms)
   set_tests_properties(avr-periph PROPERTIES
     PASS_REGULAR_EXPRESSION "ABC[^\n]*\nspi 4[^\n]*\nint0 10 pcint 20[^\n]*\nwoke 100[^\n]*\n watchdog woke[^\n]*\ncomparator 1 1[^\n]*\nwatchdog reset 1"
+    FAIL_REGULAR_EXPRESSION "warning:;error:")
+endif()
+
+# Results and flags of each group of instructions on a W65C02S computer, with a 6850 ACIA. Needs ca65 and ld65.
+find_program(CA65 ca65)
+find_program(LD65 ld65)
+if(CA65 AND LD65)
+  set(W65C02S_DIR ${CMAKE_BINARY_DIR}/w65c02s)
+  add_custom_command(OUTPUT ${W65C02S_DIR}/check.bin
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${W65C02S_DIR}
+    COMMAND ${CA65} --cpu 65C02 -o ${W65C02S_DIR}/check.o ${CMAKE_CURRENT_SOURCE_DIR}/w65c02s/check.s
+    COMMAND ${LD65} -C ${CMAKE_CURRENT_SOURCE_DIR}/w65c02s/check.cfg -o ${W65C02S_DIR}/check.bin ${W65C02S_DIR}/check.o
+    DEPENDS w65c02s/check.s w65c02s/check.cfg)
+  add_custom_target(w65c02s_check ALL DEPENDS ${W65C02S_DIR}/check.bin)
+  configure_file(w65c02s/check.json.in ${W65C02S_DIR}/check.json @ONLY)
+  add_test(NAME w65c02s-check COMMAND theseus run ${W65C02S_DIR}/check.json --run 40ms)
+  set_tests_properties(w65c02s-check PROPERTIES PASS_REGULAR_EXPRESSION "checks 38 failed 00[\r\n]+done"
     FAIL_REGULAR_EXPRESSION "warning:;error:")
 endif()
 

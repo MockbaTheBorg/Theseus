@@ -1,0 +1,299 @@
+{
+ "name": "W65C02S check",
+ "components": {
+  "VCC1": {
+   "module": "vcc"
+  },
+  "GND1": {
+   "module": "gnd"
+  },
+  "X1": {
+   "module": "clock",
+   "params": {
+    "frequency": "1.8432M"
+   }
+  },
+  "R1": {
+   "module": "resistor",
+   "params": {
+    "ohms": 10000
+   }
+  },
+  "C1": {
+   "module": "capacitor",
+   "params": {
+    "farads": "1u"
+   }
+  },
+  "R2": {
+   "module": "resistor",
+   "params": {
+    "ohms": 3300
+   }
+  },
+  "R3": {
+   "module": "resistor",
+   "params": {
+    "ohms": 3300
+   }
+  },
+  "U1": {
+   "module": "w65c02s"
+  },
+  "U2": {
+   "module": "62256"
+  },
+  "U3": {
+   "module": "27128",
+   "params": {
+    "image": "@W65C02S_DIR@/check.bin"
+   }
+  },
+  "U4": {
+   "module": "68b50"
+  },
+  "U5": {
+   "module": "74hc00"
+  },
+  "U6": {
+   "module": "74hc14"
+  },
+  "TERM": {
+   "module": "serial-terminal",
+   "params": {
+    "baud": 115200
+   }
+  }
+ },
+ "nets": {
+  "VCC": [
+   "VCC1.1",
+   "U1.VDD",
+   "U1.NMIB",
+   "U1.SOB",
+   "U1.BE",
+   "U2.VCC",
+   "U3.VCC",
+   "U3.PGM",
+   "U3.VPP",
+   "U4.VCC",
+   "U4.CS1",
+   "U5.VCC",
+   "U6.VCC",
+   "R1.1",
+   "R2.1",
+   "R3.1"
+  ],
+  "GND": [
+   "GND1.1",
+   "U1.VSS",
+   "U2.GND",
+   "U3.GND",
+   "U4.GND",
+   "U4.DCD",
+   "U4.CTS",
+   "U5.GND",
+   "U6.GND",
+   "C1.2",
+   "TERM.CTS",
+   "U6.3A",
+   "U6.4A",
+   "U6.5A",
+   "U6.6A"
+  ],
+  "PHI2": [
+   "X1.OUT",
+   "U1.PHI2",
+   "U4.E",
+   "U4.RXCLK",
+   "U4.TXCLK",
+   "U5.2A",
+   "U5.3A"
+  ],
+  "POR": [
+   "R1.2",
+   "C1.1",
+   "U6.1A"
+  ],
+  "POR_N": [
+   "U6.1Y",
+   "U6.2A"
+  ],
+  "RESB": [
+   "U6.2Y",
+   "U1.RESB"
+  ],
+  "RDY": [
+   "R2.2",
+   "U1.RDY"
+  ],
+  "IRQB": [
+   "R3.2",
+   "U1.IRQB",
+   "U4.IRQ"
+  ],
+  "RWB": [
+   "U1.RWB",
+   "U5.1A",
+   "U5.1B",
+   "U5.3B",
+   "U4.RW"
+  ],
+  "W": [
+   "U5.1Y",
+   "U5.2B"
+  ],
+  "WR_N": [
+   "U5.2Y",
+   "U2.WE"
+  ],
+  "RD_N": [
+   "U5.3Y",
+   "U2.OE",
+   "U3.OE"
+  ],
+  "ROM_N": [
+   "U5.4Y",
+   "U3.CE"
+  ],
+  "A15": [
+   "U1.A15",
+   "U2.CS",
+   "U4.CS0",
+   "U5.4A"
+  ],
+  "A14": [
+   "U1.A14",
+   "U2.A14",
+   "U4.CS2",
+   "U5.4B"
+  ],
+  "TX": [
+   "U4.TXDATA",
+   "TERM.RX"
+  ],
+  "RX": [
+   "TERM.TX",
+   "U4.RXDATA"
+  ],
+  "A0": [
+   "U1.A0",
+   "U2.A0",
+   "U3.A0",
+   "U4.RS"
+  ],
+  "A1": [
+   "U1.A1",
+   "U2.A1",
+   "U3.A1"
+  ],
+  "A2": [
+   "U1.A2",
+   "U2.A2",
+   "U3.A2"
+  ],
+  "A3": [
+   "U1.A3",
+   "U2.A3",
+   "U3.A3"
+  ],
+  "A4": [
+   "U1.A4",
+   "U2.A4",
+   "U3.A4"
+  ],
+  "A5": [
+   "U1.A5",
+   "U2.A5",
+   "U3.A5"
+  ],
+  "A6": [
+   "U1.A6",
+   "U2.A6",
+   "U3.A6"
+  ],
+  "A7": [
+   "U1.A7",
+   "U2.A7",
+   "U3.A7"
+  ],
+  "A8": [
+   "U1.A8",
+   "U2.A8",
+   "U3.A8"
+  ],
+  "A9": [
+   "U1.A9",
+   "U2.A9",
+   "U3.A9"
+  ],
+  "A10": [
+   "U1.A10",
+   "U2.A10",
+   "U3.A10"
+  ],
+  "A11": [
+   "U1.A11",
+   "U2.A11",
+   "U3.A11"
+  ],
+  "A12": [
+   "U1.A12",
+   "U2.A12",
+   "U3.A12"
+  ],
+  "A13": [
+   "U1.A13",
+   "U2.A13",
+   "U3.A13"
+  ],
+  "D0": [
+   "U1.D0",
+   "U2.D0",
+   "U3.D0",
+   "U4.D0"
+  ],
+  "D1": [
+   "U1.D1",
+   "U2.D1",
+   "U3.D1",
+   "U4.D1"
+  ],
+  "D2": [
+   "U1.D2",
+   "U2.D2",
+   "U3.D2",
+   "U4.D2"
+  ],
+  "D3": [
+   "U1.D3",
+   "U2.D3",
+   "U3.D3",
+   "U4.D3"
+  ],
+  "D4": [
+   "U1.D4",
+   "U2.D4",
+   "U3.D4",
+   "U4.D4"
+  ],
+  "D5": [
+   "U1.D5",
+   "U2.D5",
+   "U3.D5",
+   "U4.D5"
+  ],
+  "D6": [
+   "U1.D6",
+   "U2.D6",
+   "U3.D6",
+   "U4.D6"
+  ],
+  "D7": [
+   "U1.D7",
+   "U2.D7",
+   "U3.D7",
+   "U4.D7"
+  ]
+ }
+}
