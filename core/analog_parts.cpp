@@ -317,7 +317,12 @@ void add_devices(AnalogEngine &engine, int module, const ModuleInfo &info, const
             f.read("off_ohms", s.off_ohms);
             f.read("max_amperes", s.max_amperes);
             s.closed = f.flag("closed");
-            if (f.has("control"))
+            if (f.has("at")) { // one contact of a selector: closed while the parameter is at its number
+                const auto turn = [&s, at = f.read_or("at", 1)](double position) { s.closed = std::lround(position) == at; };
+                turn(f.read_or("position", 1));
+                if (part)
+                    part->knobs.push_back({f.raw("position").get<std::string>().substr(1), turn});
+            } else if (f.has("control"))
                 engine.add_control(pin_net(f.text("control")), s, s);
             else if (part)
                 part->pressed = &s;

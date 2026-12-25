@@ -8,6 +8,7 @@
 
 #include <fstream>
 #include <functional>
+#include <list>
 #include <optional>
 #include <set>
 #include <sstream>
@@ -643,6 +644,20 @@ std::vector<Warning> load_circuit(const json &j, const fs::path &folder, const L
             fail("no component '" + ref + "' to override");
         for (const auto &[k, v] : values)
             set(ref, it->second, k, v);
+    }
+
+    // Parts that a parameter gives another behaviour, such as a regulator that is taken as a source.
+    std::list<ModuleInfo> others;
+    for (auto &[ref, p] : parts) {
+        if (!p.info->behavior.contains("instead"))
+            continue;
+        const json &instead = p.info->behavior["instead"];
+        const std::string param = instead.at("param");
+        if (const std::string value = p.params.str(param.c_str(), ""); instead.at("behavior").contains(value)) {
+            const json behavior = instead["behavior"][value];
+            p.info = &others.emplace_back(*p.info);
+            others.back().behavior = behavior;
+        }
     }
 
     // The shunts of jumpers make one net of two.

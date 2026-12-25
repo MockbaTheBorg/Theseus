@@ -1,0 +1,14 @@
+{
+  "api": 1,
+  "name": "rca-jack",
+  "title": "RCA jack, for a signal from outside",
+  "drawer": "Connectors",
+  "prefix": "J",
+  // Only a place to connect wires. It does nothing in the simulation. On a printed circuit board it is a pin header.
+  "behavior": {"connector": true},
+  "kicad": {"symbol": "Connector:Conn_Coaxial", "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"},
+  "pins": [
+    {"name": "In", "number": 1, "type": "passive"},
+    {"name": "Ext", "number": 2, "type": "passive"}
+  ]
+}

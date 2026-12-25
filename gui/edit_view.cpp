@@ -121,6 +121,16 @@ bool EditView::turn_knob(QPointF at, double steps) {
         }
         return true;
     }
+    if (const auto s = selector_of(x, doc_.store)) {
+        clicks_ += steps;
+        if (const int whole = static_cast<int>(clicks_)) {
+            clicks_ -= whole;
+            const int to = std::clamp(s->position + whole, 1, static_cast<int>(s->contacts.size()));
+            Q_EMIT knob(QString::fromStdString(x.ref), QString::fromStdString(s->param), QString::number(to));
+            update();
+        }
+        return true;
+    }
     if (!m || !m->behavior.contains("wheel"))
         return false;
     const auto &w = m->behavior.at("wheel");
@@ -179,6 +189,9 @@ void EditView::press_part(const Part &x, int pin) {
         const auto closed = x.params.find("closed");
         Q_EMIT knob(QString::fromStdString(x.ref), "closed",
                     closed != x.params.end() && closed->second == "true" ? "false" : "true");
+    } else if (const auto s = selector_of(x, doc_.store)) { // the next contact, and the first after the last
+        const int to = s->position % static_cast<int>(s->contacts.size()) + 1;
+        Q_EMIT knob(QString::fromStdString(x.ref), QString::fromStdString(s->param), QString::number(to));
     } else if (x.module == "button" || (m && m->behavior.value("press", false))) {
         pressed_ = x.ref;
         Q_EMIT button(QString::fromStdString(x.ref), true);

@@ -13,6 +13,7 @@
 #include <QVBoxLayout>
 #include <algorithm>
 #include <cmath>
+#include <numeric>
 
 #include "circuit.h"
 #include "render.h"
@@ -154,6 +155,8 @@ ControlPanel::Kind ControlPanel::kind_of(const ModuleInfo &m) {
         return Meter;
     if (m.behavior.value("turns", false))
         return Encoder;
+    if (m.behavior.contains("selector"))
+        return m.behavior.at("selector").at("contacts").size() == 2 ? Switch : Selector;
     return m.name == "led"             ? Light
            : m.name == "potentiometer" ? Knob
            : m.name == "switch"        ? Switch
@@ -190,6 +193,8 @@ QString ControlPanel::signature() const {
         s += '\n' + QString::fromStdString(ref + ' ' + part->module);
         if (const auto it = part->params.find("size"); it != part->params.end())
             s += ' ' + QString::fromStdString(it->second);
+        if (const auto chosen = selector_of(*part, doc_.store))
+            s += QString(" %1").arg(chosen->contacts.size());
     }
     for (const PanelItem &i : doc_.project().panel)
         s += '\n' + QString::fromStdString(i.ref + ' ' + i.name + ' ' + i.look + ' ' + i.colour) + (i.hidden ? " hidden " : " ") + QString::number(i.scale) +
@@ -241,6 +246,7 @@ void ControlPanel::rebuild() {
             e.control = new PanelShow(*part, m, {34, 34});
             break;
         case Knob:
+        case Selector:
         case Encoder: {
             const bool trimmer = i.look == "trimmer";
             auto *k = new panel::Knob(name, trimmer ? 28 : i.look == "small" ? 32 : i.look == "large" ? 78 : 50);
@@ -253,6 +259,14 @@ void ControlPanel::rebuild() {
                 });
                 connect(k, &panel::Knob::pressed, this, [this, full] { Q_EMIT button(full, true); });
                 connect(k, &panel::Knob::released, this, [this, full] { Q_EMIT button(full, false); });
+            } else if (const auto chosen = selector_of(*part, doc_.store)) {
+                std::vector<double> steps(chosen->contacts.size());
+                std::iota(steps.begin(), steps.end(), 1);
+                k->set_steps(steps);
+                k->set_text([](double v) { return "position " + QString::number(v); });
+                connect(k, &panel::Knob::value_changed, this, [this, full, param = QString::fromStdString(chosen->param)](double v) {
+                    Q_EMIT knob(full, param, QString::number(v));
+                });
             } else {
                 k->set_look(trimmer ? panel::Knob::Trimmer : i.look == "slider" ? panel::Knob::Slider : panel::Knob::Round);
                 const auto &w = m.behavior.at("wheel");
@@ -273,7 +287,12 @@ void ControlPanel::rebuild() {
             } else {
                 t = new panel::Toggle(i.look == "slide" ? panel::Toggle::Slide : i.look == "rocker" ? panel::Toggle::Rocker : panel::Toggle::Lever, colour);
             }
-            connect(t, &QAbstractButton::toggled, this, [this, full](bool on) { Q_EMIT knob(full, "closed", on ? "true" : "false"); });
+            if (const auto chosen = selector_of(*part, doc_.store))
+                connect(t, &QAbstractButton::toggled, this, [this, full, param = QString::fromStdString(chosen->param)](bool on) {
+                    Q_EMIT knob(full, param, on ? "2" : "1");
+                });
+            else
+                connect(t, &QAbstractButton::toggled, this, [this, full](bool on) { Q_EMIT knob(full, "closed", on ? "true" : "false"); });
             e.control = t;
             break;
         }
@@ -284,7 +303,7 @@ void ControlPanel::rebuild() {
             e.control = b;
         }
         }
-        const bool named = e.kind == Knob || e.kind == Encoder; // it shows its name itself
+        const bool named = e.kind == Knob || e.kind == Selector || e.kind == Encoder; // it shows its name itself
         if (!named)
             e.control->setToolTip(full);
         auto *column = new QVBoxLayout(e.box);
@@ -347,7 +366,11 @@ void ControlPanel::refresh() {
             const auto it = p->params.find(name);
             return it == p->params.end() ? std::string(otherwise) : it->second;
         };
-        if (e.kind == Switch) {
+        if (const auto chosen = selector_of(*p, doc_.store); chosen && e.kind == Switch) {
+            static_cast<QAbstractButton *>(e.control)->setChecked(chosen->position == 2);
+        } else if (chosen) {
+            static_cast<panel::Knob *>(e.control)->set_value(chosen->position);
+        } else if (e.kind == Switch) {
             static_cast<QAbstractButton *>(e.control)->setChecked(value("closed", "false") == "true");
         } else if (e.kind == Knob) {
             if (double v = 0; parse_number(value("position", "50"), v))
@@ -491,7 +514,7 @@ void ControlPanel::menu(int element, QPoint global) {
             }
         };
         if (kind >= Knob)
-            choose("Look", kind == Knob ? kKnobs : kind == Encoder ? kEncoders : kind == Switch ? kSwitches : kButtons, now.look,
+            choose("Look", kind == Knob ? kKnobs : kind == Encoder || kind == Selector ? kEncoders : kind == Switch ? kSwitches : kButtons, now.look,
                    &ControlPanel::set_look);
         if (kind >= Knob && !(kind == Switch && now.look.empty())) // a lever is of metal
             choose("Colour", kColours, now.colour, &ControlPanel::set_colour);

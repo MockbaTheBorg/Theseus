@@ -27,6 +27,6 @@ simulate are in the [manual](manual.md).
 - 1.8 inch colour TFT board of 128x160 dots with the ST7735S and an SD card slot, which plugs into two protoboards
 - Bare two-digit 7-segment LCD glass for static drive: segments darken with the RMS voltage, DC is reported; it plugs across two protoboards
 - loudspeaker and piezo disc, which play through the computer
-- diodes, DB102 bridge, zener, LED, PC817, PS2561, TCET1102, 4N26, TIL111, CNY17-3, 6N137, resistors, capacitors, inductors, potentiometers, switches, buttons, rotary encoders with and without a button
+- diodes, DB102 bridge, zener, LED, PC817, PS2561, TCET1102, 4N26, TIL111, CNY17-3, 6N137, resistors, capacitors, inductors, potentiometers, toggle, changeover and rotary switches, buttons, rotary encoders with and without a button
 - serial terminal, 4-channel oscilloscope, 32-channel logic analyzer, logic probe, voltmeter, ammeter,
   signal generator, two channel function generator, bench supply

@@ -43,7 +43,7 @@ class ControlPanel : public panel::Face {
     void closeEvent(QCloseEvent *) override;
 
   private:
-    enum Kind { Display, Meter, Light, Knob, Encoder, Switch, Button, None };
+    enum Kind { Display, Meter, Light, Knob, Selector, Encoder, Switch, Button, None };
     struct Element {
         std::string ref;
         Kind kind;

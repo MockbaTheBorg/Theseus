@@ -145,6 +145,8 @@ small_example(pic-i2c "I2C: LCD \\+ OLED *\n00[0-9][0-9]" --run 600ms --look DS1
 small_example(pic84-chaser "L0: [^\n]* 2\\.1[5-9][0-9]* Hz" --run 100ms --measure L0=1500ms)
 small_example(rc2-breathing "L0: [^\n]* 1\\.08e\\+04 Hz" --run 300ms --measure L0=20ms)
 small_example(sound-effects " 4\\.0[0-9]* Hz" --measure SLFC=2s --measure SPEAKER=10ms)
+# The siren goes up and down at 5.7 Hz. Position 5 of SW9 makes it softer, and position 2 of SW20 to SW22 silent.
+small_example(sound-lab "SLFC: [^\n]* 5\\.7[0-9]* Hz[^\n]*\nSPEAKER: 1\\.0[0-9]* to 2\\.8[0-9]* V[^\n]*\nSPEAKER: 2\\.0[0-9]* to 2\\.8[0-9]* V[^\n]*\nSPEAKER: (2\\.[0-9]*) to 2\\.[0-9]* V, mean 2\\.[0-9]* V\n" --measure SLFC=700ms --measure SPEAKER=200ms --set-live SW9.position=5 --run 50ms --measure SPEAKER=200ms --set-live SW20.position=2 --set-live SW21.position=2 --set-live SW22.position=2 --run 200ms --measure SPEAKER=50ms)
 small_example(ltc1043-switch "OUT: [^\n]* 1000 Hz[^\n]*\nLED: 1\\.8[^\n]*\nOUT: [^\n]* 300 Hz[^\n]*\nLED: 0\\.6" --measure OUT=10ms --measure LED=5ms --set-live SW1.closed=true --run 5ms --measure OUT=10ms --measure LED=5ms)
 small_example(dac1600-pwm "read back 256 lamps 2 switches 101000[^\n]*\n[^\n]*SPF: [^\n]*mean 1\\.0" --set-live SW2.closed=true --expect "duty? " --send "256\\r" --expect switches --run 300ms --measure SPF=50ms)
 small_example(i2s-sine "L: 2\\.3[0-9]* to 4\\.8[0-9]* V[^\n]* 55[0-9]\\.?[0-9]* Hz[^\n]*\nR: 2\\.3" --measure L=5ms --measure R=5ms)

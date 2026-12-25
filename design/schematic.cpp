@@ -2,6 +2,7 @@
 #include "netlist.h"
 
 #include <algorithm>
+#include <cmath>
 #include <set>
 #include <stdexcept>
 
@@ -162,6 +163,25 @@ std::string param_of(const Part &x, const SymbolStore &store, const std::string 
     const ModuleInfo *m = store.module(x.module);
     const ParamInfo *i = m ? m->find_param(name) : nullptr;
     return i ? i->value : std::string();
+}
+
+std::optional<Selector> selector_of(const Part &x, const SymbolStore &store) {
+    const ModuleInfo *m = store.module(x.module);
+    if (!m || !m->behavior.contains("selector"))
+        return {};
+    const auto &j = m->behavior.at("selector");
+    Selector s;
+    s.param = j.at("param");
+    for (const auto &pin : j.at("contacts"))
+        s.contacts.push_back(pin);
+    const auto number = [&](const std::string &name, int otherwise) {
+        double v = 0;
+        return parse_number(param_of(x, store, name), v) ? static_cast<int>(std::lround(v)) : otherwise;
+    };
+    if (j.contains("stop"))
+        s.contacts.resize(static_cast<std::size_t>(std::clamp(number(j.at("stop"), 0), 2, static_cast<int>(s.contacts.size()))));
+    s.position = std::clamp(number(s.param, 1), 1, static_cast<int>(s.contacts.size()));
+    return s;
 }
 
 std::vector<std::pair<int, int>> shunts_of(const Part &x, const SymbolStore &store) {

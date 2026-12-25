@@ -222,7 +222,7 @@ part makes a node inside it.
 | `regulator` | input, output, common | `volts`, `dropout`, `ohms`, `max_amperes`, `common_amperes`, `watts`, `max_input`, `negative`; `efficiency` of a converter that takes less current than it gives |
 | `shunt` | cathode, anode, reference | `volts`, `spread`, `siemens`, `delay`, `saturation`, `bias`, `max_amperes`, `max_volts`, `watts` |
 | `current` | from, to | `amperes`, and `needs`: the volts below which the current ends |
-| `switch` | two | `ohms`, `off_ohms`, `max_amperes`, and `control`: the pin that closes it while high |
+| `switch` | two | `ohms`, `off_ohms`, `max_amperes`, and `control`: the pin that closes it while high; or `position` and `at`: closed while the parameter `position` is the number `at` |
 | `mirror` | reference pin, common | keeps the reference pin at `volts` behind `ohms`, or at the pin `follow` plus `volts`, and copies the current that leaves it; `outputs` is a list of `{"pins": [from, to], "ratio", "needs", "drop", "control"}`, where `needs` is the voltage below which a copy fades and `control` the pin that switches it; the voltage of the pin `by` scales the copies, from nothing at `by_none` to all at `by_full` |
 | `transfer` | input, its common, output, its common | `gain`, `volts` to add, `ohms`; repeats a voltage elsewhere without a connection |
 | `generator` | plus, minus | `shape`, `hertz`, `amplitude`, `offset`, `ohms` |
@@ -250,6 +250,13 @@ Other keys of `behavior`: `"wheel": {"param", "step", "min", "max"}` lets the mo
 while the circuit runs. `"turns": true` makes the wheel send its clicks to the input `turn` as text, such as `-2`,
 and `"press": true` makes a click send 1 and 0 to the input `press`. `"either": true` marks parts that have a digital and an analog form, such as a
 resistor.
+
+`"selector": {"param", "contacts": ["A", "C"], "stop"}` makes a switch with several positions: a click or the wheel
+sets the parameter `param` from 1 to the number of contacts, and the sheet turns the lever of the symbol, its last
+line of two points, to that contact. `stop` names a parameter that ends the turn earlier.
+
+`"instead": {"param": "output", "behavior": {"fixed": {...}}}` replaces the whole `behavior` while the parameter has
+that value. The 7805 becomes a source that way.
 
 `"oscillators": [{"in": "OSC1", "out": "OSC2"}]` names the inverters inside of native chips that can drive a
 crystal; add `"biased": true` when the chip has the resistor between them. Inverting `gates` and `unbuffered`

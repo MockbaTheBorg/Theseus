@@ -1104,6 +1104,52 @@ void every_instrument(MainWindow &w, const QString &circuits) {
     w.document().reset({});
 }
 
+// Changeover and rotary switches, on the panel and on the sheet.
+void selectors(MainWindow &w, const QString &circuits) {
+    Project p;
+    p.load((circuits + "/../sound-lab/sound-lab.theseus").toStdString());
+    w.document().reset(std::move(p));
+    CHECK(w.run());
+    ControlPanel &c = *w.control_panel();
+    const auto position = [&](const char *ref) { return param_of(*w.document().find(ref), w.document().store, "position"); };
+    CHECK(position("SW21") == "1" && position("SW9") == "3");
+    QTest::mouseClick(c.control("SW21"), Qt::LeftButton);
+    CHECK(position("SW21") == "2");
+    QTest::mouseClick(c.control("SW21"), Qt::LeftButton);
+    CHECK(position("SW21") == "1");
+    auto *volume = static_cast<panel::Knob *>(c.control("SW9"));
+    CHECK(volume->value() == 3);
+    volume->turn(1);
+    CHECK(position("SW9") == "4");
+    volume->turn(5); // up to its stop, which is before its last contact
+    CHECK(position("SW9") == "5");
+    Canvas &sheet = w.canvas();
+    const auto place = [&](const char *ref) {
+        const Point at = w.document().find(ref)->place.at;
+        const QPointF o = sheet.to_sheet({0, 0});
+        return (QPointF(at.x, at.y) - o) * 1000 / (sheet.to_sheet({1000, 0}).x() - o.x());
+    };
+    const auto wheel = [&](const char *ref, int steps) {
+        const QPointF p = place(ref);
+        QWheelEvent e(p, sheet.mapToGlobal(p), {}, {0, 120 * steps}, Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+        QApplication::sendEvent(&sheet, &e);
+    };
+    wheel("SW9", -2);
+    CHECK(position("SW9") == "3");
+    wheel("SW9", 9);
+    CHECK(position("SW9") == "5");
+    QTest::mouseClick(&sheet, Qt::LeftButton, {}, place("SW9").toPoint()); // round again
+    CHECK(position("SW9") == "1" && volume->value() == 1);
+    QTest::mouseClick(&sheet, Qt::LeftButton, {}, place("SW21").toPoint());
+    CHECK(position("SW21") == "2" && static_cast<QAbstractButton *>(c.control("SW21"))->isChecked());
+    QTest::mouseClick(&sheet, Qt::LeftButton, {}, place("SW21").toPoint());
+    CHECK(position("SW21") == "1");
+    QTest::qWait(300);
+    shoot(c, "panel-sound-lab");
+    w.stop();
+    w.document().reset({});
+}
+
 // Instruments on the running board.
 void operating(MainWindow &w, const QString &circuits) {
     Project p;
@@ -2436,6 +2482,7 @@ int main(int argc, char **argv) {
     afterglow();
     every_instrument(w, argv[2]);
     operating(w, argv[2]);
+    selectors(w, argv[2]);
     function_generator(w, argv[2]);
     if (!searle_folder.isEmpty())
         instruments(w, searle_folder);

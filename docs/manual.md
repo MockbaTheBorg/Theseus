@@ -628,7 +628,7 @@ texts, edge, copper planes and nets.
 
 Press F5 to run the circuit that is shown.
 
-- Click switches and buttons.
+- Click switches and buttons. A click turns a rotary switch to its next contact; the mouse wheel turns it both ways.
 - Turn potentiometers, rotary encoders and the signal generator with the mouse wheel.
 - Simulate > Speed limit sets real time, a part of it, or none. It belongs to the project.
 
@@ -657,8 +657,8 @@ To change the panel:
 | Element | Looks |
 |---|---|
 | Potentiometer | small, medium or large knob, trimmer, slider |
-| Encoder | small, medium or large knob |
-| Switch | toggle, slide, rocker, push button that stays in |
+| Encoder, rotary switch | small, medium or large knob |
+| Switch, changeover switch | toggle, slide, rocker, push button that stays in |
 | Button | round, large round, square, small |
 
 ARRANGE puts everything in rows again. Right click > Show brings back what is hidden. The panel is saved with the
@@ -704,6 +704,9 @@ Speed:
 
 - Switching regulators run at a fifteenth to a thirtieth of real time, because each pulse is calculated.
 - Charge pumps run at a third of real time.
+- Everything that hangs on the output of a regulator is solved together. For a large analog circuit, set `output` of
+  a 7805 to `fixed`: it then gives exactly 5 V, and the parts behind it are solved apart, several times as fast. Its
+  dropout, current and heat are not simulated.
 - Oscillators of some megahertz run at about a hundredth of real time.
 - The 78ST105 module is calculated as a whole. It takes the right current, but has no ripple.
 - The MC34063 makes 33 kHz with 1 nF, like the parts of most makers.
@@ -1331,6 +1334,8 @@ Analog and logic:
   with the backplane on their phase inputs;
 - `phase-locked-loop`: two CD4046;
 - `sound-effects`: a siren with an SN76477;
+- `sound-lab`: a demo board with every function of the SN76477 on switches and knobs, after the circuit on its
+  Wikipedia page;
 - `ltc1043-switch`: an LTC1043 as a changeover switch for analog signals, driven at COSC;
 - `speaker-booster`: a TL072 with an HA5002 inside its loop, to drive an 8 Ω speaker.
 

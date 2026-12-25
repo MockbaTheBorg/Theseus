@@ -1,0 +1,24 @@
+{
+  "api": 1,
+  "name": "changeover-switch",
+  "title": "Changeover switch, one of two. Click it while the circuit runs",
+  "drawer": "Switches",
+  "prefix": "SW",
+  // On a printed circuit board it is a pin header, for the wires to a switch in the front panel.
+  "kicad": {"symbol": "Switch:SW_SPDT", "footprint": "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical"},
+  "behavior": {
+    "selector": {"param": "position", "contacts": ["A", "C"]},
+    "analog": [
+      {"type": "switch", "pins": ["B", "A"], "ohms": 0.05, "position": "$position", "at": 1},
+      {"type": "switch", "pins": ["B", "C"], "ohms": 0.05, "position": "$position", "at": 2}
+    ]
+  },
+  "params": {
+    "position": {"default": 1, "min": "1", "max": "2", "help": "The contact that the lever lies on: 1 for A, 2 for C"}
+  },
+  "pins": [
+    {"name": "A", "number": 1, "type": "passive"},
+    {"name": "B", "number": 2, "type": "passive"},
+    {"name": "C", "number": 3, "type": "passive"}
+  ]
+}

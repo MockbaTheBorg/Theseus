@@ -9,10 +9,14 @@
   "behavior": {
     "analog": [
       {"type": "regulator", "pins": ["IN", "OUT", "GND"], "volts": 5, "dropout": 1.8, "ohms": 0.02, "max_amperes": 1.5, "common_amperes": 0.005, "max_input": 35, "watts": "$watts"}
-    ]
+    ],
+    "instead": {"param": "output", "behavior": {
+      "fixed": {"sources": [{"plus": "OUT", "minus": "GND", "volts": 5}]}
+    }}
   },
   "params": {
-    "watts": {"default": 2, "values": [2, 5, 10, 15], "help": "Power that it can get rid of: 2 without a heat sink"}
+    "watts": {"default": 2, "values": [2, 5, 10, 15], "help": "Power that it can get rid of: 2 without a heat sink"},
+    "output": {"default": "regulated", "values": ["regulated", "fixed"], "help": "fixed: always exactly 5 V, whatever the input and the load do. Large analog circuits run several times as fast with it"}
   },
   "pins": [
     {"name": "IN", "number": 1, "type": "passive"},

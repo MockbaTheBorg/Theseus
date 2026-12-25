@@ -1,0 +1,33 @@
+{
+  "api": 1,
+  "name": "selector-switch",
+  "title": "Rotary switch, one of up to six. Click it or turn it with the mouse wheel while the circuit runs",
+  "drawer": "Switches",
+  "prefix": "SW",
+  // On a printed circuit board it is a pin header, for the wires to a switch in the front panel.
+  "kicad": {"footprint": "Connector_PinHeader_2.54mm:PinHeader_1x07_P2.54mm_Vertical"},
+  "behavior": {
+    "selector": {"param": "position", "contacts": ["1", "2", "3", "4", "5", "6"], "stop": "positions"},
+    "analog": [
+      {"type": "switch", "pins": ["COM", "1"], "ohms": 0.05, "position": "$position", "at": 1},
+      {"type": "switch", "pins": ["COM", "2"], "ohms": 0.05, "position": "$position", "at": 2},
+      {"type": "switch", "pins": ["COM", "3"], "ohms": 0.05, "position": "$position", "at": 3},
+      {"type": "switch", "pins": ["COM", "4"], "ohms": 0.05, "position": "$position", "at": 4},
+      {"type": "switch", "pins": ["COM", "5"], "ohms": 0.05, "position": "$position", "at": 5},
+      {"type": "switch", "pins": ["COM", "6"], "ohms": 0.05, "position": "$position", "at": 6}
+    ]
+  },
+  "params": {
+    "position": {"default": 1, "min": "1", "max": "6", "help": "The contact that is connected to the common pin"},
+    "positions": {"default": 6, "min": "2", "max": "6", "help": "Where its stop ends the turn"}
+  },
+  "pins": [
+    {"name": "1", "number": 1, "type": "passive"},
+    {"name": "2", "number": 2, "type": "passive"},
+    {"name": "3", "number": 3, "type": "passive"},
+    {"name": "4", "number": 4, "type": "passive"},
+    {"name": "5", "number": 5, "type": "passive"},
+    {"name": "6", "number": 6, "type": "passive"},
+    {"name": "COM", "number": 7, "type": "passive"}
+  ]
+}

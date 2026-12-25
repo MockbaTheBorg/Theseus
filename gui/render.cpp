@@ -290,6 +290,29 @@ void part(QPainter &p, const Part &x, const SymbolStore &store, const Style &sty
             p.drawLine(QPointF(a.x, a.y), QPointF(d.x, d.y));
         }
     }
+    if (const auto chosen = selector_of(x, store); chosen && chosen->position > 1) { // turn the lever to its contact
+        const ModuleInfo &m = *store.module(x.module);
+        const int pin = m.find_pin(chosen->contacts[static_cast<std::size_t>(chosen->position - 1)]);
+        const Graphic *lever = nullptr;
+        for (const Graphic &g : s.graphics)
+            if (g.kind == Graphic::Line && g.points.size() == 2)
+                lever = &g;
+        const auto to = std::find_if(s.pins.begin(), s.pins.end(), [&](const SymbolPin &q) {
+            return pin >= 0 && q.number == m.pins[static_cast<std::size_t>(pin)].number;
+        });
+        if (lever && to != s.pins.end()) {
+            const auto draw = [&](Point end) {
+                const Point a = x.place.apply(lever->points[0]), b = x.place.apply(end);
+                p.drawLine(QPointF(a.x, a.y), QPointF(b.x, b.y));
+            };
+            p.setPen(QPen(t["symbol_fill"], 40));
+            draw(lever->points[1]);
+            // It ends a little short of its contact, on the side it comes from.
+            const int gap = to->at.y > lever->points[0].y ? -25 : 25;
+            p.setPen(QPen(tint(t["symbol_line"], style), 15, Qt::SolidLine, Qt::RoundCap));
+            draw({lever->points[1].x, to->at.y + gap});
+        }
+    }
     if (style.pressed) {
         p.setPen(QPen(t["accent"], 30));
         p.setBrush(Qt::NoBrush);

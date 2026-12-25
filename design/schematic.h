@@ -2,6 +2,7 @@
 #pragma once
 
 #include <map>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -74,6 +75,14 @@ bool unit_has(int unit_of_item, int unit); // item belongs to this unit, or to a
 std::string supply_net(const Part &, const SymbolStore &);
 // A parameter of a part, or else its default; empty if the module has no such parameter.
 std::string param_of(const Part &, const SymbolStore &, const std::string &name);
+
+// A switch that connects one of several contacts, by the "selector" of its module.json. Positions count from 1.
+struct Selector {
+    std::string param;
+    std::vector<std::string> contacts; // names of pins, as far as its stop lets it turn
+    int position = 1;
+};
+std::optional<Selector> selector_of(const Part &, const SymbolStore &);
 // The pins that the shunts of a jumper join, as indexes; none for other parts, or for shunts that make no sense.
 std::vector<std::pair<int, int>> shunts_of(const Part &, const SymbolStore &);
 

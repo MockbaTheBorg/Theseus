@@ -260,6 +260,39 @@ void timers() {
     NEAR(c.hertz("O", 2, 0.05), 1 / (2.2 * 47e3 * 10e-9), 0.15);
 }
 
+// Each position connects the common pin to its contact alone, also when it is turned while the circuit runs.
+void selectors() {
+    Bench b(R"(
+        V vcc net=VCC 1=VCC
+        G gnd 1=GND
+        R1 resistor ohms=1k 1=VCC 2=C1
+        R2 resistor ohms=1k 1=C1 2=GND
+        R3 resistor ohms=1k 1=VCC 2=C2
+        R4 resistor ohms=3k 1=C2 2=GND
+        S1 selector-switch 1=C1 2=C2 6=GND COM=OUT
+        L1 resistor ohms=10M 1=OUT 2=GND
+        S2 changeover-switch position=2 A=C1 C=C2 B=OUT2
+        L2 resistor ohms=10M 1=OUT2 2=GND)");
+    b.run(1e-3);
+    NEAR(b.v("OUT"), 2.5, 1e-3);
+    NEAR(b.v("OUT2"), 3.75, 1e-3);
+    for (const auto &[position, volts] : {std::pair{"2", 3.75}, {"3", 0.0}, {"6", 0.0}, {"1", 2.5}}) {
+        b.input("S1", "set", std::string("position=") + position);
+        b.run(1e-3);
+        CHECK(std::abs(b.v("OUT") - volts) < 5e-2);
+    }
+    b.input("S2", "set", "position=1");
+    b.run(1e-3);
+    NEAR(b.v("OUT2"), 2.5, 1e-3);
+}
+
+// A 7805 with a fixed output holds it with any load.
+void fixed_regulator() {
+    Bench b("B battery volts=9 +=IN -=GND\nG gnd 1=GND\nU 7805 output=fixed IN=IN OUT=OUT GND=GND\nR resistor ohms=10 watts=5 1=OUT 2=GND\n");
+    b.run(1e-3);
+    NEAR(b.v("OUT"), 5, 1e-9);
+}
+
 void regulators() {
     const std::string board = R"(
         G gnd 1=GND
@@ -3245,7 +3278,7 @@ int main(int argc, char **argv) {
         return 0;
     }
     const std::pair<const char *, void (*)()> tests[] = {{"dividers", dividers},     {"transistors", transistors},
-                                                         {"timers", timers},         {"regulators", regulators}, {"current_limit", current_limit}, {"serial_bridge", serial_bridge},
+                                                         {"timers", timers},         {"regulators", regulators}, {"selectors", selectors}, {"fixed_regulator", fixed_regulator}, {"current_limit", current_limit}, {"serial_bridge", serial_bridge},
                                                          {"amplifiers", amplifiers}, {"couplers", couplers},   {"switched_capacitors", switched_capacitors},
                                                          {"pio", pio},               {"shorts", shorts},
                                                          {"ttl_gates", ttl_gates},   {"open_collectors", open_collectors},
