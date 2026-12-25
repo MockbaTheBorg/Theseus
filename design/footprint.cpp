@@ -170,6 +170,7 @@ void chip(Footprint &f, double gap, double length, double width, bool cathode) {
 }
 
 Footprint generated(const ModuleInfo &m) {
+    static const std::regex kTestPad(R"(TestPoint_Pad_D([\d.]+)mm)");
     static const std::regex kDip(R"(DIP-(\d+)_W([\d.]+)mm)"), kPitch(R"(_P([\d.]+)mm)"), kHeader(R"(PinHeader_1x(\d+))"),
         kLength(R"(_L([\d.]+)mm_D([\d.]+)mm)"), kPlcc(R"(PLCC-(\d+))"), kRound(R"(_D([\d.]+)mm)"),
         kSoic(R"((?:SOIC|SSOP|TSSOP)-(\d+)W?_([\d.]+)x[\d.]+mm)"), kQfp(R"([LT]QFP-(\d+)_([\d.]+)x[\d.]+mm)"),
@@ -193,6 +194,10 @@ Footprint generated(const ModuleInfo &m) {
         f.pads.push_back(hole(numbers.empty() ? "1" : numbers.front(), 0, 0, 2.5, 1.2));
         circle(f, {0, 0}, mm(1.8));
         f.body = {mm(-1.9), mm(-1.9), mm(1.9), mm(1.9)};
+    } else if (std::regex_search(name, found, kTestPad)) { // copper on one side, to touch with a probe
+        const double size = std::stod(found[1]);
+        f.pads.push_back({numbers.empty() ? "1" : numbers.front(), {}, mm(size), mm(size), Pad::Round, 0, true});
+        circle(f, {0, 0}, mm(size / 2 + 0.2));
     } else if (name.starts_with("Oscillator:Oscillator_DIP-")) {
         dip(f, name.ends_with("14") ? 14 : 8, 7.62, numbers);
     } else if (package.kind == Package::Header) { // a module on a row of pins: its board is the body
@@ -364,9 +369,13 @@ bool is_smd(const Footprint &f) {
     return !f.pads.empty() && std::none_of(f.pads.begin(), f.pads.end(), [](const Pad &p) { return p.drill > 0; });
 }
 
+bool is_bare(const Footprint &f) {
+    return !f.pads.empty() && std::all_of(f.pads.begin(), f.pads.end(), [](const Pad &p) { return p.bare; });
+}
+
 std::string preferred_footprint(const ModuleInfo &m, bool smd) {
     for (const FootprintOption &f : m.footprints)
-        if (is_smd(footprint_of(m, f.footprint)) == smd)
+        if (const Footprint &made = footprint_of(m, f.footprint); is_smd(made) == smd && !is_bare(made))
             return f.footprint == m.footprint ? std::string() : f.footprint;
     return {};
 }

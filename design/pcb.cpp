@@ -127,7 +127,7 @@ void set_factory_rules(Rules &r) {
 void prefer_packages(Pcb &b, const SymbolStore &store, bool smd) {
     b.smd = smd;
     for (PcbPart &x : b.parts)
-        if (const ModuleInfo *m = store.module(x.module); m && m->footprints.size() > 1)
+        if (const ModuleInfo *m = store.module(x.module); m && m->footprints.size() > 1 && !is_bare(footprint_of(*m, x.footprint)))
             if (const std::string f = preferred_footprint(*m, smd); f != x.footprint)
                 set_footprint(x, store, f), suit_side(b, x, store);
 }
@@ -697,7 +697,7 @@ std::vector<std::string> write_fabrication(const Pcb &b, const SymbolStore &stor
             if (front ? p.front : p.back) {
                 cu.flash(p.pad->shape, p.width, p.height, p.at);
                 mask.flash(p.pad->shape, p.width + 2 * kMask, p.height + 2 * kMask, p.at);
-                if (!p.pad->drill) // solder paste for the pads of surface mount parts
+                if (!p.pad->drill && !p.pad->bare) // solder paste for the pads of surface mount parts
                     paste.flash(p.pad->shape, p.width, p.height, p.at);
             }
         for (const Track &t : smooth.tracks)
@@ -784,7 +784,7 @@ std::vector<std::string> write_fabrication(const Pcb &b, const SymbolStore &stor
     for (std::size_t i = 0; i < b.parts.size(); i++) {
         const PcbPart &x = b.parts[i];
         const ModuleInfo *m = store.module(x.module);
-        if (!m || x.ref.starts_with("#"))
+        if (!m || x.ref.starts_with("#") || is_bare(footprint_of(*m, x.footprint)))
             continue;
         Box around{INT_MAX, INT_MAX, INT_MIN, INT_MIN};
         for (const PlacedPad &p : pads)

@@ -779,6 +779,51 @@ void underneath(const Library &lib) {
     CHECK(positions.find("\"U1\",\"msp430f1122\",\"SOIC-20W") != std::string::npos && positions.find(",bottom\n") != std::string::npos);
 }
 
+// Test points: round pads without a hole, which get no solder paste and are not mounted by a machine.
+void test_points(const Library &lib) {
+    SymbolStore store(lib);
+    const ModuleInfo &m = lib.info("pad");
+    CHECK(m.footprints.size() == 4 && !is_smd(footprint_of(m)) && !is_bare(footprint_of(m)));
+    for (std::size_t i = 1; i < m.footprints.size(); i++) {
+        const Footprint &f = footprint_of(m, m.footprints[i].footprint);
+        CHECK(!f.guessed && f.pads.size() == 1 && is_smd(f) && is_bare(f) && f.pads[0].shape == Pad::Round);
+        CHECK(f.pads[0].width == 50 + 50 * static_cast<int>(i) && f.pads[0].height == f.pads[0].width && f.pads[0].number == "1");
+    }
+    Pcb b;
+    b.outline = {0, 0, 3000, 2500};
+    for (const auto &[ref, x] : {std::pair{"TP1", 500}, {"TP2", 1500}, {"TP3", 2500}})
+        b.parts.push_back(part(ref, "pad", {x, 1000}));
+    set_footprint(b.parts[0], store, m.footprints[1].footprint);
+    set_footprint(b.parts[1], store, m.footprints[3].footprint);
+    b.parts[1].place.mirror = true;
+    const std::vector<PlacedPad> pads = placed_pads(b, store);
+    CHECK(pads.size() == 3 && pads[0].front && !pads[0].back && !pads[1].front && pads[1].back && pads[2].front && pads[2].back);
+    const fs::path out = fs::current_path() / "test-points";
+    fs::remove_all(out);
+    write_fabrication(b, store, out, "t");
+    write_kicad_pcb(b, store, nullptr, out / "t.kicad_pcb");
+    auto count = [&](const char *file, const std::string &what) {
+        std::ifstream f(out / file);
+        const std::string s((std::istreambuf_iterator<char>(f)), {});
+        int n = 0;
+        for (std::size_t at = s.find(what); at != std::string::npos; at = s.find(what, at + 1))
+            n++;
+        return n;
+    };
+    for (const char *file : {"t-F_Cu.gbr", "t-B_Cu.gbr", "t-F_Mask.gbr", "t-B_Mask.gbr"})
+        CHECK(count(file, "D03*") == 2); // one test point and the pad with a hole
+    CHECK(count("t-F_Paste.gbr", "D03*") == 0 && count("t-B_Paste.gbr", "D03*") == 0);
+    CHECK(count("t.drl", "X") == 1);
+    CHECK(count("t-positions.csv", "TP3") == 1 && count("t-positions.csv", "TP1") + count("t-positions.csv", "TP2") == 0);
+    CHECK(count("t.kicad_pcb", "smd circle") == 2 && count("t.kicad_pcb", "(layers \"F.Cu\" \"F.Mask\")") == 1);
+    CHECK(count("t.kicad_pcb", "(layers \"B.Cu\" \"B.Mask\")") == 1 && count("t.kicad_pcb", "exclude_from_pos_files") == 2);
+    // They are chosen by hand: the preference of the board neither takes them nor changes them.
+    prefer_packages(b, store, true);
+    CHECK(b.parts[0].footprint == m.footprints[1].footprint && b.parts[2].footprint.empty());
+    prefer_packages(b, store, false);
+    CHECK(b.parts[0].footprint == m.footprints[1].footprint && b.parts[1].footprint == m.footprints[3].footprint);
+}
+
 // A module in two packages: pads by name, a pin that one package leaves out, two pins on one pad.
 // Parts of several sizes, and connectors.
 void connectors(const Library &lib) {
@@ -1004,6 +1049,7 @@ int main(int argc, char **argv) {
     routing(lib, argv[2]);
     silkscreen(lib, argv[2]);
     underneath(lib);
+    test_points(lib);
     packages();
     connectors(lib);
     shapes();

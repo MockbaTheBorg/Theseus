@@ -112,6 +112,8 @@ void write_kicad_pcb(const Pcb &b, const SymbolStore &store, const Netlist *shee
                  ") (layer \"" + s + ".SilkS\") " + w.stamp() + "\n      (effects (font (size " + mm(name.size) + " " +
                  mm(name.size) + ") (thickness " + mm(pen_of(name)) + "))" + mirror + "))\n";
         }
+        if (is_bare(footprint_of(*m, x.footprint)))
+            o += "    (attr exclude_from_pos_files exclude_from_bom)\n";
         for (const auto &[a, c] : silk_of(x, store))
             o += "    (fp_line (start " + xy(a - at) + ") (end " + xy(c - at) + ") (stroke (width 0.15) (type solid)) (layer \"" +
                  s + ".SilkS\") " + w.stamp() + ")\n";
@@ -125,7 +127,7 @@ void write_kicad_pcb(const Pcb &b, const SymbolStore &store, const Netlist *shee
             if (p.pad->drill)
                 o += " (drill " + mm(p.pad->drill) + ") (layers " + (b.single() ? "\"B.Cu\" \"B.Mask\")" : "\"*.Cu\" \"*.Mask\")");
             else
-                o += std::string(" (layers \"") + s + ".Cu\" \"" + s + ".Paste\" \"" + s + ".Mask\")";
+                o += std::string(" (layers \"") + s + ".Cu\" " + (p.pad->bare ? "" : std::string("\"") + s + ".Paste\" ") + "\"" + s + ".Mask\")";
             if (const int n = net_of(nets.pads, k))
                 o += " " + net(n);
             o += " " + w.stamp() + ")\n";

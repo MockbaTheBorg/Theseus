@@ -197,7 +197,8 @@ board:
 
 The drawer "Connectors" has the places where wires join a circuit from outside, and jumpers.
 
-- **Solder pad**: one pin, to solder a wire to. On a printed circuit board it is a round pad.
+- **Solder pad**: one pin, to solder a wire to. On a printed circuit board it is a round pad with
+  a hole, or a test point.
 - **Pin header**: one row of 1 to 20 pins, or two rows of 2 to 20.
 - **Jumper**: pins with shunts on them, in a row of 2 or 3, or in two rows of 2 to 10.
 
@@ -229,6 +230,9 @@ it empty for none.
   do: they join the strip of the pin.
 - A header of two rows would join its pins in the strips. It stands beside the boards, and wires go to its pins.
 - On a printed circuit board, headers and jumpers get the usual 2.54 mm footprints, and pads a 2.5 mm round pad.
+- For a test point, choose `TestPoint_Pad` of 1.0, 1.5 or 2.0 mm as the package of a solder pad, in its properties
+  on the printed circuit board. It is bare copper on one side, without a hole and without solder paste, and is not in
+  the file of positions. X puts it on the back. "Packages" of the board does not change it.
 
 ## Supplies
 

@@ -1,12 +1,17 @@
 {
   "api": 1,
   "name": "pad",
-  "title": "Solder pad, for a wire to the board",
+  "title": "Solder pad for a wire to the board, or test point",
   "drawer": "Connectors",
   "prefix": "TP",
-  // Only a place to solder a wire. It does nothing in the simulation.
+  // Only a place to solder a wire, or to touch with a probe. It does nothing in the simulation.
   "behavior": {"connector": true},
   "kicad": {"footprint": "TestPoint:TestPoint_THTPad_D2.5mm_Drill1.2mm"},
+  "packages": [
+    {"footprint": "TestPoint:TestPoint_Pad_D1.0mm"},
+    {"footprint": "TestPoint:TestPoint_Pad_D1.5mm"},
+    {"footprint": "TestPoint:TestPoint_Pad_D2.0mm"}
+  ],
   "pins": [
     {"name": "1", "type": "passive"}
   ]
