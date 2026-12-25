@@ -49,6 +49,9 @@ struct Mover {
         for (const std::size_t i : moved) {
             if (!in.contains({bodies[i].left, bodies[i].top}) || !in.contains({bodies[i].right, bodies[i].bottom}))
                 return false;
+            for (const Hole &h : b.holes)
+                if (overlap(bodies[i], keepout_of(h), kGap))
+                    return false;
             for (std::size_t j = 0; j < bodies.size(); j++)
                 if (j != i && (holes[i] || holes[j] || b.parts[i].place.mirror == b.parts[j].place.mirror) &&
                     overlap(bodies[i], bodies[j], kGap))

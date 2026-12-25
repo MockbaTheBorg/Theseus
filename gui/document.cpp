@@ -108,6 +108,7 @@ Schematic change(const Schematic &from, const Selection &sel, const SymbolStore 
         }
         case ItemId::Board:
         case ItemId::Via:
+        case ItemId::Hole:
             break;
         }
     }
@@ -631,6 +632,7 @@ void Document::remove_selected() {
         erase(b.parts, selection_, ItemId::Part);
         erase(b.tracks, selection_, ItemId::Wire);
         erase(b.vias, selection_, ItemId::Via);
+        erase(b.holes, selection_, ItemId::Hole);
         erase(b.texts, selection_, ItemId::Note);
         commit(std::move(b));
         return;
@@ -768,6 +770,7 @@ void Document::copy_selected() const {
             break;
         case ItemId::Board:
         case ItemId::Via:
+        case ItemId::Hole:
             break;
         }
     clipboard_source_ = source(clipboard_.parts);

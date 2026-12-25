@@ -20,9 +20,9 @@ int drag_track(Pcb &, const SymbolStore &, std::size_t index, Point by);
 
 // Push and shove: the same moves, while tracks of other nets that come closer than their clearance are pushed
 // aside, square to their own direction and in steps of `grid`, keeping their joints, and they push others in turn.
-// Pads, vias and the edge of the board do not move. `nets` are those of the board before the change, as
-// copper_nets() or intended_nets() give them. When the way cannot be cleared, nothing changes and the result is
-// empty. Otherwise shove_drag gives what drag_track gives.
+// Pads, vias, holes for screws and the edge of the board do not move. `nets` are those of the board before the
+// change, as copper_nets() or intended_nets() give them. When the way cannot be cleared, nothing changes and the
+// result is empty. Otherwise shove_drag gives what drag_track gives.
 std::optional<int> shove_drag(Pcb &, const SymbolStore &, const CopperNets &nets, std::size_t index, Point by, int grid);
 // Adds `tracks` of net `net` (empty for none) and pushes the others out of their way.
 bool shove_route(Pcb &, const SymbolStore &, const CopperNets &nets, const std::vector<Track> &tracks,

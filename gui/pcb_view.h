@@ -27,6 +27,7 @@ class PcbView : public EditView {
     bool drawing() const override;
     theseus::Box selection_box() const override;
     void place_via(); // alone, where the mouse is; while drawing, as V
+    void place_hole(); // for a screw, of the size of the last one, where the mouse is
     void finish_here() override;
     void take_back() override; // the last segment, and the via, as with undo
     void cancel() override;

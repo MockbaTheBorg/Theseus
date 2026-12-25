@@ -218,6 +218,16 @@ void PcbView::draw(QPainter &p, QSize size, double scale, QPointF offset, bool g
             p.drawEllipse(render::to_qt(x.at), x.pad->drill / 2.0, x.pad->drill / 2.0);
     for (const Via &v : b.vias)
         p.drawEllipse(render::to_qt(v.at), v.drill / 2.0, v.drill / 2.0);
+    for (std::size_t i = 0; i < b.holes.size(); i++) { // for screws: the hole, and where the head goes
+        const Hole &h = b.holes[i];
+        const bool lit = sel.contains({ItemId::Hole, static_cast<int>(i)});
+        p.setPen(Qt::NoPen);
+        p.setBrush(t["pcb_hole"]);
+        p.drawEllipse(render::to_qt(h.at), h.drill / 2.0, h.drill / 2.0);
+        p.setPen(QPen(lit ? t["selection"] : t["pcb_silk"], lit ? 15 : 8, Qt::DashLine));
+        p.setBrush(Qt::NoBrush);
+        p.drawEllipse(render::to_qt(h.at), h.clear / 2.0, h.clear / 2.0);
+    }
 
     // Silkscreen and texts, as the factory prints them; the back seen through the board.
     p.setBrush(Qt::NoBrush);
@@ -425,6 +435,8 @@ Selection PcbView::everything() const {
         s.insert({ItemId::Wire, static_cast<int>(i)});
     for (std::size_t i = 0; i < b.vias.size(); i++)
         s.insert({ItemId::Via, static_cast<int>(i)});
+    for (std::size_t i = 0; i < b.holes.size(); i++)
+        s.insert({ItemId::Hole, static_cast<int>(i)});
     for (std::size_t i = 0; i < b.texts.size(); i++)
         s.insert({ItemId::Note, static_cast<int>(i)});
     return s;
@@ -931,6 +943,8 @@ void PcbView::fit_outline() {
         take(body_of(x, doc_.store));
     for (const Track &x : b.tracks)
         take({std::min(x.a.x, x.b.x), std::min(x.a.y, x.b.y), std::max(x.a.x, x.b.x), std::max(x.a.y, x.b.y)});
+    for (const Hole &h : b.holes) // with the heads of the screws
+        take(keepout_of(h));
     if (b.outline.left > b.outline.right)
         return;
     auto down = [](int v) { return static_cast<int>(std::floor(v / double(kGridStep))) * kGridStep; };
@@ -1132,6 +1146,10 @@ Box PcbView::selection_box() const {
             add(b.tracks[at].b);
         } else if (i.kind == ItemId::Via && at < b.vias.size()) {
             add(b.vias[at].at);
+        } else if (i.kind == ItemId::Hole && at < b.holes.size()) {
+            const Box x = keepout_of(b.holes[at]);
+            add({x.left, x.top});
+            add({x.right, x.bottom});
         } else if (i.kind == ItemId::Note && at < b.texts.size()) {
             const Box x = box_of(b.texts[at]);
             add({x.left, x.top});
@@ -1154,6 +1172,19 @@ void PcbView::place_via() {
         return;
     b.vias.push_back({at, b.rules.via, b.rules.via_drill});
     doc_.commit(std::move(b), {{ItemId::Via, int(doc_.pcb().vias.size())}});
+}
+
+void PcbView::place_hole() {
+    if (running_ || drawing())
+        return;
+    Pcb b = doc_.pcb();
+    const Point at = snapped(to_sheet(mouse_), false);
+    Hole h = b.holes.empty() ? Hole{} : b.holes.back();
+    h.at = at;
+    if (std::any_of(b.holes.begin(), b.holes.end(), [&](const Hole &x) { return x.at == at; }))
+        return;
+    b.holes.push_back(h);
+    doc_.commit(std::move(b), {{ItemId::Hole, int(doc_.pcb().holes.size())}});
 }
 
 bool PcbView::drawing() const {
@@ -1222,6 +1253,9 @@ std::optional<ItemId> PcbView::item_at(QPointF at) const {
     for (std::size_t i = b.vias.size(); i-- > 0;)
         if (apart(render::to_qt(b.vias[i].at), at) < b.vias[i].size / 2.0 + slack)
             return ItemId{ItemId::Via, static_cast<int>(i)};
+    for (std::size_t i = b.holes.size(); i-- > 0;)
+        if (apart(render::to_qt(b.holes[i].at), at) < b.holes[i].clear / 2.0 + slack)
+            return ItemId{ItemId::Hole, static_cast<int>(i)};
     for (const Layer side : {layer_, layer_ == Front ? Back : Front})
         for (std::size_t i = b.tracks.size(); i-- > 0;)
             if (b.tracks[i].layer == side && to_line(at, b.tracks[i].a, b.tracks[i].b) < b.tracks[i].width / 2.0 + slack)
@@ -1329,6 +1363,8 @@ void PcbView::move_to(QPointF at) {
                 b.tracks[i].a = b.tracks[i].a + by, b.tracks[i].b = b.tracks[i].b + by;
             if (id.kind == ItemId::Via)
                 b.vias[i].at = b.vias[i].at + by;
+            if (id.kind == ItemId::Hole)
+                b.holes[i].at = b.holes[i].at + by;
             if (id.kind == ItemId::Note)
                 b.texts[i].at = b.texts[i].at + by;
         }
@@ -1475,6 +1511,9 @@ void PcbView::mouseReleaseEvent(QMouseEvent *e) {
             for (std::size_t i = 0; i < b.vias.size(); i++)
                 if (has(b.vias[i].at))
                     sel.insert({ItemId::Via, static_cast<int>(i)});
+            for (std::size_t i = 0; i < b.holes.size(); i++)
+                if (r.contains(rect_of(keepout_of(b.holes[i]))))
+                    sel.insert({ItemId::Hole, static_cast<int>(i)});
             for (std::size_t i = 0; i < b.texts.size(); i++)
                 if (r.contains(rect_of(box_of(b.texts[i]))))
                     sel.insert({ItemId::Note, static_cast<int>(i)});
@@ -1563,6 +1602,10 @@ void PcbView::show_hover() {
         words << "via " + mm(v.size) + ", hole " + mm(v.drill);
         if (static_cast<std::size_t>(hit->index) < nets_.vias.size())
             marked_ = nets_.vias[static_cast<std::size_t>(hit->index)];
+    }
+    if (hit && hit->kind == ItemId::Hole) {
+        const Hole &h = b.holes[static_cast<std::size_t>(hit->index)];
+        words << "hole for a screw " + mm(h.drill) + ", its head " + mm(h.clear) + " across";
     }
     if (!marked_.empty())
         words << "net " + QString::fromStdString(marked_);

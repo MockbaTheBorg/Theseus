@@ -90,6 +90,8 @@ Clearance::Clearance(const Pcb &b, const std::vector<PlacedPad> &pads, const Cop
     }
     for (std::size_t i = 0; i < b.vias.size(); i++)
         d_->put({line_shape(b.vias[i].at, b.vias[i].at, b.vias[i].size), 3, i < nets.vias.size() ? nets.vias[i] : ""});
+    for (const Hole &h : b.holes) // a net that no copper has, so that every net keeps clear of it
+        d_->put({hole_shape(h), 3, "\x01hole"});
 }
 
 Clearance::~Clearance() = default;

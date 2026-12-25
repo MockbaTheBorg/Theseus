@@ -168,6 +168,12 @@ class Router {
         }
         for (std::size_t i = 0; i < b.vias.size(); i++)
             add(line_shape(b.vias[i].at, b.vias[i].at, b.vias[i].size), 3, nets.vias[i]);
+        for (const Hole &h : b.holes) // the heads of the screws, on both sides
+            for (Class &k : classes_)
+                for (std::size_t side = 0; side < 2; side++) {
+                    k.tracks[side].forbid(hole_shape(h));
+                    k.vias[side].forbid(hole_shape(h));
+                }
         if (!b.zones.empty()) { // what a plane joins
             const std::vector<Copper> copper = copper_of(b, pads);
             std::map<std::string, std::size_t> count;

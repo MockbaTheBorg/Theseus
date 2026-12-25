@@ -97,6 +97,9 @@ void Properties::rebuild() {
         show_tracks(f);
     } else if (board && !sel.empty() && sel.begin()->kind == ItemId::Board) {
         show_boards(f);
+    } else if (doc_.view() == View::Pcb && !sel.empty() &&
+               std::all_of(sel.begin(), sel.end(), [](const ItemId &i) { return i.kind == ItemId::Hole; })) {
+        show_holes(f);
     } else if (doc_.view() == View::Pcb && sel.size() == 1 && sel.begin()->kind == ItemId::Note) {
         show_pcb_text(sel.begin()->index, f);
     } else if (sel.size() == 1 && sel.begin()->kind == ItemId::Plot) {
@@ -495,6 +498,53 @@ void Properties::show_pcb_text(int index, QFormLayout *f) {
         change([&](PcbText &x) { x.size = static_cast<int>(std::lround(size->value() * 100)); });
     });
     connect(side, &QComboBox::activated, this, [change](int i) { change([&](PcbText &x) { x.layer = i == 0 ? Front : Back; }); });
+}
+
+void Properties::show_holes(QFormLayout *f) {
+    const Selection sel = doc_.selection();
+    const Hole &first = doc_.pcb().holes.at(static_cast<std::size_t>(sel.begin()->index));
+    f->addRow(new QLabel(sel.size() == 1 ? "<b>Mounting hole</b>" : "<b>" + QString::number(sel.size()) + " mounting holes</b>"));
+    auto *screw = new QComboBox;
+    for (const Screw &s : kScrews)
+        screw->addItem(s.name);
+    screw->addItem("Other");
+    screw->setCurrentIndex(static_cast<int>(std::size(kScrews)));
+    for (std::size_t i = 0; i < std::size(kScrews); i++)
+        if (kScrews[i].drill == first.drill && kScrews[i].clear == first.clear)
+            screw->setCurrentIndex(static_cast<int>(i));
+    f->addRow("Screw", screw);
+    auto size = [&](const char *label, int value, const char *tip) {
+        auto *box = new QDoubleSpinBox;
+        box->setRange(0.5, 20);
+        box->setSingleStep(0.1);
+        box->setDecimals(2);
+        box->setSuffix(" mm");
+        box->setValue(value / 100.0);
+        box->setToolTip(tip);
+        f->addRow(label, box);
+        return box;
+    };
+    auto *drill = size("Hole", first.drill, "The hole that is drilled, without copper");
+    auto *clear = size("Head", first.clear, "What the head of the screw covers: copper and parts keep away from it");
+    auto change = [this, sel](auto what) {
+        Pcb b = doc_.pcb();
+        for (const ItemId &i : sel)
+            what(b.holes.at(static_cast<std::size_t>(i.index)));
+        doc_.commit(std::move(b), sel);
+    };
+    connect(screw, &QComboBox::activated, this, [change](int i) {
+        if (i < static_cast<int>(std::size(kScrews)))
+            change([&](Hole &h) { h.drill = kScrews[i].drill, h.clear = kScrews[i].clear; });
+    });
+    connect(drill, &QDoubleSpinBox::editingFinished, this, [change, drill] {
+        change([&](Hole &h) {
+            h.drill = static_cast<int>(std::lround(drill->value() * 100));
+            h.clear = std::max(h.clear, h.drill);
+        });
+    });
+    connect(clear, &QDoubleSpinBox::editingFinished, this, [change, clear] {
+        change([&](Hole &h) { h.clear = std::max(h.drill, static_cast<int>(std::lround(clear->value() * 100))); });
+    });
 }
 
 void Properties::show_wires(QFormLayout *f) {

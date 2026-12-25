@@ -209,6 +209,8 @@ std::vector<ZoneFill> fills(const Pcb &b, const std::vector<PlacedPad> &pads, co
             else if (own.push_back(i); c[i].kind == 0)
                 mine.push_back(i);
         }
+        for (const Hole &h : b.holes) // the heads of the screws
+            others.push_back(widened(hole_shape(h), r.clearance_of(z.net), false));
         auto round = [&](const std::vector<Point> &chain, int width, const std::string &net) {
             for (std::size_t i = 1; i < chain.size(); i++)
                 others.push_back(widened(line_shape(chain[i - 1], chain[i], width), r.clearance_between(net, z.net), false));

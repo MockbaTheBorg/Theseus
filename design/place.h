@@ -13,7 +13,8 @@ struct Arranged {
 };
 
 // Moves and turns every part that is not locked, so that the nets get short while the parts keep a gap of
-// `gap` between their bodies, by simulated annealing for about `seconds`. Locked parts stay and count.
+// `gap` between their bodies, by simulated annealing for about `seconds`. Locked parts stay and count, and the holes
+// for screws stay where they are, with nothing over them.
 // The parts stay on their side and inside the board. With `keep_size`, the board keeps its size, and when the parts
 // do not fit on it with room for their tracks this throws, telling the size needed, and changes nothing; without,
 // the board becomes as big as the parts need, for a board whose outline is not yet drawn.

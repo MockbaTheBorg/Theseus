@@ -63,6 +63,23 @@ struct Via {
     int size = 70, drill = 35;
 };
 
+// A hole for a screw that holds the board, without copper. The head of the screw and its nut or spacer cover a
+// circle `clear` across on both sides, which copper and parts keep away from, copper by its clearance as well.
+struct Hole {
+    Point at;
+    int drill = 320, clear = 600;
+};
+// The holes for the usual screws, with their heads.
+struct Screw {
+    const char *name;
+    int drill, clear;
+};
+inline constexpr Screw kScrews[] = {{"M2", 220, 400}, {"M2.5", 270, 500}, {"M3", 320, 600}, {"M4", 430, 800}};
+inline Box keepout_of(const Hole &h) {
+    const int r = (h.clear + 1) / 2;
+    return {h.at.x - r, h.at.y - r, h.at.x + r, h.at.y + r};
+}
+
 // A copper plane over one whole side of the board, for one net of the sheet, wherever the clearance to the copper
 // of other nets allows. Pads of its net join it with four spokes, its tracks and vias join it fully.
 struct Zone {
@@ -92,6 +109,7 @@ struct Pcb {
     std::vector<PcbPart> parts;
     std::vector<Track> tracks;
     std::vector<Via> vias;
+    std::vector<Hole> holes; // for screws
     std::vector<Zone> zones;
     std::vector<PcbText> texts; // on the silkscreen
     Rules rules;
@@ -101,7 +119,7 @@ struct Pcb {
     bool teardrops = false; // and widens where tracks meet pads, vias and each other
     int route_seconds = 60; // how long the router may take, most of it spent on shorter tracks once all is laid
 
-    bool empty() const { return parts.empty() && tracks.empty() && vias.empty(); }
+    bool empty() const { return parts.empty() && tracks.empty() && vias.empty() && holes.empty(); }
     bool single() const { return layers == 1; }
     Box bounds(const SymbolStore &) const;
 };
@@ -191,8 +209,8 @@ struct ZoneFill {
 };
 std::vector<ZoneFill> fill_zones(const Pcb &, const SymbolStore &, const Netlist &sheet);
 
-// Gerber files of copper, solder mask, silkscreen and edge, and an Excellon file of the holes, as factories take
-// them. Returns the names of the files written.
+// Gerber files of copper, solder mask, silkscreen and edge, and Excellon files of the plated holes and of the holes
+// for screws, as factories take them. Returns the names of the files written.
 // Zones need the sheet, which tells the nets of the pads.
 std::vector<std::string> write_fabrication(const Pcb &, const SymbolStore &, const std::filesystem::path &folder,
                                            const std::string &name, const Netlist *sheet = nullptr);

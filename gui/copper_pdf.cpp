@@ -67,6 +67,8 @@ void paint_copper(QPainter &p, const Pcb &b, const SymbolStore &store, const Net
     p.setBrush(Qt::NoBrush);
     p.setPen(QPen(Qt::black, 10));
     p.drawRect(QRectF(render::to_qt({b.outline.left, b.outline.top}), render::to_qt({b.outline.right, b.outline.bottom})));
+    for (const Hole &h : b.holes) // a ring the size of the hole, to drill out
+        p.drawEllipse(render::to_qt(h.at), h.drill / 2.0, h.drill / 2.0);
     p.restore();
 }
 

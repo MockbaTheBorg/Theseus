@@ -84,6 +84,10 @@ Pcb read_pcb(const json &j) {
                             std::clamp(q.at(4).get<int>(), 1, 10000), q.size() > 5 && q[5] == "back" ? Back : Front});
     for (const json &q : j.value("vias", json::array())) // x, y, size, drill
         b.vias.push_back({point(q), std::clamp(q.at(2).get<int>(), 1, 10000), std::clamp(q.at(3).get<int>(), 1, 10000)});
+    for (const json &q : j.value("holes", json::array())) { // for screws: x, y, drill, clear
+        const int drill = std::clamp(q.at(2).get<int>(), 1, 10000);
+        b.holes.push_back({point(q), drill, std::clamp(q.at(3).get<int>(), drill, 20000)});
+    }
     for (const json &q : j.value("texts", json::array())) // on the silkscreen
         b.texts.push_back({q.at("text").get<std::string>(), point(q.at("at")), std::clamp(q.value("size", 120), 20, 2000),
                            q.value("rotation", 0) & 3, q.value("side", "front") == "back" ? Back : Front});
@@ -431,6 +435,10 @@ void Project::save() const {
         for (const Via &v : pcb.vias)
             items.push_back(json::array({v.at.x, v.at.y, v.size, v.drill}));
         list("vias", items);
+        items.clear();
+        for (const Hole &h : pcb.holes)
+            items.push_back(json::array({h.at.x, h.at.y, h.drill, h.clear}));
+        list("holes", items);
         items.clear();
         for (const PcbText &n : pcb.texts) {
             json o = {{"text", n.text}, {"at", point(n.at)}, {"size", n.size}};

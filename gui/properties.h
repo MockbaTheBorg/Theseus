@@ -31,6 +31,7 @@ class Properties : public QWidget {
     void show_wires(QFormLayout *);
     void show_tracks(QFormLayout *); // of a printed circuit board
     void show_pcb_text(int index, QFormLayout *);
+    void show_holes(QFormLayout *); // for screws
     void show_boards(QFormLayout *);
     void show_project(QFormLayout *);
 

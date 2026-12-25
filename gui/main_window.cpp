@@ -372,6 +372,7 @@ void MainWindow::build_menus() {
     c.add({"place.text", "&Text", {K("T")}, kEverywhere, kStill}, [this] { view_->add_note(); });
     c.add({"place.plot", "Pl&ot", {}, kOnSheet, kStill}, [this] { canvas_->add_plot(); });
     c.add({"place.via", "Vi&a", {K("D")}, kOnPcb, kStill}, [this] { pcb_->place_via(); });
+    c.add({"place.hole", "Mounting &hole", {K("H")}, kOnPcb, kStill}, [this] { pcb_->place_hole(); });
     c.add({"place.next_part", "&Next part of the schematic", {K("N")}, kOnBoard, kStill | kSheetAndBoard}, [this] {
         if (!board_->place_next())
             statusBar()->showMessage("Every part of the schematic is on the board", 5000);
@@ -565,7 +566,7 @@ void MainWindow::build_menus() {
 
     QMenu *place = menuBar()->addMenu("&Place");
     c.fill(place, {"place.part", "place.next_part", "place.wire", "place.track", "place.flat_wire", "place.label",
-                   "place.vcc", "place.gnd", "place.no_connect", "place.via", "place.text", "place.plot", "place.plane", "place.subcircuit", "-"});
+                   "place.vcc", "place.gnd", "place.no_connect", "place.via", "place.hole", "place.text", "place.plot", "place.plane", "place.subcircuit", "-"});
     QMenu *boards = place->addMenu("Proto&board");
     boards_ = boards->menuAction();
     c.limit(boards_, kOnBoard);
@@ -1611,7 +1612,9 @@ QMenu *MainWindow::sheet_menu() {
             return i.kind == ItemId::Part || i.kind == ItemId::Label || i.kind == ItemId::Note;
         });
         const bool plots = std::any_of(sel.begin(), sel.end(), [](const ItemId &i) { return i.kind == ItemId::Plot; });
-        const bool described = shaped || plots || std::any_of(sel.begin(), sel.end(), [](const ItemId &i) { return i.kind == ItemId::Board; });
+        const bool described = shaped || plots || std::any_of(sel.begin(), sel.end(), [](const ItemId &i) {
+            return i.kind == ItemId::Board || i.kind == ItemId::Hole;
+        });
         if (plots)
             add({"simulate.plots"});
         if (described)

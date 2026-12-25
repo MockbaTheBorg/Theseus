@@ -824,6 +824,91 @@ void test_points(const Library &lib) {
     CHECK(b.parts[0].footprint == m.footprints[1].footprint && b.parts[1].footprint == m.footprints[3].footprint);
 }
 
+// Holes for screws: parts and copper keep away from their heads, which the checks tell; they go into a drill file of
+// their own, the solder mask, the project file, KiCad and Specctra, and planes keep clear of them.
+void mounting_holes(const Library &lib, const fs::path &folder) {
+    SymbolStore store(lib);
+    Project p;
+    p.load(folder / "../led-chaser/led-chaser.theseus");
+    Pcb b = pcb_from_sheet(p.schematic, store);
+    b.outline.right += 1200, b.outline.bottom += 1200;
+    const Box &o = b.outline;
+    for (const Point at : {Point{o.left + 400, o.top + 400}, {o.right - 400, o.top + 400}, {o.left + 400, o.bottom - 400},
+                           {o.right - 400, o.bottom - 400}})
+        b.holes.push_back({at});
+    CHECK(b.holes[0].drill == 320 && b.holes[0].clear == 600 && keepout_of(b.holes[0]).right == o.left + 700);
+    arrange_parts(p.schematic, b, store, 2);
+    bool clear = true;
+    for (const PcbPart &x : b.parts)
+        for (const Hole &h : b.holes)
+            clear &= copper::gap(copper::hole_shape(h), copper::box_shape(body_of(x, store))) >= 0;
+    CHECK(clear && b.holes.size() == 4 && b.holes[3].at == Point({o.right - 400, o.bottom - 400}));
+    RouteControl quick;
+    quick.seconds = 5;
+    CHECK(autoroute(p.schematic, b, store, quick).failed.empty());
+    const Netlist sheet = extract_netlist(p.schematic, store);
+    CHECK(check_rules(b, store, &sheet).empty());
+    for (const Track &t : b.tracks)
+        for (const Hole &h : b.holes)
+            clear &= copper::gap(copper::hole_shape(h), copper::line_shape(t.a, t.b, t.width)) >= b.rules.clearance;
+    CHECK(clear);
+    auto told = [&](const Pcb &x, const std::string &what) {
+        int n = 0;
+        for (const Problem &q : check_rules(x, store, &sheet))
+            n += q.text.find(what) != std::string::npos;
+        return n;
+    };
+    Pcb bad = b;
+    bad.tracks.push_back({b.holes[0].at, b.holes[0].at + Point{200, 0}, 25, Back});
+    bad.holes.push_back({{o.left + 100, o.top + 2000}});
+    bad.parts[0].place.at = b.holes[1].at;
+    CHECK(told(bad, "a track on the back is closer than 0.20 mm to the head of the screw at 4.00, 4.00 mm") == 1);
+    CHECK(told(bad, "a hole for a screw is not on the board") == 1 && told(bad, "lies over a hole for a screw") == 1);
+    // Saved and read again.
+    const fs::path out = fs::current_path() / "mounting-holes";
+    fs::remove_all(out);
+    fs::create_directories(out);
+    b.holes[1].drill = 270, b.holes[1].clear = 500;
+    p.pcb = b;
+    p.has_pcb = true;
+    p.file = out / "holes.theseus";
+    p.save();
+    Project q;
+    q.load(p.file);
+    CHECK(q.pcb.holes.size() == 4 && q.pcb.holes[1].at == b.holes[1].at && q.pcb.holes[1].drill == 270 && q.pcb.holes[1].clear == 500);
+    // The files for the factory and for KiCad.
+    write_fabrication(b, store, out, "t");
+    write_kicad_pcb(b, store, &sheet, out / "t.kicad_pcb");
+    auto text = [&](const char *file) {
+        std::ifstream f(out / file);
+        return std::string((std::istreambuf_iterator<char>(f)), {});
+    };
+    auto count = [&](const char *file, const std::string &what) {
+        const std::string s = text(file);
+        int n = 0;
+        for (std::size_t at = s.find(what); at != std::string::npos; at = s.find(what, at + 1))
+            n++;
+        return n;
+    };
+    CHECK(count("t-NPTH.drl", "T1C2.700") == 1 && count("t-NPTH.drl", "T2C3.200") == 1 && count("t-NPTH.drl", "\nX") == 4);
+    CHECK(text("t.drl").find("C3.200") == std::string::npos);
+    CHECK(count("t.kicad_pcb", "np_thru_hole") == 4 && count("t.kicad_pcb", "MountingHole:MountingHole_3.2mm_M3") == 3 &&
+          count("t.kicad_pcb", "MountingHole_2.7mm_M2.5") == 1);
+    CHECK(dsn_text(b, store, sheet).find("(keepout \"\" (circle signal 6000") != std::string::npos);
+    // A plane on the back keeps away from the heads.
+    b.zones.push_back({"GND", Back});
+    const ZoneFill fill = fill_zones(b, store, sheet).at(0);
+    auto copper_at = [&](Point at) {
+        bool dark = false;
+        for (const Stroke &s : fill.strokes)
+            if (s.box ? s.area.contains(at) : copper::point_line(at, s.a, s.b) <= s.width / 2.0)
+                dark = s.dark;
+        return dark;
+    };
+    CHECK(!copper_at(b.holes[0].at) && !copper_at(b.holes[0].at + Point{300 + b.rules.clearance - 5, 0}));
+    fs::remove_all(out);
+}
+
 // A module in two packages: pads by name, a pin that one package leaves out, two pins on one pad.
 // Parts of several sizes, and connectors.
 void connectors(const Library &lib) {
@@ -1050,6 +1135,7 @@ int main(int argc, char **argv) {
     silkscreen(lib, argv[2]);
     underneath(lib);
     test_points(lib);
+    mounting_holes(lib, argv[2]);
     packages();
     connectors(lib);
     shapes();

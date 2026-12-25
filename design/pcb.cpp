@@ -254,6 +254,11 @@ Box Pcb::bounds(const SymbolStore &store) const {
         b.include(t.a);
         b.include(t.b);
     }
+    for (const Hole &h : holes) {
+        const Box x = keepout_of(h);
+        b.include({x.left, x.top});
+        b.include({x.right, x.bottom});
+    }
     return b;
 }
 
@@ -562,6 +567,22 @@ std::vector<Problem> check_rules(const Pcb &b, const SymbolStore &store, const N
     for (const Via &v : b.vias)
         if ((v.size - v.drill) / 2 < r.ring)
             out.push_back({"Via", "the ring of copper around the hole is too thin" + where(v.at)});
+    // Holes for screws: their heads touch no copper and no part, and the holes stay on the board.
+    const Box drilled{b.outline.left + r.edge, b.outline.top + r.edge, b.outline.right - r.edge, b.outline.bottom - r.edge};
+    for (const Hole &h : b.holes) {
+        const Shape head = hole_shape(h);
+        const int d = (h.drill + 1) / 2;
+        if (!drilled.contains({h.at.x - d, h.at.y - d}) || !drilled.contains({h.at.x + d, h.at.y + d}))
+            out.push_back({"Hole", "a hole for a screw is not on the board, or closer than " + mm_text(r.edge) +
+                                       " to its edge" + where(h.at)});
+        for (std::size_t i = 0; i < x.copper.size(); i++)
+            if (const int want = r.clearance_of(net_of(x.copper[i])); gap(head, x.copper[i].shape) < want)
+                out.push_back({"Hole", describe(b, x, i) + " is closer than " + mm_text(want) + " to the head of the screw" +
+                                           where(h.at)});
+        for (const PcbPart &part : b.parts)
+            if (gap(head, box_shape(body_of(part, store))) < 0)
+                out.push_back({part.ref, "lies over a hole for a screw" + where(h.at)});
+    }
     const Box inside{b.outline.left + r.edge, b.outline.top + r.edge, b.outline.right - r.edge, b.outline.bottom - r.edge};
     for (std::size_t i = 0; i < x.copper.size(); i++) {
         const Box &a = x.copper[i].shape.area;
@@ -709,6 +730,8 @@ std::vector<std::string> write_fabrication(const Pcb &b, const SymbolStore &stor
         for (const Drop &x : smooth.drops)
             if (x.layer == side)
                 cu.area(x.outline);
+        for (const Hole &h : b.holes) // no copper, and no mask in the hole
+            mask.flash(Pad::Round, h.drill + 2 * kMask, h.drill + 2 * kMask, h.at);
         for (const Via &v : b.vias) // covered by the mask
             cu.flash(Pad::Round, v.size, v.size, v.at);
         if (b.single()) {
@@ -741,35 +764,41 @@ std::vector<std::string> write_fabrication(const Pcb &b, const SymbolStore &stor
         edge.line(corner[i], corner[(i + 1) % 4], kEdge);
     save(edge, "Edge_Cuts.gbr");
 
-    // Excellon, plated holes, in millimetres.
-    std::map<int, std::vector<Point>> holes;
-    for (const PlacedPad &p : pads)
-        if (p.pad->drill)
-            holes[p.pad->drill].push_back(p.at);
-    for (const Via &v : b.vias)
-        holes[v.drill].push_back(v.at);
-    files.push_back(name + ".drl");
-    std::ofstream f(folder / files.back(), std::ios::binary);
-    f << "M48\n; Made by Theseus\nFMAT,2\nMETRIC\n";
-    int tool = 1;
+    // Excellon, in millimetres: the plated holes, and those for screws in a file of their own.
     char s[96];
-    for (const auto &[drill, list] : holes) {
-        std::snprintf(s, sizeof s, "T%dC%.3f\n", tool++, drill / 100.0);
-        f << s;
-    }
-    f << "%\nG90\nG05\n";
-    tool = 1;
-    for (const auto &[drill, list] : holes) {
-        f << "T" << tool++ << "\n";
-        for (Point p : list) {
-            std::snprintf(s, sizeof s, "X%.3fY%.3f\n", p.x / 100.0, -p.y / 100.0);
+    auto drill_file = [&](const std::string &file, const std::map<int, std::vector<Point>> &holes) {
+        files.push_back(file);
+        std::ofstream f(folder / files.back(), std::ios::binary);
+        f << "M48\n; Made by Theseus\nFMAT,2\nMETRIC\n";
+        int tool = 1;
+        for (const auto &[drill, list] : holes) {
+            std::snprintf(s, sizeof s, "T%dC%.3f\n", tool++, drill / 100.0);
             f << s;
         }
-    }
-    f << "M30\n";
-    if (!f)
-        throw std::runtime_error("cannot write '" + (folder / files.back()).string() + "'");
-    f.close();
+        f << "%\nG90\nG05\n";
+        tool = 1;
+        for (const auto &[drill, list] : holes) {
+            f << "T" << tool++ << "\n";
+            for (Point p : list) {
+                std::snprintf(s, sizeof s, "X%.3fY%.3f\n", p.x / 100.0, -p.y / 100.0);
+                f << s;
+            }
+        }
+        f << "M30\n";
+        if (!f)
+            throw std::runtime_error("cannot write '" + (folder / files.back()).string() + "'");
+    };
+    std::map<int, std::vector<Point>> plated, bare;
+    for (const PlacedPad &p : pads)
+        if (p.pad->drill)
+            plated[p.pad->drill].push_back(p.at);
+    for (const Via &v : b.vias)
+        plated[v.drill].push_back(v.at);
+    drill_file(name + ".drl", plated);
+    for (const Hole &h : b.holes)
+        bare[h.drill].push_back(h.at);
+    if (!bare.empty())
+        drill_file(name + "-NPTH.drl", bare);
 
     // Where the machine puts each part: the middle of its pads, its turn counterclockwise and its side, as KiCad
     // writes them, with y upwards.

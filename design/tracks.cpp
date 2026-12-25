@@ -213,7 +213,7 @@ class Shover {
             return false;
         return copper::gap(shape(p), shape(t)) < b_.rules.clearance_between(nets_[p], nets_[t]);
     }
-    // Whether track `i` keeps clear of the pads, vias and edge, which do not move.
+    // Whether track `i` keeps clear of the pads, vias, holes for screws and edge, which do not move.
     bool clear_of_fixed(std::size_t i) const {
         const Track &t = track(i);
         if (t.a == t.b)
@@ -237,6 +237,9 @@ class Shover {
             if (copper::gap(s, copper::line_shape(v.at, v.at, v.size)) < b_.rules.clearance_between(via_nets_[k], nets_[i]))
                 return false;
         }
+        for (const Hole &h : b_.holes)
+            if (copper::gap(s, copper::hole_shape(h)) < b_.rules.clearance_of(nets_[i]))
+                return false;
         const Box &o = b_.outline;
         const int keep = b_.rules.edge + t.width / 2;
         for (Point e : {t.a, t.b})

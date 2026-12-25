@@ -147,6 +147,8 @@ std::string dsn_text(const Pcb &b, const SymbolStore &store, const Netlist &shee
     const Box &e = b.outline;
     o << "    (boundary (path pcb 0 " << xy({e.left, e.top}) << " " << xy({e.right, e.top}) << " "
       << xy({e.right, e.bottom}) << " " << xy({e.left, e.bottom}) << " " << xy({e.left, e.top}) << "))\n";
+    for (const Hole &h : b.holes) // the heads of the screws, on every layer
+        o << "    (keepout \"\" (circle signal " << um(h.clear) << " " << xy(h.at) << "))\n";
     const std::string via = "Via[0-1]_" + um(r.via) + ":" + um(r.via_drill) + "_um";
     o << "    (via " << quote(via) << ")\n"
       << "    (rule (width " << um(r.track) << ") (clearance " << um(r.clearance) << "))\n  )\n";

@@ -43,6 +43,9 @@ inline Shape line_shape(Point a, Point b, int width) {
     return s;
 }
 
+// What a hole for a screw keeps clear of copper: its head, a disc.
+inline Shape hole_shape(const Hole &h) { return line_shape(h.at, h.at, h.clear); }
+
 inline Shape box_shape(const Box &x) { return {{x.left, x.top}, {x.right, x.bottom}, 0, true, x}; }
 
 inline double point_line(Point p, Point a, Point b) {

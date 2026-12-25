@@ -134,6 +134,24 @@ void write_kicad_pcb(const Pcb &b, const SymbolStore &store, const Netlist *shee
         }
         o += "  )\n";
     }
+    for (std::size_t i = 0; i < b.holes.size(); i++) { // as KiCad's own mounting holes, H1 and on
+        const Hole &h = b.holes[i];
+        std::string name = "MountingHole:MountingHole_" + mm(h.drill) + "mm";
+        for (const Screw &s : kScrews)
+            if (s.drill == h.drill)
+                name += std::string("_") + s.name;
+        o += "  (footprint " + text(name) + " (layer \"F.Cu\") " + w.stamp() + " (at " + xy(h.at) + ")\n";
+        o += "    (fp_text reference " + text("H" + std::to_string(i + 1)) + " (at 0 " + mm(-h.clear / 2 - 100) +
+             ") (layer \"F.Fab\") " + w.stamp() + "\n      (effects (font (size 1 1) (thickness 0.15))))\n";
+        o += "    (fp_text value \"MountingHole\" (at 0 " + mm(h.clear / 2 + 100) + ") (layer \"F.Fab\") " + w.stamp() +
+             "\n      (effects (font (size 1 1) (thickness 0.15))))\n";
+        o += "    (attr exclude_from_pos_files exclude_from_bom)\n";
+        for (const char *s : {"F.CrtYd", "B.CrtYd"})
+            o += "    (fp_circle (center 0 0) (end " + mm(h.clear / 2) + " 0) (stroke (width 0.05) (type solid)) (fill none) (layer \"" +
+                 s + "\") " + w.stamp() + ")\n";
+        o += "    (pad \"\" np_thru_hole circle (at 0 0) (size " + mm(h.drill) + " " + mm(h.drill) + ") (drill " + mm(h.drill) +
+             ") (layers \"*.Cu\" \"*.Mask\") " + w.stamp() + ")\n  )\n";
+    }
     const Smooth smooth = smoothed(b, pads, nets);
     for (const Bend &x : smooth.bends) {
         const Track &t = b.tracks[x.track];

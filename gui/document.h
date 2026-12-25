@@ -7,7 +7,7 @@
 #include "project.h"
 
 struct ItemId {
-    enum Kind { Part, Wire, Label, Note, NoConnect, Board, Via, Plot }; // tracks of a PCB are wires
+    enum Kind { Part, Wire, Label, Note, NoConnect, Board, Via, Plot, Hole }; // tracks of a PCB are wires
     Kind kind;
     int index;
     friend auto operator<=>(const ItemId &, const ItemId &) = default;

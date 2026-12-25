@@ -154,9 +154,13 @@ class Placer {
             std::sort(pieces_[i].nets.begin(), pieces_[i].nets.end());
             pieces_[i].nets.erase(std::unique(pieces_[i].nets.begin(), pieces_[i].nets.end()), pieces_[i].nets.end());
         }
+        for (const Hole &h : b.holes) // in the way on both sides
+            holes_.push_back(keepout_of(h));
         // Where the parts may go: the board, unless they would crowd it.
         const int edge = b.rules.edge + 50;
         double area = 0;
+        for (const Box &x : holes_)
+            area += double(x.right - x.left) * (x.bottom - x.top);
         for (const Piece &p : pieces_) {
             const Box &x = p.looks[0].body;
             area += double(x.right - x.left) * (x.bottom - x.top);
@@ -295,6 +299,8 @@ class Placer {
             const Piece &p = pieces_[moving[m]];
             const Box a = body(p);
             sum += outside(a, region_);
+            for (const Box &h : holes_)
+                sum += overlap(a, h);
             for (std::size_t k = 0; k < pieces_.size(); k++) {
                 if (k == moving[m])
                     continue;
@@ -377,6 +383,9 @@ class Placer {
             const Box a = body(pieces_[i]);
             if (outside(a, region_) > 0)
                 return false;
+            for (const Box &h : holes_)
+                if (overlap(a, h) > 0)
+                    return false;
             for (std::size_t k = 0; k < pieces_.size(); k++)
                 if (k != i && settled[k] && collide(pieces_[i], pieces_[k]) && overlap(a, body(pieces_[k])) > 0)
                     return false;
@@ -419,6 +428,7 @@ class Placer {
 
     Pcb *b_;
     std::vector<Piece> pieces_;
+    std::vector<Box> holes_; // what the heads of the screws cover
     std::vector<std::vector<std::pair<int, int>>> nets_; // piece, pad
     std::vector<double> weights_, hpwl_;
     Box region_;

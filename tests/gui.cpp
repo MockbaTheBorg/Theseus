@@ -1702,6 +1702,31 @@ void pcb(MainWindow &w, const QString &folder) {
         CHECK(d.pcb().vias.size() == vias);
     }
 
+    // H puts a mounting hole where the mouse is, selected, of the size of the last one; its properties choose the screw.
+    {
+        const Box o = d.pcb().outline;
+        h.hover({o.right - 250, o.top + 250});
+        h.key(Qt::Key_H);
+        CHECK(d.pcb().holes.size() == 1 && d.pcb().holes[0].drill == 320 && d.pcb().holes[0].clear == 600);
+        CHECK((d.selection() == Selection{{ItemId::Hole, 0}}));
+        QTest::qWait(20);
+        bool chose = false;
+        for (QComboBox *c : w.findChildren<QComboBox *>())
+            if (c->count() == 5 && c->itemText(0) == "M2" && c->currentText() == "M3") {
+                c->setCurrentIndex(3);
+                Q_EMIT c->activated(3);
+                chose = true;
+            }
+        CHECK(chose && d.pcb().holes[0].drill == 430 && d.pcb().holes[0].clear == 800);
+        h.hover({o.right - 250, o.bottom - 250});
+        h.key(Qt::Key_H);
+        CHECK(d.pcb().holes.size() == 2 && d.pcb().holes[1].drill == 430 && d.pcb().holes[1].at != d.pcb().holes[0].at);
+        shoot(w, "pcb-holes");
+        for (int i = 0; i < 3; i++)
+            h.key(Qt::Key_Z, Qt::ControlModifier);
+        CHECK(d.pcb().holes.empty());
+    }
+
     // Ctrl+L locks a part and unlocks it again.
     h.click({1100, 1100}); // the body of R2
     h.key(Qt::Key_L, Qt::ControlModifier);

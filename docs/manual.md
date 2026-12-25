@@ -134,6 +134,7 @@ Place:
 | `Q` | Pin left open (schematic) |
 | `T` | Text |
 | `D` | Via (printed circuit board) |
+| `H` | Mounting hole (printed circuit board) |
 | `N` | Next part of the schematic (protoboard) |
 | `P` | VCC (schematic and protoboard) |
 | `Shift+P` | GND (schematic and protoboard) |
@@ -445,6 +446,23 @@ A part without a known footprint gets a row of pins, and F8 says so.
 - Drag the edge of the board to resize it, or use Route > Fit the board to the parts.
 - Route > Update from the schematic adds parts that are new there.
 
+### Mounting holes
+
+A mounting hole is a hole for a screw that holds the board, with no copper around it.
+
+1. Point where it goes and press H, or use Place > Mounting hole.
+2. Select it and press E to choose its screw: M2, M2.5, M3 or M4. "Other" lets you give the hole and the head in mm.
+3. Drag it, or select it and press M, to move it. Delete takes it away.
+
+A new hole has the size of the last one placed, and M3 (3.2 mm hole, 6 mm head) at first.
+
+The dashed circle shows where the head of the screw, or its nut or spacer, lies on both sides. Copper keeps its
+clearance from that circle, and parts stay out of it:
+
+- arranging the parts and making room move them around the holes, which stay where they are;
+- the router, tracks drawn by hand, tightening and copper planes keep away from them;
+- Route > Fit the board to the parts leaves room for the heads too.
+
 ### Arranging the parts
 
 Route > Arrange the parts moves and turns every part that is not locked, so that the connections get short.
@@ -589,6 +607,7 @@ F8 checks the board against the schematic (missing and wrong connections) and ag
 - 0.3 mm from copper to the edge;
 - the widths and clearances of the net classes;
 - parts on the same side that lie over each other;
+- copper or parts too close to the head of a mounting hole, and mounting holes off the board;
 - wire jumpers without a hole at each end, or under a part.
 
 Single rules can be changed in the project file.
@@ -598,7 +617,7 @@ Single rules can be changed in the project file.
 File > Export > Fabrication files writes, in millimetres:
 
 - Gerber X2 files: copper, solder mask, solder paste and silkscreen of both sides, and the edge;
-- an Excellon drill file;
+- an Excellon drill file of the plated holes, and one of the mounting holes (`-NPTH.drl`) if there are any;
 - a file of positions for assembly machines: the middle of the pads of each part, its rotation counterclockwise
   and its side, in the columns of KiCad.
 
@@ -610,10 +629,10 @@ File > Export > Copper to print and etch writes a PDF with the copper in black, 
 2. Print it at 100%, without fitting it to the page.
 3. Measure the line below the board: it is 50 mm long.
 
-The middle of each pad stays open to guide the drill.
+The middle of each pad stays open to guide the drill. A mounting hole is a thin ring the size of its hole.
 
 File > Export > Board for KiCad writes a .kicad_pcb file for KiCad 7 and later, with the parts, pads, tracks, vias,
-texts, edge, copper planes and nets.
+mounting holes, texts, edge, copper planes and nets.
 
 - Each footprint keeps the name of KiCad's library, but is written as it lies, already turned.
 - Updating a footprint from the library in KiCad loses its rotation.
@@ -622,7 +641,7 @@ texts, edge, copper planes and nets.
 ### Limits
 
 - The router keeps to grids, so it uses more vias than a gridless router.
-- Arranging knows nothing of mounting holes, keep-out areas or parts that must sit at the edge. Lock those parts.
+- Arranging knows nothing of keep-out areas or parts that must sit at the edge. Lock those parts.
 - A copper plane covers a whole side.
 - The silkscreen font has capitals only.
 - `theseus pcb` puts every part on the front, except surface mount parts of a board with one layer.
