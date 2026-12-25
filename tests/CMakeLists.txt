@@ -132,6 +132,8 @@ small_example(cmos-oscillators " 64[0-9]\\.?[0-9]* Hz.* 24[0-9]\\.?[0-9]* Hz" --
 small_example(quad-timer " 1\\.3[0-9]* Hz" --run 50ms --press SW1=50ms --measure OUT3=4s)
 small_example(87c51-lights "Pattern 1.*Pattern 2" --expect "Pattern 1" --run 100ms --press SW2=20ms --expect "Pattern 2")
 small_example(6502-serial "W65C02S ready.*HELLO" --expect "ready" --send "hello\\r" --expect "HELLO")
+small_example(8080-serial "8080A ready.*HELLO" --expect "ready" --send "hello\\r" --expect "HELLO")
+small_example(8085-serial "8085A ready.*HELLO" --expect "ready" --run 5ms --send "hello\\r" --expect "HELLO")
 small_example(z80-ctc-lamps "0\\.6[34][0-9]* Hz.*61\\.0[0-9]* Hz" --measure K0=4s --measure INT_N=100ms)
 small_example(crystals " 2 Hz.* 244\\.[0-9]* Hz" --measure TWO_HERTZ=3s --measure SLOW=100ms)
 small_example(keypad "A: 0 to 0[^\n]*\nB: [2-5][^\n]*\nC: [2-5][^\n]*\nD: 0 to 0" --press SW7=20ms --measure A=1ms --measure B=1ms --measure C=1ms --measure D=1ms)
@@ -225,6 +227,12 @@ target_link_libraries(test_z80 PRIVATE theseus_core)
 add_dependencies(test_z80 modules_cpu_z80)
 add_test(NAME z80 COMMAND test_z80 ${CMAKE_BINARY_DIR}/modules)
 
+add_executable(test_i8080_states i8080_states.cpp)
+add_test(NAME i8080-states COMMAND test_i8080_states)
+
+# Not part of ctest: it runs CP/M programs that test the instructions, which are not in this project. See README.md.
+add_executable(test_i8080_exercise i8080_exercise.cpp)
+
 add_executable(test_w65c02s w65c02s.cpp)
 target_link_libraries(test_w65c02s PRIVATE theseus_core)
 add_dependencies(test_w65c02s modules_cpu_w65c02s)
@@ -293,6 +301,35 @@ if(CA65 AND LD65)
   add_test(NAME w65c02s-check COMMAND theseus run ${W65C02S_DIR}/check.json --run 40ms)
   set_tests_properties(w65c02s-check PROPERTIES PASS_REGULAR_EXPRESSION "checks 38 failed 00[\r\n]+done"
     FAIL_REGULAR_EXPRESSION "warning:;error:")
+endif()
+
+# The 8080A with an 8224 and an 8228, and the 8085A with a 74LS373, each with an 8251A: interrupts, HLT, SID and
+# SOD, and the bus at every speed of the parts. Needs pasmo.
+find_program(PASMO pasmo)
+if(PASMO)
+  set(I8080_DIR ${CMAKE_BINARY_DIR}/i8080)
+  foreach(cpu 80 85)
+    if(cpu STREQUAL 85)
+      set(model 1)
+    else()
+      set(model 0)
+    endif()
+    add_custom_command(OUTPUT ${I8080_DIR}/check${cpu}.bin
+      COMMAND ${CMAKE_COMMAND} -E make_directory ${I8080_DIR}
+      COMMAND ${PASMO} --equ I8085=${model} ${CMAKE_CURRENT_SOURCE_DIR}/i8080/check.asm ${I8080_DIR}/check${cpu}.bin
+      DEPENDS i8080/check.asm)
+    list(APPEND i8080_programs ${I8080_DIR}/check${cpu}.bin)
+    configure_file(i8080/check${cpu}.json.in ${I8080_DIR}/check${cpu}.json @ONLY)
+    foreach(corner min typ)
+      add_test(NAME i80${cpu}-check-${corner} COMMAND theseus run ${I8080_DIR}/check${cpu}.json --corner ${corner}
+        --run 80ms --send "abc\\r" --run 10ms)
+    endforeach()
+  endforeach()
+  add_custom_target(i8080_check ALL DEPENDS ${i8080_programs})
+  set_tests_properties(i8080-check-min i8080-check-typ PROPERTIES
+    PASS_REGULAR_EXPRESSION "8080A ready\r\nABCD\r\nABC\r\n" FAIL_REGULAR_EXPRESSION "warning:;error:")
+  set_tests_properties(i8085-check-min i8085-check-typ PROPERTIES
+    PASS_REGULAR_EXPRESSION "8085A ready\r\nABCD1\r\nABC\r\n" FAIL_REGULAR_EXPRESSION "warning:;error:")
 endif()
 
 # The MSP430 chips run programs of TI's msp430-gcc, with the support files in its include folder.

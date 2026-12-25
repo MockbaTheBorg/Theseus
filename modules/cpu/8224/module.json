@@ -1,0 +1,28 @@
+{
+  "api": 1,
+  "name": "8224",
+  "title": "8224 clock generator and driver for the 8080A (16-pin DIP)",
+  "drawer": "CPUs",
+  "prefix": "U",
+  "behavior": {"native": "module.so", "oscillators": [{"in": "XTAL1", "out": "XTAL2", "biased": true}]},
+  "kicad": {"footprint": "Package_DIP:DIP-16_W7.62mm"},
+  "logic": "ls",
+  "pins": [
+    {"name": "RESET", "number": 1, "type": "out"},
+    {"name": "RESIN", "number": 2, "type": "in", "logic": {"threshold": 1.4, "hysteresis": 0.25}},
+    {"name": "RDYIN", "number": 3, "type": "in"},
+    {"name": "READY", "number": 4, "type": "out"},
+    {"name": "SYNC", "number": 5, "type": "in"},
+    {"name": "PHI2TTL", "number": 6, "type": "out"},
+    {"name": "STSTB", "number": 7, "type": "out"},
+    {"name": "PHI2", "number": 10, "type": "out"},
+    {"name": "PHI1", "number": 11, "type": "out"},
+    {"name": "OSC", "number": 12, "type": "out"},
+    {"name": "TANK", "number": 13, "type": "passive"},
+    {"name": "XTAL2", "number": 14, "type": "out"},
+    {"name": "XTAL1", "number": 15, "type": "in"},
+    {"name": "GND", "number": 8, "type": "ground"},
+    {"name": "VCC", "number": 16, "type": "power", "volts": [4.75, 5.25], "amperes": 0.115},
+    {"name": "VDD", "number": 9, "type": "power", "volts": [11.4, 12.6], "amperes": 0.012}
+  ]
+}

@@ -83,7 +83,12 @@ std::vector<SupplyNetwork::Finding> SupplyNetwork::settle() {
                 break;
             }
             const Potential plus = now_[f.pin_rail], minus = now_[c.ground];
-            const double volts = plus.volts - minus.volts;
+            double volts = plus.volts - minus.volts;
+            Feed limits = f;
+            if (f.max < 0) { // a negative supply, such as VBB of NMOS chips: the same checks, mirrored
+                volts = -volts;
+                limits.min = -f.max, limits.max = -f.min;
+            }
             if (plus.island != minus.island) {
                 found.push_back({id, "no-supply", "is off: its supply and its ground belong to isolated circuits"});
                 c.on = false;
@@ -91,18 +96,18 @@ std::vector<SupplyNetwork::Finding> SupplyNetwork::settle() {
             }
             if (volts < -0.5)
                 found.push_back({id, "reversed", "is off: its supply is connected the wrong way round"});
-            else if (volts > f.max * 1.001)
+            else if (volts > limits.max * 1.001)
                 found.push_back({id, "overvoltage", "gets more supply voltage than the datasheet allows. A real one "
                                                     "may be destroyed"});
-            else if (volts >= f.min * 0.8 && volts < f.min * 0.999)
+            else if (volts >= limits.min * 0.8 && volts < limits.min * 0.999)
                 found.push_back({id, "undervoltage", "gets less supply voltage than the datasheet asks for"});
-            else if (volts >= 0.5 && volts < f.min * 0.8) { // a supply that is switched off says nothing
+            else if (volts >= 0.5 && volts < limits.min * 0.8) { // a supply that is switched off says nothing
                 char why[160];
                 std::snprintf(why, sizeof why, "is off: its supply of %.3g V is far below the %.3g V that the datasheet asks for",
-                              volts, f.min);
+                              volts, limits.min);
                 found.push_back({id, "undervoltage", why});
             }
-            c.on &= volts >= f.min * 0.8; // below that it is not expected to do anything useful
+            c.on &= volts >= limits.min * 0.8; // below that it is not expected to do anything useful
         }
     }
     return found;

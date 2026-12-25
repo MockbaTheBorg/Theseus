@@ -1,0 +1,33 @@
+{
+  "api": 1,
+  "name": "8080a",
+  "title": "8080A 8-bit CPU (40-pin DIP)",
+  "drawer": "CPUs",
+  "prefix": "U",
+  "behavior": {"native": "module.so"},
+  "params": {
+    "grade": {"default": "8080a", "values": ["8080a", "8080a-1", "8080a-2"], "help": "Speed grade: 2 MHz, 3.1 MHz or 2.6 MHz"}
+  },
+  "kicad": {"footprint": "Package_DIP:DIP-40_W15.24mm"},
+  "logic": "nmos",
+  "pins": [
+    {"name": "A[0..15]", "number": [25, 26, 27, 29, 30, 31, 32, 33, 34, 35, 1, 40, 37, 38, 39, 36], "type": "tristate"},
+    {"name": "D[0..7]", "number": [10, 9, 8, 7, 3, 4, 5, 6], "type": "bidir"},
+    {"name": "SYNC", "number": 19, "type": "out"},
+    {"name": "DBIN", "number": 17, "type": "out"},
+    {"name": "WAIT", "number": 24, "type": "out"},
+    {"name": "WR", "number": 18, "type": "out"},
+    {"name": "HLDA", "number": 21, "type": "out"},
+    {"name": "INTE", "number": 16, "type": "out"},
+    {"name": "PHI1", "number": 22, "type": "in", "stands": 13.2, "logic": {"threshold": 6, "low_max": 0.8, "high_min": 10.4}},
+    {"name": "PHI2", "number": 15, "type": "in", "stands": 13.2, "logic": {"threshold": 6, "low_max": 0.8, "high_min": 10.4}},
+    {"name": "READY", "number": 23, "type": "in", "logic": {"high_min": 3.3}},
+    {"name": "HOLD", "number": 13, "type": "in", "logic": {"high_min": 3.3}},
+    {"name": "INT", "number": 14, "type": "in", "logic": {"high_min": 3.3}},
+    {"name": "RESET", "number": 12, "type": "in", "logic": {"high_min": 3.3}},
+    {"name": "VCC", "number": 20, "type": "power", "volts": [4.75, 5.25], "amperes": 0.08},
+    {"name": "VDD", "number": 28, "type": "power", "volts": [11.4, 12.6], "amperes": 0.07},
+    {"name": "VBB", "number": 11, "type": "power", "volts": [-5.25, -4.75], "amperes": 0.001},
+    {"name": "VSS", "number": 2, "type": "ground"}
+  ]
+}

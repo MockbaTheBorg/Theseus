@@ -1,0 +1,41 @@
+{
+  "api": 1,
+  "name": "8085a",
+  "title": "8085A 8-bit CPU (40-pin DIP)",
+  "drawer": "CPUs",
+  "prefix": "U",
+  "behavior": {"native": "module.so", "oscillators": [{"in": "X1", "out": "X2", "biased": true}]},
+  "kicad": {"footprint": "Package_DIP:DIP-40_W15.24mm"},
+  "logic": "nmos",
+  "params": {
+    "grade": {"default": "8085a", "values": ["8085a", "8085a-2"], "help": "Speed grade: 8085A (3 MHz) or 8085A-2 (5 MHz)"}
+  },
+  "pins": [
+    {"name": "AD[0..7]", "number": [12, 13, 14, 15, 16, 17, 18, 19], "type": "bidir"},
+    {"name": "A[8..15]", "number": [21, 22, 23, 24, 25, 26, 27, 28], "type": "tristate"},
+    {"name": "ALE", "number": 30, "type": "out"},
+    {"name": "IO/M", "number": 34, "type": "tristate"},
+    {"name": "S0", "number": 29, "type": "out"},
+    {"name": "S1", "number": 33, "type": "out"},
+    {"name": "RD", "number": 32, "type": "tristate"},
+    {"name": "WR", "number": 31, "type": "tristate"},
+    {"name": "INTA", "number": 11, "type": "out"},
+    {"name": "CLK", "number": 37, "type": "out"},
+    {"name": "RESET_OUT", "number": 3, "type": "out"},
+    {"name": "SOD", "number": 4, "type": "out"},
+    {"name": "HLDA", "number": 38, "type": "out"},
+    {"name": "X1", "number": 1, "type": "in"},
+    {"name": "X2", "number": 2, "type": "out"},
+    {"name": "READY", "number": 35, "type": "in"},
+    {"name": "HOLD", "number": 39, "type": "in"},
+    {"name": "INTR", "number": 10, "type": "in"},
+    {"name": "TRAP", "number": 6, "type": "in"},
+    {"name": "RST7.5", "number": 7, "type": "in"},
+    {"name": "RST6.5", "number": 8, "type": "in"},
+    {"name": "RST5.5", "number": 9, "type": "in"},
+    {"name": "SID", "number": 5, "type": "in"},
+    {"name": "RESET_IN", "number": 36, "type": "in", "logic": {"threshold": 1.6, "hysteresis": 0.25}},
+    {"name": "VCC", "number": 40, "type": "power", "volts": [4.75, 5.25], "amperes": 0.17},
+    {"name": "VSS", "number": 20, "type": "ground"}
+  ]
+}

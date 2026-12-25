@@ -1,0 +1,33 @@
+{
+  "api": 1,
+  "name": "8251a",
+  "title": "8251A USART, programmable communication interface (28-pin DIP)",
+  "drawer": "Interface",
+  "prefix": "U",
+  "behavior": {"native": "module.so"},
+  "kicad": {"footprint": "Package_DIP:DIP-28_W15.24mm"},
+  "logic": "nmos",
+  "pins": [
+    {"name": "D[0..7]", "number": [27, 28, 1, 2, 5, 6, 7, 8], "type": "bidir"},
+    {"name": "RXD", "number": 3, "type": "in"},
+    {"name": "TXC", "number": 9, "type": "in"},
+    {"name": "WR", "number": 10, "type": "in"},
+    {"name": "CS", "number": 11, "type": "in"},
+    {"name": "C/D", "number": 12, "type": "in"},
+    {"name": "RD", "number": 13, "type": "in"},
+    {"name": "RXRDY", "number": 14, "type": "out"},
+    {"name": "TXRDY", "number": 15, "type": "out"},
+    {"name": "SYNDET", "number": 16, "type": "out"},
+    {"name": "CTS", "number": 17, "type": "in"},
+    {"name": "TXEMPTY", "number": 18, "type": "out"},
+    {"name": "TXD", "number": 19, "type": "out"},
+    {"name": "CLK", "number": 20, "type": "in"},
+    {"name": "RESET", "number": 21, "type": "in"},
+    {"name": "DSR", "number": 22, "type": "in"},
+    {"name": "RTS", "number": 23, "type": "out"},
+    {"name": "DTR", "number": 24, "type": "out"},
+    {"name": "RXC", "number": 25, "type": "in"},
+    {"name": "VCC", "number": 26, "type": "power", "volts": [4.75, 5.25], "amperes": 0.1},
+    {"name": "GND", "number": 4, "type": "ground"}
+  ]
+}

@@ -1,0 +1,394 @@
+{
+ "name": "8080A check",
+ "components": {
+  "VCC1": {
+   "module": "vcc"
+  },
+  "GND1": {
+   "module": "gnd"
+  },
+  "P12": {
+   "module": "vcc",
+   "params": {
+    "net": "+12V"
+   }
+  },
+  "N5": {
+   "module": "vcc",
+   "params": {
+    "net": "-5V"
+   }
+  },
+  "Y1": {
+   "module": "crystal",
+   "params": {
+    "frequency": "18.432M"
+   }
+  },
+  "X2": {
+   "module": "clock",
+   "params": {
+    "frequency": "307.2k"
+   }
+  },
+  "R1": {
+   "module": "resistor",
+   "params": {
+    "ohms": 10000
+   }
+  },
+  "C1": {
+   "module": "capacitor",
+   "params": {
+    "farads": "4.7u"
+   }
+  },
+  "U1": {
+   "module": "8080a"
+  },
+  "U2": {
+   "module": "8224"
+  },
+  "U3": {
+   "module": "8228"
+  },
+  "U4": {
+   "module": "27128",
+   "params": {
+    "image": "@I8080_DIR@/check80.bin"
+   }
+  },
+  "U5": {
+   "module": "62256"
+  },
+  "U6": {
+   "module": "8251a"
+  },
+  "U7": {
+   "module": "74ls04"
+  },
+  "TERM": {
+   "module": "serial-terminal",
+   "params": {
+    "baud": 19200
+   }
+  },
+  "X3": {
+   "module": "clock",
+   "params": {
+    "frequency": "2k",
+    "duty": 0.02
+   }
+  },
+  "R5": {
+   "module": "resistor",
+   "params": {
+    "ohms": 1000
+   }
+  }
+ },
+ "nets": {
+  "VCC": [
+   "VCC1.1",
+   "U1.VCC",
+   "U2.VCC",
+   "U3.VCC",
+   "U4.VCC",
+   "U4.PGM",
+   "U4.VPP",
+   "U5.VCC",
+   "U6.VCC",
+   "U7.VCC",
+   "R1.1",
+   "U2.RDYIN"
+  ],
+  "+12V": [
+   "P12.1",
+   "U1.VDD",
+   "U2.VDD",
+   "R5.1"
+  ],
+  "-5V": [
+   "N5.1",
+   "U1.VBB"
+  ],
+  "GND": [
+   "GND1.1",
+   "U1.VSS",
+   "U2.GND",
+   "U3.GND",
+   "U4.GND",
+   "U5.GND",
+   "U6.GND",
+   "U7.GND",
+   "C1.2",
+   "U1.HOLD",
+   "U3.BUSEN",
+   "U6.CTS",
+   "U6.DSR",
+   "TERM.CTS",
+   "U7.2A",
+   "U7.3A",
+   "U7.4A",
+   "U7.5A",
+   "U7.6A"
+  ],
+  "XTAL1": [
+   "Y1.1",
+   "U2.XTAL1"
+  ],
+  "XTAL2": [
+   "Y1.2",
+   "U2.XTAL2"
+  ],
+  "RESIN": [
+   "R1.2",
+   "C1.1",
+   "U2.RESIN"
+  ],
+  "RESET": [
+   "U2.RESET",
+   "U1.RESET",
+   "U6.RESET"
+  ],
+  "PHI1": [
+   "U2.PHI1",
+   "U1.PHI1"
+  ],
+  "PHI2": [
+   "U2.PHI2",
+   "U1.PHI2"
+  ],
+  "PHI2TTL": [
+   "U2.PHI2TTL",
+   "U6.CLK"
+  ],
+  "READY": [
+   "U2.READY",
+   "U1.READY"
+  ],
+  "SYNC": [
+   "U1.SYNC",
+   "U2.SYNC"
+  ],
+  "STSTB": [
+   "U2.STSTB",
+   "U3.STSTB"
+  ],
+  "DBIN": [
+   "U1.DBIN",
+   "U3.DBIN"
+  ],
+  "WR": [
+   "U1.WR",
+   "U3.WR"
+  ],
+  "HLDA": [
+   "U1.HLDA",
+   "U3.HLDA"
+  ],
+  "MEMR": [
+   "U3.MEMR",
+   "U4.OE",
+   "U5.OE"
+  ],
+  "MEMW": [
+   "U3.MEMW",
+   "U5.WE"
+  ],
+  "IOR": [
+   "U3.I/OR",
+   "U6.RD"
+  ],
+  "IOW": [
+   "U3.I/OW",
+   "U6.WR"
+  ],
+  "CD0": [
+   "U1.D0",
+   "U3.D0"
+  ],
+  "D0": [
+   "U3.DB0",
+   "U4.D0",
+   "U5.D0",
+   "U6.D0"
+  ],
+  "CD1": [
+   "U1.D1",
+   "U3.D1"
+  ],
+  "D1": [
+   "U3.DB1",
+   "U4.D1",
+   "U5.D1",
+   "U6.D1"
+  ],
+  "CD2": [
+   "U1.D2",
+   "U3.D2"
+  ],
+  "D2": [
+   "U3.DB2",
+   "U4.D2",
+   "U5.D2",
+   "U6.D2"
+  ],
+  "CD3": [
+   "U1.D3",
+   "U3.D3"
+  ],
+  "D3": [
+   "U3.DB3",
+   "U4.D3",
+   "U5.D3",
+   "U6.D3"
+  ],
+  "CD4": [
+   "U1.D4",
+   "U3.D4"
+  ],
+  "D4": [
+   "U3.DB4",
+   "U4.D4",
+   "U5.D4",
+   "U6.D4"
+  ],
+  "CD5": [
+   "U1.D5",
+   "U3.D5"
+  ],
+  "D5": [
+   "U3.DB5",
+   "U4.D5",
+   "U5.D5",
+   "U6.D5"
+  ],
+  "CD6": [
+   "U1.D6",
+   "U3.D6"
+  ],
+  "D6": [
+   "U3.DB6",
+   "U4.D6",
+   "U5.D6",
+   "U6.D6"
+  ],
+  "CD7": [
+   "U1.D7",
+   "U3.D7"
+  ],
+  "D7": [
+   "U3.DB7",
+   "U4.D7",
+   "U5.D7",
+   "U6.D7"
+  ],
+  "A0": [
+   "U1.A0",
+   "U4.A0",
+   "U5.A0",
+   "U6.C/D"
+  ],
+  "A1": [
+   "U1.A1",
+   "U4.A1",
+   "U5.A1"
+  ],
+  "A2": [
+   "U1.A2",
+   "U4.A2",
+   "U5.A2"
+  ],
+  "A3": [
+   "U1.A3",
+   "U4.A3",
+   "U5.A3"
+  ],
+  "A4": [
+   "U1.A4",
+   "U4.A4",
+   "U5.A4"
+  ],
+  "A5": [
+   "U1.A5",
+   "U4.A5",
+   "U5.A5"
+  ],
+  "A6": [
+   "U1.A6",
+   "U4.A6",
+   "U5.A6"
+  ],
+  "A7": [
+   "U1.A7",
+   "U4.A7",
+   "U5.A7",
+   "U6.CS"
+  ],
+  "A8": [
+   "U1.A8",
+   "U4.A8",
+   "U5.A8"
+  ],
+  "A9": [
+   "U1.A9",
+   "U4.A9",
+   "U5.A9"
+  ],
+  "A10": [
+   "U1.A10",
+   "U4.A10",
+   "U5.A10"
+  ],
+  "A11": [
+   "U1.A11",
+   "U4.A11",
+   "U5.A11"
+  ],
+  "A12": [
+   "U1.A12",
+   "U4.A12",
+   "U5.A12"
+  ],
+  "A13": [
+   "U1.A13",
+   "U4.A13",
+   "U5.A13"
+  ],
+  "A14": [
+   "U1.A14",
+   "U5.A14"
+  ],
+  "A15": [
+   "U1.A15",
+   "U4.CE",
+   "U7.1A"
+  ],
+  "RAM_N": [
+   "U7.1Y",
+   "U5.CS"
+  ],
+  "BAUD": [
+   "X2.OUT",
+   "U6.TXC",
+   "U6.RXC"
+  ],
+  "TXD": [
+   "U6.TXD",
+   "TERM.RX"
+  ],
+  "RXD": [
+   "TERM.TX",
+   "U6.RXD"
+  ],
+  "TICK": [
+   "X3.OUT",
+   "U1.INT"
+  ],
+  "INTA": [
+   "R5.2",
+   "U3.INTA"
+  ]
+ }
+}

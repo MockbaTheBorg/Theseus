@@ -1,0 +1,26 @@
+{
+  "api": 1,
+  "name": "8228",
+  "title": "8228 system controller and bus driver for the 8080A (28-pin DIP)",
+  "drawer": "CPUs",
+  "prefix": "U",
+  "behavior": {"native": "module.so"},
+  "kicad": {"footprint": "Package_DIP:DIP-28_W15.24mm"},
+  "logic": "ls",
+  "pins": [
+    {"name": "STSTB", "number": 1, "type": "in"},
+    {"name": "HLDA", "number": 2, "type": "in"},
+    {"name": "WR", "number": 3, "type": "in"},
+    {"name": "DBIN", "number": 4, "type": "in"},
+    {"name": "BUSEN", "number": 22, "type": "in"},
+    {"name": "INTA", "number": 23, "type": "tristate", "stands": 13.2},
+    {"name": "MEMR", "number": 24, "type": "tristate"},
+    {"name": "I/OR", "number": 25, "type": "tristate"},
+    {"name": "MEMW", "number": 26, "type": "tristate"},
+    {"name": "I/OW", "number": 27, "type": "tristate"},
+    {"name": "D[0..7]", "number": [15, 17, 12, 10, 6, 19, 21, 8], "type": "bidir"},
+    {"name": "DB[0..7]", "number": [13, 16, 11, 9, 5, 18, 20, 7], "type": "bidir"},
+    {"name": "GND", "number": 14, "type": "ground"},
+    {"name": "VCC", "number": 28, "type": "power", "volts": [4.75, 5.25], "amperes": 0.19}
+  ]
+}

@@ -1042,7 +1042,7 @@ another colour. Delete removes the entry chosen.
 
 Watchpoints, in the tab beside it, stop the chip when its program reads or writes an address:
 
-1. Choose the address space: "memory" and "I/O" on the Z80; "memory" on the W65C02S; "data", "SFR" and "xdata" on the 8051 family;
+1. Choose the address space: "memory" and "I/O" on the Z80, the 8080A and the 8085A; "memory" on the W65C02S; "data", "SFR" and "xdata" on the 8051 family;
    "data" on the AVRs and the PIC18; "file registers" on the PIC16; "memory" on the MSP430s.
 2. Type the first address in hexadecimal, and the last one for a range.
 3. Choose write, read, or read or write, and press Add.
@@ -1054,7 +1054,7 @@ and no chip watches what DMA moves.
 Breakpoints, watched places and watchpoints are saved with the project, for each chip. They work in every run, also before
 the debugger window is opened.
 
-A Z80, W65C02S or 8051 with its program in outside memory knows only the bytes it has read or written. Lines it has not
+A Z80, 8080A, 8085A, W65C02S or 8051 with its program in outside memory knows only the bytes it has read or written. Lines it has not
 seen show "?".
 
 ## Programs
@@ -1075,7 +1075,8 @@ must be installed.
 
 ### Tools
 
-- gpasm, pasmo and z80asm;
+- gpasm, pasmo and z80asm. Pasmo also assembles for the 8080A and the 8085A: write their programs with the Z80's
+  names of the 8080's instructions, and RIM and SIM as the bytes 20h and 30h. The debugger shows Intel's names;
 - ca65 and ld65 of cc65 for the W65C02S. The linker takes its memory map from a file beside the source with the
   same name and `.cfg`, such as `serial.cfg` for `serial.s`; see the example `6502-serial`;
 - the assemblers and C compilers of SDCC;
@@ -1149,6 +1150,56 @@ Not simulated:
 - the slip of LD A,I and LD A,R when an interrupt comes in the same instruction;
 - the flags of an interrupted block repeat;
 - IM 0 instructions longer than one byte. Their other bytes come from memory.
+
+### 8080A, 8224 and 8228
+
+The 8080A needs the two clocks of an 8224, and +12 V and -5 V besides 5 V. It does each machine cycle as Intel's
+8080 manual draws it:
+
+- the address and the status byte on the data bus after PHI2 rises in T1, with SYNC high;
+- DBIN high for reads in T2 and T3, WR low for writes in T3, the data taken as PHI2 rises in T3;
+- wait states while READY is low, with WAIT high; HLT, which waits with WAIT high until an interrupt;
+- INT, acknowledged with INTA in the status, and RESET;
+- every opcode, the copies of instructions included, with the states of the manual.
+
+`grade` chooses the timing: 8080A (2 MHz), 8080A-1 (3.1 MHz) or 8080A-2 (2.6 MHz). The chip warns when the clock is
+slower than 500 kHz, because its dynamic logic would forget.
+
+The 8224 makes PHI1, PHI2, PHI2 (TTL) and the status strobe from a crystal of nine times the clock. It also
+synchronizes RESET and READY.
+
+The 8228 latches the status and gives MEMR, MEMW, I/OR, I/OW and INTA, and drives the data bus of the system.
+With INTA pulled up to +12 V through 1 kΩ it answers every interrupt with RST 7 itself.
+
+Not simulated: HOLD, which is reported when it rises.
+
+### 8085A
+
+The 8085A runs from a crystal on X1 and X2, or a clock on X1, and gives CLK at half that frequency. It multiplexes
+the low half of the address with the data on AD0 to AD7: a 74LS373 latches it at the falling edge of ALE.
+
+- reads, writes, I/O and interrupt acknowledge with RD, WR and INTA, IO/M, S0 and S1, as the MCS-85 manual draws
+  them; wait states while READY is low;
+- the bus idle cycles of DAD and of the internal restarts, and HLT, which lets the bus float;
+- TRAP, RST 7.5, 6.5 and 5.5 and INTR; RIM and SIM with the interrupt masks, SID and SOD;
+- RESET IN, with RESET OUT high meanwhile;
+- every opcode, the ones that the datasheet leaves out (such as DSUB, LDHI and JNK) included, with their flags
+  V and K.
+
+`grade` chooses the timing: 8085A (3 MHz) or 8085A-2 (5 MHz).
+
+Not simulated: HOLD, which is reported when it rises.
+
+### 8251A
+
+The 8251A USART works in its asynchronous modes:
+
+- 5 to 8 data bits, parity, and 1, 1.5 or 2 stop bits, with the clock divided by 1, 16 or 64;
+- the mode and command words, the internal reset, and the status with its error flags;
+- TxRDY, RxRDY and TxEMPTY; DTR and RTS; CTS, which holds the transmitter, and DSR in the status;
+- break: sent with SBRK, and found as SYNDET when a whole character is zero.
+
+Not simulated: the synchronous modes, which are reported when they would send or receive.
 
 ### W65C02S
 
@@ -1405,6 +1456,12 @@ Z80:
   interrupts.
 - `z80-pio-leds`: a Z80 that moves a light over eight LEDs through a PIO. Its program is `leds.asm`.
 
+8080A and 8085A:
+
+- `8080-serial`: an 8080A with its 8224 and 8228, RAM, a ROM and an 8251A. It greets the terminal and sends back
+  what you type, in capitals. Its program is `serial.asm`.
+- `8085-serial`: the same with an 8085A, whose serial port is SID and SOD, timed by the program.
+
 W65C02S:
 
 - `6502-serial`: a W65C02S with RAM, a ROM and a 68B50 serial port. It greets the terminal and sends back what you
@@ -1578,6 +1635,9 @@ Tests that need outside tools or files:
 - `msp430*`: the same checksums and the peripherals of each MSP430: flash writes, low power modes, timers, PWM,
   the ADCs, the DACs, the DMA, and serial ports talking to a 24C04 and to a second MSP430. They need TI's
   msp430-gcc.
+- `i8080-states`: the states of every opcode of the 8080 and the 8085, with conditions taken and not taken.
+- `i8080-check-*`, `i8085-check-*`: a computer with an 8080A, and one with an 8085A, at the fastest and the
+  typical timing: interrupts, HLT, SID and SOD, and the 8251A. Needs pasmo.
 - `w65c02s-check`: a program checks the results and flags of each group of W65C02S instructions, interrupts and
   WAI included, on a computer with a 68B50. Needs ca65 and ld65.
 - `z80-lockstep`: random code compared with RunCPM's Z80 after every instruction. Needs RunCPM next to this
@@ -1588,6 +1648,10 @@ The tests of the Searle computers, CP/M and BASIC-52 are in `extras/`, and are a
 
 `build/tests/test_z80_zex build/modules ZEXALL.COM` runs the full instruction exerciser. It takes a long time on
 all cores, so it is not part of `ctest`.
+
+`build/tests/test_i8080_exercise PROGRAM.COM [8085]` runs a CP/M program that tests the 8080's instructions, such
+as an instruction exerciser, on the 8080 or the 8085. It prints what the program prints through BDOS functions 2
+and 9, and fails when that has "ERROR" or "FAIL" in it.
 
 `build/tests/test_w65c02s_steps FOLDER` runs the W65C02S through tests of one instruction each, and compares every
 bus cycle. FOLDER holds a JSON file per opcode, `00.json` to `ff.json`: an array of tests, each with the registers
