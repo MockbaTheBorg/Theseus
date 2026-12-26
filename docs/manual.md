@@ -202,8 +202,11 @@ The drawer "Connectors" has the places where wires join a circuit from outside, 
   a hole, or a test point.
 - **Pin header**: one row of 1 to 20 pins, or two rows of 2 to 20.
 - **Jumper**: pins with shunts on them, in a row of 2 or 3, or in two rows of 2 to 10.
+- **DE-9**: the connector of a serial port, with pins, lying at the edge of the board. Its shell is pin 0.
+- **Barrel jack**: the jack for the plug of a power supply: tip, sleeve and the switch that opens when the plug
+  goes in.
 
-Pads and headers do nothing while the circuit runs: they only join their nets.
+Pads, headers and these connectors do nothing while the circuit runs: they only join their nets.
 
 ### Sizes
 
@@ -704,6 +707,31 @@ project.
 
 An encoder has no position of its own: a preset counts its clicks since the circuit started, and turns it by the
 difference. Encoders are left out while the circuit is stopped.
+
+### Parts left out of the simulation
+
+Some parts matter on the board but cost the simulation a lot of time, or nothing that it shows depends on them:
+a charge pump for RS-232, a 16 MHz can whose chip keeps its own time, the crystal of a clock chip, a switch for a
+battery. Such a part can stay in the design without being simulated.
+
+1. Select the part and open its properties.
+2. Turn off "simulate".
+3. If something passes through the part, list the pins it joins in "joins", such as `VCCI-VCCO, CE-CEO`. Use the
+   names or the numbers of the pins.
+
+Then:
+
+- The sheet draws the part faint. Dashed lines show the pins that the simulation joins.
+- The simulation does not load the part, so it costs no time. Pins in "joins" are one net while the circuit
+  runs, as with the shunts of a jumper.
+- An input that only a left-out part drives gets no warning about floating.
+- Protoboards, printed circuit boards, Gerber files and KiCad files have the part, as any other.
+
+The DS1210 is left out of the simulation unless you turn it on, and joins VCCI to VCCO and CE to CEO: the RAM
+behind it gets VCC and its select, as while VCC is good.
+
+Decoupling capacitors cost nothing: a capacitor across an ideal supply does not slow the simulation. There is no
+need to leave them out.
 
 ### Warnings
 

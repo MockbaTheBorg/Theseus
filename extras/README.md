@@ -418,14 +418,18 @@ than half a dot, so the letters lose a column.
 - a WD37C65 floppy disk controller, with FD1, a 3.5" drive of 1.44 MB, on its cable;
 - a DS1302 clock with its battery, on the bits of port 70h.
 
-Left out:
+All the parts of the board are on the sheet, so its printed circuit board would be complete. Some of them are
+left out of the simulation, which draws them faint:
 
-- the DS1210 that keeps the RAM on the battery: the RAM takes VCC, and its select comes straight from the
+- the DS1210 that keeps the RAM on the battery: the simulation joins VCC to the RAM and its select to the
   decoder;
-- the MAX202 and the serial connector: the terminal sits on the TTL side of the UART;
-- the 16 MHz can of the floppy disk controller, whose CLK1 is grounded: the model keeps its own time;
-- the crystal of the DS1302, which keeps the time of the simulation;
-- the parallel port with its jumper JP2, and the connectors.
+- the MAX202 and its pump capacitors: the terminal TERM1 sits on the TTL side of the UART;
+- the 16 MHz can of the floppy disk controller: the model keeps its own time;
+- the crystal of the DS1302, which keeps the time of the simulation.
+
+The connectors are on the sheet too. FD1 is the drive on the cable of P5, and TERM1 the terminal on the TTL side
+of the UART. A printed circuit board gives them pin headers, as it gives all parts without a footprint; delete
+those headers from it. The mounting holes are a part of the printed circuit board, not of the sheet.
 
 1. Download the RomWBW package from https://github.com/wwarthen/RomWBW/releases and unpack it to
    `extras/local/romwbw/`.

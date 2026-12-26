@@ -1,0 +1,26 @@
+{
+  "api": 1,
+  "name": "ds1210",
+  "title": "Nonvolatile controller: a static RAM on VCC, or on a battery when VCC fails",
+  "drawer": "Regulators",
+  "prefix": "U",
+  "kicad": {"symbol": "Power_Management:DS1210", "footprint": "Package_DIP:DIP-8_W7.62mm", "names": "ours"},
+  "packages": [{"footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"}],
+  // Its switch of the supply is analog, and slow to simulate. The simulation takes the chip as it is while VCC
+  // is good: VCCI passes to VCCO, and CE to CEO.
+  "behavior": {"connector": true},
+  "params": {
+    "simulate": {"default": false, "help": "The simulation leaves the DS1210 out, and joins the pins it would pass through, as while VCC is good. On: the chip does nothing"},
+    "joins": {"default": "VCCI-VCCO, CE-CEO", "help": "Pairs of pins that are one net while the simulation leaves the chip out"}
+  },
+  "pins": [
+    {"name": "VCCO", "number": 1, "type": "passive"},
+    {"name": "VBAT1", "number": 2, "type": "passive"},
+    {"name": "TOL", "number": 3, "type": "passive"},
+    {"name": "GND", "number": 4, "type": "passive"},
+    {"name": "CE", "number": 5, "type": "passive"},
+    {"name": "CEO", "number": 6, "type": "passive"},
+    {"name": "VBAT2", "number": 7, "type": "passive"},
+    {"name": "VCCI", "number": 8, "type": "passive"}
+  ]
+}

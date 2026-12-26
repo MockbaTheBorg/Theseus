@@ -257,23 +257,52 @@ static QString supply_text(const Part &x, const SymbolStore &store) {
 void part(QPainter &p, const Part &x, const SymbolStore &store, const Style &style) {
     const Theme &t = Theme::current();
     const Symbol &s = store.symbol(x.module);
+    const std::string simulate = param_of(x, store, "simulate");
+    const bool left_out = simulate == "false" || simulate == "0";
+    p.save();
+    if (left_out) // only on the boards: faint on the sheet
+        p.setOpacity(0.4);
     symbol(p, s, x.unit, x.place, style);
+    p.restore();
 
-    if (const ModuleInfo *m = store.module(x.module); m && is_jumper(*m)) { // a bar across the pins of each shunt
-        auto inside = [&](int pin) -> std::optional<QPointF> { // a little way into the body from the pin
-            for (const SymbolPin &q : s.pins)
-                if (q.number == m->pins[static_cast<std::size_t>(pin)].number) {
-                    const double a = q.angle * M_PI / 180, reach = q.length + 0.8 * kGrid;
-                    const Point at = x.place.apply({q.at.x + static_cast<int>(std::lround(std::cos(a) * reach)),
-                                                    q.at.y - static_cast<int>(std::lround(std::sin(a) * reach))});
-                    return QPointF(at.x, at.y);
-                }
-            return {};
-        };
+    const ModuleInfo *m = store.module(x.module);
+    auto inside = [&](int pin, double into = 0.8) -> std::optional<QPointF> { // some way into the body from the pin
+        for (const SymbolPin &q : s.pins)
+            if (q.number == m->pins[static_cast<std::size_t>(pin)].number) {
+                const double a = q.angle * M_PI / 180, reach = q.length + into * kGrid;
+                const Point at = x.place.apply({q.at.x + static_cast<int>(std::lround(std::cos(a) * reach)),
+                                                q.at.y - static_cast<int>(std::lround(std::sin(a) * reach))});
+                return QPointF(at.x, at.y);
+            }
+        return {};
+    };
+    if (m && is_jumper(*m)) { // a bar across the pins of each shunt
         p.setPen(QPen(tint(t["accent"], style), 0.9 * kGrid, Qt::SolidLine, Qt::RoundCap));
         for (const auto &[a, b] : shunts_of(x, store))
             if (const auto u = inside(a), v = inside(b); u && v)
                 p.drawLine(*u, *v);
+    }
+    if (m && left_out) {
+        // What the simulation takes instead of the part: dashed lines between the pins it joins.
+        const auto pin = [&](std::string name) {
+            name.erase(0, name.find_first_not_of(' '));
+            name.erase(name.find_last_not_of(' ') + 1);
+            int i = m->find_pin(name);
+            for (std::size_t k = 0; i < 0 && k < m->pins.size(); k++)
+                if (m->pins[k].number == name)
+                    i = static_cast<int>(k);
+            return i;
+        };
+        p.setPen(QPen(tint(t["accent"], style), 0.25 * kGrid, Qt::DashLine, Qt::RoundCap));
+        const std::string all = param_of(x, store, "joins");
+        for (std::size_t at = 0; at < all.size();) {
+            const std::size_t end = std::min(all.find(',', at), all.size()), dash = all.find('-', at);
+            if (dash < end)
+                if (const int a = pin(all.substr(at, dash - at)), b = pin(all.substr(dash + 1, end - dash - 1)); a >= 0 && b >= 0)
+                    if (const auto u = inside(a, 0), v = inside(b, 0); u && v) // from the edges of the body
+                        p.drawLine(*u, *v);
+            at = end + 1;
+        }
     }
 
     if (const auto c = x.params.find("closed"); c != x.params.end() && c->second == "true" && x.module == "switch") {

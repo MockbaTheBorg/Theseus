@@ -1,0 +1,56 @@
+{
+  "api": 1,
+  "name": "max202",
+  "title": "Two RS-232 drivers and two receivers, from 5 V with a charge pump of four capacitors of 0.1 µF",
+  "drawer": "Interface",
+  "prefix": "U",
+  "symbol": "max232",
+  "kicad": {"footprint": "Package_DIP:DIP-16_W7.62mm"},
+  "packages": [{"footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"}],
+  "logic": {"family": "ls", "low_ohms": 100, "high_ohms": 900, "max_low": 0.0032, "max_high": 0.001},
+  "behavior": {
+    // MAX202. Its pump runs at about 230 kHz, so 0.1 µF are enough. The pump doubles VCC on C1 into V+ and
+    // inverts V+ on C2 into V-. The drivers switch their outputs to V+ or V-; the receivers take 5 kΩ and switch at 1.7 V going up and 1.2 V going down.
+    "native": "module.so",
+    "internal": ["FILL", "EMPTY", "1HIGH", "1LOW", "2HIGH", "2LOW", "1IN", "2IN"],
+    "analog": [
+      {"type": "switch", "pins": ["VCC", "C1+"], "ohms": 25, "off_ohms": 100000000.0, "control": "FILL"},
+      {"type": "switch", "pins": ["C1-", "GND"], "ohms": 25, "off_ohms": 100000000.0, "control": "FILL"},
+      {"type": "switch", "pins": ["C1-", "VCC"], "ohms": 25, "off_ohms": 100000000.0, "control": "EMPTY"},
+      {"type": "switch", "pins": ["C1+", "V+"], "ohms": 25, "off_ohms": 100000000.0, "control": "EMPTY"},
+      {"type": "switch", "pins": ["V+", "C2+"], "ohms": 25, "off_ohms": 100000000.0, "control": "FILL"},
+      {"type": "switch", "pins": ["C2-", "GND"], "ohms": 25, "off_ohms": 100000000.0, "control": "FILL"},
+      {"type": "switch", "pins": ["C2+", "GND"], "ohms": 25, "off_ohms": 100000000.0, "control": "EMPTY"},
+      {"type": "switch", "pins": ["C2-", "V-"], "ohms": 25, "off_ohms": 100000000.0, "control": "EMPTY"},
+      {"type": "diode", "pins": ["VCC", "V+"], "volts": 0.7, "amperes": 0.01, "rs": 5, "max_amperes": 0.1},
+      {"type": "diode", "pins": ["V-", "GND"], "volts": 0.7, "amperes": 0.01, "rs": 5, "max_amperes": 0.1},
+      {"type": "current", "pins": ["VCC", "GND"], "amperes": 0.006, "needs": 1},
+      {"type": "switch", "pins": ["V+", "T1OUT"], "ohms": 150, "off_ohms": 100000000.0, "control": "1HIGH"},
+      {"type": "switch", "pins": ["T1OUT", "V-"], "ohms": 150, "off_ohms": 100000000.0, "control": "1LOW"},
+      {"type": "switch", "pins": ["V+", "T2OUT"], "ohms": 150, "off_ohms": 100000000.0, "control": "2HIGH"},
+      {"type": "switch", "pins": ["T2OUT", "V-"], "ohms": 150, "off_ohms": 100000000.0, "control": "2LOW"},
+      {"type": "resistor", "pins": ["R1IN", "GND"], "ohms": 5000},
+      {"type": "resistor", "pins": ["R2IN", "GND"], "ohms": 5000},
+      {"type": "compare", "pins": ["R1IN", "GND"], "out": "1IN", "volts": 1.45, "hysteresis": 0.25},
+      {"type": "compare", "pins": ["R2IN", "GND"], "out": "2IN", "volts": 1.45, "hysteresis": 0.25}
+    ]
+  },
+  "pins": [
+    {"name": "C1+", "number": 1, "type": "passive"},
+    {"name": "V+", "number": 2, "type": "passive"},
+    {"name": "C1-", "number": 3, "type": "passive"},
+    {"name": "C2+", "number": 4, "type": "passive"},
+    {"name": "C2-", "number": 5, "type": "passive"},
+    {"name": "V-", "number": 6, "type": "passive"},
+    {"name": "T2OUT", "number": 7, "type": "passive"},
+    {"name": "R2IN", "number": 8, "type": "passive"},
+    {"name": "R2OUT", "number": 9, "type": "out"},
+    {"name": "T2IN", "number": 10, "type": "in", "rests": "high"},
+    {"name": "T1IN", "number": 11, "type": "in", "rests": "high"},
+    {"name": "R1OUT", "number": 12, "type": "out"},
+    {"name": "R1IN", "number": 13, "type": "passive"},
+    {"name": "T1OUT", "number": 14, "type": "passive"},
+    {"name": "GND", "number": 15, "type": "ground"},
+    {"name": "VCC", "number": 16, "type": "power", "volts": [4.5, 5.5]}
+  ]
+}

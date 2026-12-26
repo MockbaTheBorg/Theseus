@@ -187,6 +187,17 @@ ModuleInfo parse_module(const json &j, const fs::path &file, const fs::path &roo
         }
         if (!m.footprints.empty())
             m.footprint = m.footprints.front().footprint;
+        // A part that goes on a board can stay out of the simulation, when the simulation does not need it.
+        if (m.drawer != "Instruments" && !is_supply_symbol(m.name) && !m.find_param("simulate")) {
+            ParamInfo &s = m.params.emplace_back();
+            s.name = "simulate";
+            s.value = "true";
+            s.help = "Off: the part is on the boards, but the simulation leaves it out, so it costs no time";
+            ParamInfo &o = m.params.emplace_back();
+            o.name = "joins";
+            o.help = "When the simulation leaves the part out: pairs of its pins that are then one net, such as "
+                     "VCCI-VCCO, CEI-CEO, for a part that something passes through";
+        }
         return m;
     } catch (const std::exception &e) {
         fail(file.string() + ": " + e.what());
@@ -625,6 +636,11 @@ std::vector<Warning> load_circuit(const json &j, const fs::path &folder, const L
         p.params.values[k] = v;
     };
     std::map<std::string, Part> parts;
+    struct LeftOut {
+        const ModuleInfo *info;
+        std::vector<std::pair<int, int>> joins; // pins
+    };
+    std::map<std::string, LeftOut> left_out; // parts that are only on the boards
     for (const auto &[ref, c] : j.at("components").items()) {
         Part p{&lib.info(c.at("module")), {}, {}, -1};
         for (const ParamInfo &d : p.info->params)
@@ -644,6 +660,39 @@ std::vector<Warning> load_circuit(const json &j, const fs::path &folder, const L
             fail("no component '" + ref + "' to override");
         for (const auto &[k, v] : values)
             set(ref, it->second, k, v);
+    }
+    for (auto it = parts.begin(); it != parts.end();) {
+        const std::string on = it->second.info->find_param("simulate") ? it->second.params.str("simulate", "true") : "true";
+        if (on == "true" || on == "1") {
+            ++it;
+            continue;
+        }
+        LeftOut &l = left_out[it->first];
+        l.info = it->second.info;
+        const auto pin = [&](std::string name) {
+            name.erase(0, name.find_first_not_of(' '));
+            name.erase(name.find_last_not_of(' ') + 1);
+            int i = l.info->find_pin(name);
+            for (std::size_t k = 0; i < 0 && k < l.info->pins.size(); k++)
+                if (l.info->pins[k].number == name)
+                    i = static_cast<int>(k);
+            if (i < 0)
+                fail(it->first + ", joins: there is no pin '" + name + "'");
+            return i;
+        };
+        std::string all = it->second.params.str("joins", "");
+        for (std::size_t at = 0; at < all.size();) {
+            const std::size_t end = std::min(all.find(',', at), all.size());
+            const std::string pair = all.substr(at, end - at);
+            const auto dash = pair.find('-');
+            if (pair.find_first_not_of(' ') != std::string::npos) {
+                if (dash == std::string::npos)
+                    fail(it->first + ", joins: '" + pair + "' is not two pins, such as 1-8");
+                l.joins.push_back({pin(pair.substr(0, dash)), pin(pair.substr(dash + 1))});
+            }
+            at = end + 1;
+        }
+        it = parts.erase(it);
     }
 
     // Parts that a parameter gives another behaviour, such as a regulator that is taken as a source.
@@ -674,6 +723,13 @@ std::vector<Warning> load_circuit(const json &j, const fs::path &folder, const L
             for (const json &member : members) {
                 const std::string s = member;
                 const auto dot = s.find('.');
+                if (const auto l = dot == std::string::npos ? left_out.end() : left_out.find(s.substr(0, dot));
+                    l != left_out.end()) {
+                    const auto pins = expand_range(s.substr(dot + 1));
+                    for (std::size_t i = 0; i < pins.size() && i < names.size(); i++)
+                        net_of[{l->first, l->second.info->find_pin(pins[i])}] = names[i];
+                    continue;
+                }
                 const auto it = dot == std::string::npos ? parts.end() : parts.find(s.substr(0, dot));
                 if (it == parts.end())
                     continue;
@@ -684,15 +740,7 @@ std::vector<Warning> load_circuit(const json &j, const fs::path &folder, const L
                     net_of[{it->first, it->second.info->find_pin(pins[i])}] = names[i];
             }
         }
-        for (const auto &[ref, p] : parts) {
-            if (!is_jumper(*p.info))
-                continue;
-            std::vector<std::pair<int, int>> pairs;
-            try {
-                pairs = jumper_pairs(*p.info, p.params.str("shunts"));
-            } catch (const std::exception &e) {
-                fail(ref + ": " + e.what());
-            }
+        const auto join = [&](const std::string &ref, const std::vector<std::pair<int, int>> &pairs) {
             for (const auto &[a, b] : pairs) {
                 const auto x = net_of.find({ref, a}), y = net_of.find({ref, b});
                 if (x == net_of.end() || y == net_of.end())
@@ -704,15 +752,32 @@ std::vector<Warning> load_circuit(const json &j, const fs::path &folder, const L
                     std::swap(u, v);
                 joined[v] = u;
             }
+        };
+        for (const auto &[ref, p] : parts) {
+            if (!is_jumper(*p.info))
+                continue;
+            try {
+                join(ref, jumper_pairs(*p.info, p.params.str("shunts")));
+            } catch (const std::exception &e) {
+                fail(ref + ": " + e.what());
+            }
         }
+        for (const auto &[ref, l] : left_out)
+            join(ref, l.joins);
     }
 
     std::map<std::string, int> nets;
+    std::set<std::string> beside_left_out; // nets that parts left out of the simulation also meet
     for (const auto &[range, members] : j.at("nets").items()) {
         auto names = expand_range(range);
         for (const json &member : members) {
             std::string s = member;
             auto dot = s.find('.');
+            if (dot != std::string::npos && left_out.contains(s.substr(0, dot))) {
+                for (const std::string &n : names)
+                    beside_left_out.insert(root(n));
+                continue;
+            }
             auto it = parts.find(s.substr(0, dot));
             if (dot == std::string::npos || it == parts.end())
                 fail("net '" + range + "': unknown component in '" + s + "'");
@@ -1396,9 +1461,15 @@ std::vector<Warning> load_circuit(const json &j, const fs::path &folder, const L
             sim.connect(id, i, engine.pins()[i]);
         sim.set_solver(id);
     }
+    // An input that only a part left out of the simulation drives is as the designer meant it.
+    std::set<int> quiet;
+    for (const std::string &n : beside_left_out)
+        if (const auto it = nets.find(n); it != nets.end())
+            quiet.insert(it->second);
     for (const auto &[ref, p] : parts)
         for (std::size_t i = 0; i < p.nets.size(); i++)
             if (p.info->pins[i].type == "in" && p.info->pins[i].rests.empty() && !engine.has(p.nets[i]) &&
+                !quiet.contains(p.nets[i]) &&
                 (p.nets[i] < 0 || (!sources.contains(p.nets[i]) && !pulls.contains(p.nets[i]))))
                 problem(ref, "floating-input", "input " + p.info->pins[i].name + " is not driven by anything");
     return problems;

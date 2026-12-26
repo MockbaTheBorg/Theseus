@@ -1,0 +1,15 @@
+{
+  "api": 1,
+  "name": "barrel-jack",
+  "title": "Barrel jack for the plug of a power supply, with a switch that opens when the plug goes in",
+  "drawer": "Connectors",
+  "prefix": "J",
+  // Only a place to connect wires. It does nothing in the simulation: the supply symbols feed the circuit.
+  "behavior": {"connector": true},
+  "kicad": {"symbol": "Connector:Barrel_Jack_Switch", "footprint": "Connector_BarrelJack:BarrelJack_Horizontal"},
+  "pins": [
+    {"name": "Tip", "number": 1, "type": "passive"},
+    {"name": "Sleeve", "number": 2, "type": "passive"},
+    {"name": "Switch", "number": 3, "type": "passive"}
+  ]
+}

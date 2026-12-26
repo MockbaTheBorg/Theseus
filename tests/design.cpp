@@ -972,6 +972,47 @@ void connectors(const Library &lib) {
     CHECK(run.find_net("VCC") >= 0 && run.find_net("X") < 0); // a supply keeps its name
 }
 
+// Parts left out of the simulation: they stay in the design, cost nothing, and the pins they join are one net.
+void left_out(const Library &lib) {
+    const ModuleInfo &gate = lib.info("74ls04"), &guard = lib.info("ds1210");
+    CHECK(gate.find_param("simulate") && gate.find_param("simulate")->value == "true" && gate.find_param("joins"));
+    CHECK(guard.find_param("simulate")->value == "false" && guard.find_param("joins")->value == "VCCI-VCCO, CE-CEO");
+    CHECK(!lib.info("vcc").find_param("simulate") && !lib.info("oscilloscope").find_param("simulate"));
+    const auto circuit = [](const Json &u2_params) {
+        return Json{{"theseus", 1},
+                    {"components", {{"U1", {{"module", "74ls04"}}},
+                                    {"U2", {{"module", "ds1210"}, {"params", u2_params}}},
+                                    {"X1", {{"module", "oscillator-dip14"}, {"params", {{"simulate", "false"}}}}},
+                                    {"#VCC", {{"module", "vcc"}}},
+                                    {"#GND", {{"module", "gnd"}}}}},
+                    {"nets", {{"VCC", Json::array({"#VCC.1", "U1.VCC", "U2.VCCI", "X1.VCC"})},
+                              {"GND", Json::array({"#GND.1", "U1.GND", "U2.GND", "X1.GND"})},
+                              {"CLK", Json::array({"X1.OUT", "U1.1A"})},
+                              {"SEL", Json::array({"U1.1Y", "U2.CE"})},
+                              {"SELO", Json::array({"U2.CEO", "U1.2A"})},
+                              {"VOUT", Json::array({"U2.VCCO"})}}}};
+    };
+    Simulator run{{}};
+    const auto warnings = load_circuit(circuit(Json::object()), "", lib, {}, run);
+    CHECK(run.find_module("X1") < 0 && run.find_module("U2") < 0 && run.find_module("U1") >= 0);
+    CHECK(run.find_net("SEL") >= 0 && run.find_net("SELO") < 0 && run.find_net("VOUT") < 0); // joined
+    bool clock_floats = false; // only the oscillator drives U1's input, and it is left out on purpose
+    for (const Warning &w : warnings)
+        clock_floats |= w.code == std::string("floating-input") && w.message.find("1A") != std::string::npos;
+    CHECK(!clock_floats);
+    Simulator bad{{}};
+    bool refused = false;
+    try {
+        load_circuit(circuit(Json{{"joins", "VCCI-NOPE"}}), "", lib, {}, bad);
+    } catch (const std::exception &e) {
+        refused = std::string(e.what()).find("NOPE") != std::string::npos;
+    }
+    CHECK(refused);
+    Simulator on{{}};
+    load_circuit(circuit(Json{{"simulate", "true"}}), "", lib, {}, on);
+    CHECK(on.find_net("SELO") >= 0 && on.find_net("VOUT") >= 0); // a connector then, which joins nothing
+}
+
 void packages() {
     const fs::path dir = fs::current_path() / "packages" / "twopack";
     fs::create_directories(dir);
@@ -1073,6 +1114,10 @@ void shapes() {
     const Footprint &qfp = make("Package_QFP:TQFP-32_7x7mm_P0.8mm", 32);
     CHECK(pad(qfp, "1").at.x < 0 && pad(qfp, "1").at.y < 0 && pad(qfp, "9").at.y > 0 && pad(qfp, "17").at.x > 0 &&
           pad(qfp, "25").at.y < 0 && pad(qfp, "2").at.y - pad(qfp, "1").at.y == 80);
+    const Footprint &dsub = make("Connector_Dsub:DSUB-9_Pins_Horizontal_P2.77x2.84mm_EdgePinOffset4.94mm_Housed_MountingHolesOffset7.48mm", 10);
+    CHECK(!dsub.guessed && dsub.pads.size() == 11 && pad(dsub, "6").at.y == pad(dsub, "9").at.y && pad(dsub, "1").at.y == 0);
+    const Footprint &jack = make("Connector_BarrelJack:BarrelJack_Horizontal", 3);
+    CHECK(!jack.guessed && jack.pads.size() == 3 && pad(jack, "3").at.y > 0);
     const Footprint &idc = make("Connector_IDC:IDC-Header_2x20_P2.54mm_Vertical", 40);
     CHECK(pad(idc, "2").at == (Point{254, 0}) && pad(idc, "3").at == (Point{0, 254}) && pad(idc, "40").at == (Point{254, 4826}));
 }
@@ -1138,6 +1183,7 @@ int main(int argc, char **argv) {
     mounting_holes(lib, argv[2]);
     packages();
     connectors(lib);
+    left_out(lib);
     shapes();
     kicad(lib, argv[2]);
     std::printf("%s\n", failures ? "FAILED" : "design ok");

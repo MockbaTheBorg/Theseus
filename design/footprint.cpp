@@ -295,6 +295,20 @@ Footprint generated(const ModuleInfo &m) {
         }
         rectangle(f, f.body = {mm(1.5), mm(-3.4), mm(13.5), mm(8.4)});
         circle(f, {mm(7.5), mm(2.5)}, mm(3));
+    } else if (name.starts_with("Connector_Dsub:DSUB-9_") && name.find("Horizontal") != std::string::npos) {
+        // Lying at the edge of the board: pins 1 to 5 in the back row, 6 to 9 in front, and the shell held by two
+        // posts in holes 25 mm apart, as pad 0.
+        for (int i = 0; i < 5; i++)
+            f.pads.push_back(hole(std::to_string(i + 1), -2.77 * i, 0, 1.6, 1.0, i == 0));
+        for (int i = 0; i < 4; i++)
+            f.pads.push_back(hole(std::to_string(i + 6), -1.385 - 2.77 * i, 2.84, 1.6, 1.0));
+        for (const double x : {-5.54 - 12.5, -5.54 + 12.5})
+            f.pads.push_back(hole("0", x, 1.42, 4.0, 3.2));
+        rectangle(f, f.body = {mm(-5.54 - 15.4), mm(-1.5), mm(-5.54 + 15.4), mm(1.42 + 7.48 + 3)});
+    } else if (name.starts_with("Connector_BarrelJack:BarrelJack_Horizontal")) {
+        // The flat pins go into holes wide enough for them; the body reaches past the edge of the board.
+        f.pads = {hole("1", 0, 0, 4.0, 3.0, true), hole("2", -6, 0, 4.0, 3.0), hole("3", -3, 4.7, 4.0, 3.0)};
+        rectangle(f, f.body = {mm(-14.2), mm(-4.5), mm(0.8), mm(4.5)});
     } else if (name.starts_with("Crystal:Crystal_HC49")) {
         f.pads = {hole("1", 0, 0, 1.5, 0.8), hole("2", 4.88, 0, 1.5, 0.8)};
         rectangle(f, f.body = {mm(-3.09), mm(-2.33), mm(7.97), mm(2.33)});
