@@ -111,6 +111,22 @@ else()
   message(STATUS "MiniMax8085 files not found in extras/local/minimax8085: its tests skipped")
 endif()
 
+# Simple8085: the Explorer/85 monitor greets after a key, and Microsoft BASIC calculates, with the ROM of the
+# project. Its serial port is bit-banged, so each answer waits until the program listens again.
+set(simple85 ${local}/simple8085/hardware/rom-image.bin)
+if(EXISTS ${simple85})
+  foreach(corner min typ max)
+    add_test(NAME simple8085-${corner} COMMAND theseus run ${circuits}/simple8085/simple8085.theseus
+             --corner ${corner} --set U3.image=${simple85} --timeout 5s --run 700ms --send " " --expect "."
+             --run 100ms --send "B\\r" --expect "size? " --run 100ms --send "\\r" --expect "width? " --run 100ms
+             --send "\\r" --expect "Ok" --run 100ms --send "PRINT 6*7\\r" --expect " 42 ")
+    set_tests_properties(simple8085-${corner} PROPERTIES PASS_REGULAR_EXPRESSION "EXPLORER-85.*\r\n 42 \r\n"
+                         FAIL_REGULAR_EXPRESSION "error:")
+  endforeach()
+else()
+  message(STATUS "Simple8085 files not found in extras/local/simple8085: its tests skipped")
+endif()
+
 # The 68k nano with a check of our own in its ROMs: the RAM, the UART in loopback, the card, and an interrupt
 # autovectored by VPA. Needs the GNU assembler for m68k. The interrupt acknowledge selects the RAM and the card
 # at once: their bus conflicts on D0 to D7 are those of the real board.

@@ -1,0 +1,19 @@
+{
+  "api": 1,
+  "name": "1n4001",
+  "title": "Rectifier diode, 50 V, 1 A",
+  "drawer": "Discrete",
+  "prefix": "D",
+  "symbol": {"use": "diode", "units": [["1", "2"]], "power": []},
+  "kicad": {"symbol": "Diode:1N4001", "footprint": "Diode_THT:D_DO-41_SOD81_P10.16mm_Horizontal"},
+  "packages": [{"footprint": "Diode_SMD:D_SMA"}],
+  "behavior": {
+    "analog": [
+      {"type": "diode", "pins": ["A", "K"], "is": 7e-09, "n": 1.8, "rs": 0.034, "cj": 1.5e-11, "tt": 4e-06, "breakdown": 50, "max_amperes": 1, "watts": 3}
+    ]
+  },
+  "pins": [
+    {"name": "K", "number": 1, "type": "passive"},
+    {"name": "A", "number": 2, "type": "passive"}
+  ]
+}

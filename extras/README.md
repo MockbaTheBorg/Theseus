@@ -8,6 +8,7 @@ Demonstration computers, with the tools for their disks. Nothing else in Theseus
 - `circuits/basic-52`: an 80C32 with Intel's BASIC-52.
 - `circuits/68k-nano`: Matt Sarnoff's 68k nano, a 68000 computer with a CompactFlash card.
 - `circuits/minimax8085`: Sergey Kiselev's MiniMax8085, with its monitor and two BASICs.
+- `circuits/simple8085`: Tom Nisbet's Simple8085, with the Explorer/85 monitor and Microsoft BASIC.
 - `tools/cpm_card.py` and `circuits/searle-cpm-sd/mkimage.py`: the files on a card image, and a new card image.
 - `tools/fat16_card.py`: a card image with a FAT16 partition and files, for the 68k nano.
 
@@ -25,6 +26,7 @@ to `extras/local/`, which git does not keep.
 | `BASIC52.HEX`, version 1.3 | assemble it, or get its HEX file | `extras/local/basic52/` |
 | the `code` folder of the 68k nano | https://github.com/74hc595/68k-nano | `extras/local/68k-nano/code/` |
 | the MiniMax8085 project | https://github.com/skiselev/minimax8085 | `extras/local/minimax8085/` |
+| the Simple8085 project | https://github.com/TomNisbet/Simple8085 | `extras/local/simple8085/` |
 
 The computer with an SD card and the CP/M computers with an 8080A or an 8085A also need `z80asm` and `python3`.
 The 68k nano needs `vasmm68k_mot`, the 68000 assembler of vasm, from its binary releases at
@@ -52,6 +54,8 @@ adds the tests of this folder to `ctest`. CMake tells which of them it leaves ou
 - `minimax8085-*`: MON85 starts and Tiny BASIC runs a program with minimum, typical and maximum delays; IMSAI
   8K BASIC calculates; and the monitor answers at 9600 baud with the other clock of the GAL16V8. Need the
   MiniMax8085 project.
+- `simple8085-*`: the monitor greets and Microsoft BASIC calculates, with minimum, typical and maximum delays.
+  Need the Simple8085 project.
 - `wire-*`, `board-*`, `pcb-searle-cpm-sio0*`: these computers on protoboards that Theseus has wired itself, and
   the SIO/0 computer on a board that Theseus has arranged and routed.
 
@@ -276,3 +280,32 @@ Left out: the RS-232 drivers, the DS1210 that keeps the RAM alive on a battery, 
 The RAM comes up with random contents, so type NEW first in 8K BASIC.
 
 SID goes only to the header P2, as on the real board. It floats, and Theseus warns about that.
+
+## Simple8085
+
+`extras/circuits/simple8085` is Tom Nisbet's Simple8085, drawn from its KiCad schematic:
+
+- an 8085A with a 6.144 MHz crystal, a 74LS573 for the low address byte;
+- RAM from 0000 to 7FFF in a 62256, ROM from 8000 to FFFF in a 28C256;
+- a flip-flop that chooses the ROM everywhere from reset until the first read with A15 high, so the jump at
+  8000 runs at reset;
+- a serial port bit-banged on SID and SOD at 9600 baud, with an LED on SOD. J1 is the FTDI adapter.
+
+1. Download the project from https://github.com/TomNisbet/Simple8085 to `extras/local/simple8085/`.
+2. Copy its ROM into the folder of the circuit:
+
+   ```
+   mkdir -p extras/circuits/simple8085/memory
+   cp extras/local/simple8085/hardware/rom-image.bin extras/circuits/simple8085/memory/rom.bin
+   ```
+
+3. Open the circuit and press F5. After the reset press the space bar: the monitor greets with its prompt `.`.
+4. Type `B` and Enter for Microsoft BASIC, and Enter at its two questions.
+
+The program reads the serial port only while it waits for a key, so a key that comes while it still writes
+can be lost. Type at your own pace.
+
+Two warnings are real:
+
+- SOD drives the LED with more current than the 8085A allows.
+- BASIC reads port F0, where this board has nothing, so the data bus floats.
