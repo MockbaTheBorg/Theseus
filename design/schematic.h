@@ -75,6 +75,8 @@ bool unit_has(int unit_of_item, int unit); // item belongs to this unit, or to a
 std::string supply_net(const Part &, const SymbolStore &);
 // A parameter of a part, or else its default; empty if the module has no such parameter.
 std::string param_of(const Part &, const SymbolStore &, const std::string &name);
+// Whether protoboards and printed circuit boards have the part: not when its parameter "board" is off.
+bool on_boards(const Part &, const SymbolStore &);
 
 // A switch that connects one of several contacts, by the "selector" of its module.json. Positions count from 1.
 struct Selector {

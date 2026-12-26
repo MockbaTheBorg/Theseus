@@ -300,7 +300,7 @@ Pcb with_sheet(const Schematic &s, Pcb b, const SymbolStore &store) {
     for (const Part &p : s.parts) {
         const ModuleInfo *m = store.module(p.module);
         const std::string name = name_of(p, store);
-        if (!m || is_hardware(*m) || !seen.insert(name).second)
+        if (!m || is_hardware(*m) || !on_boards(p, store) || !seen.insert(name).second)
             continue;
         if (there.contains(name))
             continue;

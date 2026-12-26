@@ -733,6 +733,19 @@ behind it gets VCC and its select, as while VCC is good.
 Decoupling capacitors cost nothing: a capacitor across an ideal supply does not slow the simulation. There is no
 need to leave them out.
 
+### Parts only in the simulation
+
+The other way round, some parts stand for something that is not on the board: a terminal on the serial lines, a
+floppy drive on its cable. Turn off "board" in their properties.
+
+- Protoboards and printed circuit boards leave the part out. Their checks do not miss it.
+- If a board already has the part, its check says so: delete it from the board.
+- The simulation of the schematic has the part as before. The simulation of a board does not, as the board has
+  no such part.
+
+Instruments and other parts without a footprint get a pin header on a printed circuit board, to plug them in,
+unless "board" is off. The floppy drive has "board" off unless you turn it on.
+
 ### Warnings
 
 Theseus reports:
@@ -1304,6 +1317,7 @@ connector.
 - INDEX, TRK00, WPT, RDATA and DSKCHG are open collector: they need pull-up resistors. DSKCHG goes high at the
   first step with a disk in the drive.
 - Steps less than 3 ms apart are reported.
+- Boards leave it out, as it is on a cable. Turn on "board" to give it a header.
 
 The drive is on the control panel, seen from the front. Its light is on while the drive is selected and its
 motor turns. The slot shows whether a disk is in it, and the name of its file is below.

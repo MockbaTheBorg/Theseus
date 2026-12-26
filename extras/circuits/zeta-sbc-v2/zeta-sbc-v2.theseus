@@ -7,7 +7,7 @@
   "panel": [
     {"at":[20,20],"name":"PWR","ref":"D2"},
     {"at":[80,20],"name":"HALT","ref":"D3"},
-    {"at":[160,10],"name":"RESET","ref":"SW1"}
+    {"at":[160,10],"key":"F12","name":"RESET","ref":"SW1"}
   ],
   "parts": [
     {"at":[8128,11430],"module":"z80","ref":"U1"},
@@ -96,7 +96,7 @@
     {"at":[115570,37338],"module":"vcc","ref":"#PWR"},
     {"at":[115570,42164],"module":"gnd","ref":"#PWR"},
     {"at":[8128,51816],"module":"floppy-drive","params":{"image":"memory/floppy.img"},"ref":"FD1"},
-    {"at":[17018,50292],"module":"serial-terminal","params":{"baud":"38400"},"ref":"TERM1"},
+    {"at":[17018,50292],"module":"serial-terminal","params":{"baud":"38400","board":"false"},"ref":"TERM1"},
     {"at":[23622,50292],"module":"jumper-1x02","params":{"shunts":"1-2"},"ref":"JP1"},
     {"at":[30988,50292],"module":"button","ref":"SW1"},
     {"at":[38100,50292],"module":"crystal","params":{"frequency":"32768","simulate":"false"},"ref":"X1"},
@@ -1343,7 +1343,7 @@
     {"at":[50800,3556],"size":127,"text":"WD37C65 at 28-38 for a 3.5\" drive, 8255 at 60, 16550 at 68, DS1302 on the bits of port 70."},
     {"at":[50800,4572],"size":127,"text":"Faint parts are on the board but not in the simulation: the DS1210 (the dashed lines are what the simulation"},
     {"at":[50800,5588],"size":127,"text":"joins instead), the MAX202 with its pump, the 16 MHz can of the FDC and the 32 kHz crystal of the DS1302."},
-    {"at":[50800,6604],"size":127,"text":"FD1 is the drive on the cable of P5, and TERM1 the terminal on the TTL side of the UART: they are not on the board."},
+    {"at":[50800,6604],"size":127,"text":"FD1 is the drive on the cable of P5, and TERM1 the terminal on the TTL side of the UART: only the simulation has them."},
     {"at":[50800,7620],"size":127,"text":"RomWBW and its disk images are not part of Theseus: extras/README.md tells where they come from."}
   ],
   "no_connects": [

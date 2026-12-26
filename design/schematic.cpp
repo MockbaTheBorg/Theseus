@@ -165,6 +165,11 @@ std::string param_of(const Part &x, const SymbolStore &store, const std::string 
     return i ? i->value : std::string();
 }
 
+bool on_boards(const Part &x, const SymbolStore &store) {
+    const std::string on = param_of(x, store, "board");
+    return on != "false" && on != "0";
+}
+
 std::optional<Selector> selector_of(const Part &x, const SymbolStore &store) {
     const ModuleInfo *m = store.module(x.module);
     if (!m || !m->behavior.contains("selector"))

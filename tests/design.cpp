@@ -1008,6 +1008,38 @@ void left_out(const Library &lib) {
         refused = std::string(e.what()).find("NOPE") != std::string::npos;
     }
     CHECK(refused);
+    // The other way: parts that only the simulation has, which the boards leave out.
+    CHECK(lib.info("serial-terminal").find_param("board") && lib.info("floppy-drive").find_param("board")->value == "false");
+    SymbolStore store(lib);
+    Schematic sheet;
+    const auto add = [&](const char *ref, const char *module, std::map<std::string, std::string> params = {}) {
+        Part &q = sheet.parts.emplace_back();
+        q.ref = ref, q.module = module, q.params = std::move(params);
+        q.place.at = {static_cast<int>(sheet.parts.size()) * 5080, 0};
+    };
+    add("R1", "resistor");
+    add("TERM1", "serial-terminal", {{"board", "false"}});
+    add("FD1", "floppy-drive");
+    add("U1", "74ls04", {{"simulate", "false"}}); // only on the boards
+    CHECK(!on_boards(sheet.parts[1], store) && !on_boards(sheet.parts[2], store) && on_boards(sheet.parts[3], store));
+    const Pcb pcb = with_sheet(sheet, {}, store);
+    std::set<std::string> placed;
+    for (const PcbPart &q : pcb.parts)
+        placed.insert(q.ref);
+    CHECK(placed.contains("R1") && placed.contains("U1") && !placed.contains("TERM1") && !placed.contains("FD1"));
+    for (const Problem &q : compare(sheet, pcb, store).problems)
+        CHECK(q.where != "TERM1" && q.where != "FD1");
+    Pcb stray = pcb;
+    PcbPart &old = stray.parts.emplace_back(PcbPart{});
+    old.ref = "TERM1", old.module = "serial-terminal";
+    bool told = false;
+    for (const Problem &q : compare(sheet, stray, store).problems)
+        told |= q.where == "TERM1" && q.text.find("only in the simulation") != std::string::npos;
+    CHECK(told);
+    Protoboard proto = with_missing_parts(sheet, {}, store);
+    for (const BoardPart &q : proto.parts)
+        CHECK(q.ref != "TERM1" && q.ref != "FD1");
+
     Simulator on{{}};
     load_circuit(circuit(Json{{"simulate", "true"}}), "", lib, {}, on);
     CHECK(on.find_net("SELO") >= 0 && on.find_net("VOUT") >= 0); // a connector then, which joins nothing

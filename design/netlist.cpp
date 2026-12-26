@@ -177,8 +177,12 @@ Wiring wiring(const Schematic &s, const std::vector<Contact> &contacts, const st
     for (const auto &[net, pins] : sheet.circuit.at("nets").items())
         for (const std::string pin : pins)
             w.wanted[pin] = net;
+    for (const Part &p : s.parts)
+        if (!on_boards(p, store))
+            w.simulation_only.insert(p.ref);
     for (const auto &[ref, c] : sheet.circuit.at("components").items())
-        w.sheet_refs.insert(ref);
+        if (!w.simulation_only.contains(ref))
+            w.sheet_refs.insert(ref);
     w.contacts = contacts;
     for (const Part *p : parts)
         w.board_refs.insert(is_supply_symbol(p->module) ? "#" + supply_net(*p, store) : p->ref);
@@ -247,7 +251,8 @@ Comparison compare_contacts(const Schematic &s, NetBuilder &n, const std::vector
         }
     for (const std::string &ref : w.board_refs)
         if (!w.sheet_refs.contains(ref))
-            out.problems.push_back({plain(ref), "is on the board but not in the schematic"});
+            out.problems.push_back({plain(ref), w.simulation_only.contains(ref) ? "is only in the simulation: delete it from the board"
+                                                                               : "is on the board but not in the schematic"});
 
     for (const Part *p : parts)
         for (const Part &q : s.parts)

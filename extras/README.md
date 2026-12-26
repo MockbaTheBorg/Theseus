@@ -428,8 +428,8 @@ left out of the simulation, which draws them faint:
 - the crystal of the DS1302, which keeps the time of the simulation.
 
 The connectors are on the sheet too. FD1 is the drive on the cable of P5, and TERM1 the terminal on the TTL side
-of the UART. A printed circuit board gives them pin headers, as it gives all parts without a footprint; delete
-those headers from it. The mounting holes are a part of the printed circuit board, not of the sheet.
+of the UART: only the simulation has them, and boards leave them out. The mounting holes are a part of the
+printed circuit board, not of the sheet.
 
 1. Download the RomWBW package from https://github.com/wwarthen/RomWBW/releases and unpack it to
    `extras/local/romwbw/`.

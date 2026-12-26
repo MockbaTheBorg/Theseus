@@ -196,7 +196,14 @@ ModuleInfo parse_module(const json &j, const fs::path &file, const fs::path &roo
             ParamInfo &o = m.params.emplace_back();
             o.name = "joins";
             o.help = "When the simulation leaves the part out: pairs of its pins that are then one net, such as "
-                     "VCCI-VCCO, CEI-CEO, for a part that something passes through";
+                     "VCCI-VCCO, CE-CEO, for a part that something passes through";
+        }
+        // And a part that only the simulation needs, such as a drive on a cable, can stay off the boards.
+        if (!is_supply_symbol(m.name) && !m.find_param("board")) {
+            ParamInfo &b = m.params.emplace_back();
+            b.name = "board";
+            b.value = "true";
+            b.help = "Off: the part is only in the simulation, and protoboards and printed circuit boards leave it out";
         }
         return m;
     } catch (const std::exception &e) {

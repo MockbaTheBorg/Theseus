@@ -74,6 +74,7 @@ struct Wiring {
     std::map<std::string, std::string> wanted; // net of the sheet by pin
     std::vector<Contact> contacts;
     std::set<std::string> board_refs, sheet_refs;
+    std::set<std::string> simulation_only; // parts of the sheet that the boards leave out
 };
 // A resistor the other way round is the same circuit: such parts follow what the rest of their nets says.
 Wiring wiring(const Schematic &, const std::vector<Contact> &, const std::vector<const Part *> &parts, NetBuilder &,
