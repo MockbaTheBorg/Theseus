@@ -10,6 +10,8 @@ Demonstration computers, with the tools for their disks. Nothing else in Theseus
 - `circuits/minimax8085`: Sergey Kiselev's MiniMax8085, with its monitor and two BASICs.
 - `circuits/simple8085`: Tom Nisbet's Simple8085, with the Explorer/85 monitor and Microsoft BASIC.
 - `circuits/pmi-80`: Tomas Pavlovic's replica of the PMI-80, an 8080 trainer with a keyboard and a display.
+- `circuits/radio-86rk`: Sergey Kiselev's Radio-86RK, an 8080 computer with a screen and a keyboard.
+- `circuits/zeta-sbc-v2`: Sergey Kiselev's Zeta SBC V2, a Z80 computer with a floppy drive, which runs RomWBW.
 - `tools/cpm_card.py` and `circuits/searle-cpm-sd/mkimage.py`: the files on a card image, and a new card image.
 - `tools/fat16_card.py`: a card image with a FAT16 partition and files, for the 68k nano.
 
@@ -30,6 +32,7 @@ to `extras/local/`, which git does not keep.
 | the Simple8085 project | https://github.com/TomNisbet/Simple8085 | `extras/local/simple8085/` |
 | the PMI-80 replica | https://github.com/TomasPavlovicPavlo/PMI-80 | `extras/local/pmi-80/` |
 | the Radio-86RK project | https://github.com/skiselev/radio-86rk | `extras/local/radio-86rk/` |
+| `RomWBW-v3.6.0-Package.zip`, unpacked | https://github.com/wwarthen/RomWBW/releases | `extras/local/romwbw/` |
 
 The computer with an SD card and the CP/M computers with an 8080A or an 8085A also need `z80asm` and `python3`.
 The 68k nano needs `vasmm68k_mot`, the 68000 assembler of vasm, from its binary releases at
@@ -63,6 +66,8 @@ adds the tests of this folder to `ctest`. CMake tells which of them it leaves ou
   `pmi-80-program` types a program on the keys, runs it and reads its result. Need the PMI-80 replica.
 - `radio-86rk-*`: the monitor greets on the screen with minimum and typical delays; `radio-86rk-keys` types a
   command on the keys and reads the dump it shows. Need the Radio-86RK project.
+- `zeta-sbc-v2-*`: RomWBW starts CP/M from its ROM disk, which lists its files, with minimum, typical and
+  maximum delays; `zeta-sbc-v2-floppy` boots CP/M from a floppy, saves a file and finds it. Need RomWBW.
 - `wire-*`, `board-*`, `pcb-searle-cpm-sio0*`: these computers on protoboards that Theseus has wired itself, and
   the SIO/0 computer on a board that Theseus has arranged and routed.
 
@@ -400,3 +405,53 @@ These warnings are real:
 
 At the maximum delays the 74198 loads its dots one dot late: the delays of the 7492 and the 7408 add up to more
 than half a dot, so the letters lose a column.
+
+## Zeta SBC V2
+
+`extras/circuits/zeta-sbc-v2` is Sergey Kiselev's Zeta SBC V2, drawn from its KiCad netlist:
+
+- a Z80 at 8 MHz, with 512 KB of flash in an SST39SF040 and 512 KB of RAM;
+- a memory map of four banks of 16 KB, each of which shows any page of the flash or the RAM. Two 74LS670 keep
+  the pages; after a reset the first page of the flash is in all four banks;
+- a 16550 UART at 38400 baud, a Z80 CTC for a timer and the interrupts, and an 8255;
+- a WD37C65 floppy disk controller, with FD1, a 3.5" drive of 1.44 MB, on its cable;
+- a DS1302 clock with its battery, on the bits of port 70h.
+
+Left out:
+
+- the DS1210 that keeps the RAM on the battery: the RAM takes VCC, and its select comes straight from the
+  decoder;
+- the MAX202 and the serial connector: the terminal sits on the TTL side of the UART;
+- the 16 MHz can of the floppy disk controller, whose CLK1 is grounded: the model keeps its own time;
+- the crystal of the DS1302, which keeps the time of the simulation;
+- the parallel port with its jumper JP2, and the connectors.
+
+1. Download the RomWBW package from https://github.com/wwarthen/RomWBW/releases and unpack it to
+   `extras/local/romwbw/`.
+2. Copy its ROM and a floppy image into the folder of the circuit:
+
+   ```
+   mkdir -p extras/circuits/zeta-sbc-v2/memory
+   cp extras/local/romwbw/Binary/ZETA2_std.rom extras/circuits/zeta-sbc-v2/memory/rom.bin
+   cp extras/local/romwbw/Binary/fd144_cpm22.img extras/circuits/zeta-sbc-v2/memory/floppy.img
+   ```
+
+3. Open the circuit and press F5. The terminal shows the RomWBW banner, the devices it found, and then
+   `Boot [H=Help]:`. This takes about 8 seconds of simulated time.
+4. Type `C` and Enter for CP/M 2.2 from the ROM, or `2` and Enter for CP/M from the floppy. `H` lists the other
+   choices.
+
+Without `floppy.img` the drive is empty, and everything else works. What CP/M writes on the floppy goes back into
+`floppy.img` when the simulation stops. The control panel has the PWR and HALT LEDs and the reset button, which
+F12 presses. With JP1 open, RomWBW looks for its console on the parallel port.
+
+The simulation runs at about a third of real time.
+
+These warnings are real:
+
+- While RomWBW looks for a ParPortProp on the 8255, it reads the parallel port with nothing on it.
+- RomWBW writes once into the flash while it starts, and the flash ignores it.
+- At power-up, before the reset clears the 74LS174, its outputs start a short transfer to the DS1302.
+
+At the maximum delays the select of the CTC changes too close to its clock.
+

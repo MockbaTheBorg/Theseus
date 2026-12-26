@@ -1246,6 +1246,36 @@ The 8275 CRT controller makes the timing of a screen of characters from its char
 
 Not simulated in the 8275: the graphic character attributes, which show as blanks.
 
+### Floppy disks
+
+The WD37C65 is a floppy disk controller: the commands of the µPD765A, with a data separator and the
+registers of a PC AT.
+
+- SPECIFY, SENSE DRIVE STATUS, SENSE INTERRUPT STATUS, SEEK, RECALIBRATE, READ DATA, WRITE DATA, both also
+  for deleted data, READ ID and FORMAT A TRACK, in MFM;
+- multi-track transfers, skipping of deleted sectors, TC, and the errors of the status registers: missing marks,
+  wrong cylinders, CRC errors and overruns;
+- transfers by DMA or by the CPU, which polls the main status register;
+- the base mode after a reset, and the AT mode after the first write to the Operations Register (LDOR). Then
+  DS1, DS2, MO1 and MO2 come from that register, its bit 2 is a soft reset, and TC counts only with DACK;
+- the data rate from the Control Register (LDCR): 500, 300 or 250 kb/s.
+
+Not simulated in the WD37C65: READ A TRACK, the SCAN commands, FM, precompensation and the head load times.
+Its clocks are not looked at: it keeps its own time, as from 16 MHz on CLK1.
+
+`floppy-drive` is a 3.5" drive with the 34-pin interface of a PC. Its pins have the numbers of that
+connector.
+
+- Its disk is an image of a disk that a PC formatted: 720 KB or 1.44 MB. With no `image` the drive is empty.
+- The disk keeps flux transitions, so the controller reads and writes it bit by bit.
+- What the controller writes stays on the disk as it was written. The sectors that the drive can read back go
+  into the image, which is saved when the run stops.
+- `select` chooses drive A or B: the jumper of the drive, or the twist of its cable. `protect` protects the
+  disk against writing.
+- INDEX, TRK00, WPT, RDATA and DSKCHG are open collector: they need pull-up resistors. DSKCHG goes high at the
+  first step with a disk in the drive.
+- Steps less than 3 ms apart are reported.
+
 ### W65C02S
 
 The W65C02S is the CMOS 6502 of WDC. Each clock is one bus cycle, as the datasheet draws it:
@@ -1484,6 +1514,16 @@ The DS1287 and DS12C887 start with the time of your computer, or with that of th
 on while the circuit has no supply.
 
 They start as chips that have been in use: running, with BCD and 24 hours.
+
+The DS1302 talks over three wires: CE, SCLK and I/O. It also starts with the time of your computer or of
+`time`, and it keeps its 31 bytes of RAM in `image`.
+
+- Commands, single bytes and bursts of the clock or the RAM, as in the datasheet;
+- CH in the seconds stops the clock, and WP in the control register blocks writes;
+- 12 or 24 hours, and the day of the week that the program set.
+
+Not simulated in the DS1302: its crystal, which can be left out, and the trickle charger, which only keeps the
+byte written to it. The time starts again from `time` at each run.
 
 ### Video monitor
 

@@ -176,6 +176,29 @@ else()
   message(STATUS "Radio-86RK files not found in extras/local/radio-86rk: its tests skipped")
 endif()
 
+# Zeta SBC V2 with RomWBW: CP/M from the ROM disk lists its files with minimum, typical and maximum delays; CP/M
+# from a floppy saves a file and finds it in the directory. The image is not written back.
+set(romwbw ${local}/romwbw/Binary)
+if(EXISTS ${romwbw}/ZETA2_std.rom)
+  set(zeta_circuit ${circuits}/zeta-sbc-v2/zeta-sbc-v2.theseus --set U2.image=${romwbw}/ZETA2_std.rom --timeout 20s)
+  foreach(corner min typ max)
+    add_test(NAME zeta-sbc-v2-${corner} COMMAND theseus run ${zeta_circuit} --corner ${corner}
+             --expect "Boot [H=Help]: " --run 100ms --send "C\\r" --expect "B>" --run 100ms
+             --send "DIR B:PIP.COM\\r" --expect "PIP      COM")
+    set_tests_properties(zeta-sbc-v2-${corner} PROPERTIES PASS_REGULAR_EXPRESSION "CP/M-80 v2.2.*B: PIP      COM"
+                         FAIL_REGULAR_EXPRESSION "error:")
+  endforeach()
+  if(EXISTS ${romwbw}/fd144_cpm22.img)
+    add_test(NAME zeta-sbc-v2-floppy COMMAND theseus run ${zeta_circuit} --set FD1.image=${romwbw}/fd144_cpm22.img
+             --expect "Boot [H=Help]: " --run 100ms --send "2\\r" --expect "A>" --run 100ms
+             --send "SAVE 4 HELLO.COM\\r" --expect "A>" --run 100ms --send "DIR HELLO.*\\r" --expect "HELLO    COM")
+    set_tests_properties(zeta-sbc-v2-floppy PROPERTIES PASS_REGULAR_EXPRESSION "A: HELLO    ASM : HELLO    COM"
+                         FAIL_REGULAR_EXPRESSION "error:|Bdos Err")
+  endif()
+else()
+  message(STATUS "RomWBW files not found in extras/local/romwbw: the Zeta SBC V2 tests skipped")
+endif()
+
 # The 68k nano with a check of our own in its ROMs: the RAM, the UART in loopback, the card, and an interrupt
 # autovectored by VPA. Needs the GNU assembler for m68k. The interrupt acknowledge selects the RAM and the card
 # at once: their bus conflicts on D0 to D7 are those of the real board.

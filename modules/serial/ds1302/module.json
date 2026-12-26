@@ -1,0 +1,26 @@
+{
+  "api": 1,
+  "name": "ds1302",
+  "title": "DS1302 clock and calendar with 31 bytes of RAM, on a three-wire serial interface",
+  "drawer": "Interface",
+  "prefix": "U",
+  "logic": "cmos",
+  "behavior": {"native": "module.so"},
+  "kicad": {"symbol": "Timer_RTC:DS1302+", "footprint": "Package_DIP:DIP-8_W7.62mm"},
+  "packages": [{"footprint": "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"}],
+  "writes_back": "image",
+  "params": {
+    "time": {"default": "now", "help": "When the simulation starts: now, or a time like 2026-12-31 23:59:00"},
+    "image": {"default": "", "file": true, "help": "The 31 bytes of RAM. Kept when the simulation stops"}
+  },
+  "pins": [
+    {"name": "VCC2", "number": 1, "type": "power", "volts": [2.0, 5.5]},
+    {"name": "X1", "number": 2, "type": "nc"},
+    {"name": "X2", "number": 3, "type": "nc"},
+    {"name": "GND", "number": 4, "type": "ground"},
+    {"name": "CE", "number": 5, "type": "in"},
+    {"name": "I/O", "number": 6, "type": "bidir"},
+    {"name": "SCLK", "number": 7, "type": "in"},
+    {"name": "VCC1", "number": 8, "type": "passive"}
+  ]
+}

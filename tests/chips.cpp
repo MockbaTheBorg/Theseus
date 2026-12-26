@@ -1,6 +1,7 @@
 // Memories, timers, interfaces and clocks, each alone on the bench with its pins driven by hand.
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include <cstdio>
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -29,9 +30,11 @@ struct Rig {
     const ModuleInfo &info;
     Hand *hand;
 
-    // `high` names the inputs that rest at a high level.
+    // `high` names the inputs that rest at a high level. `more` adds parts to the circuit, and `free` names the
+    // inputs that those parts drive.
     Rig(const char *module, const std::vector<std::string> &high, theseus::Json params = theseus::Json::object(),
-        Corner corner = Corner::Max, double vpp = 12)
+        Corner corner = Corner::Max, double vpp = 12, const std::function<void(theseus::Json &)> &more = {},
+        const std::vector<std::string> &free = {})
         : sim({.corner = corner}), info(lib->info(module)) {
         theseus::Json c{{"theseus", 1}};
         c["components"] = {{"B", {{"module", "battery"}, {"params", {{"volts", "5"}}}}},
@@ -45,6 +48,8 @@ struct Rig {
             c["nets"][p.type == "power" ? power : p.type == "ground" ? "GND" : p.name == "VPP" ? "VPP" : "N_" + p.name]
                 .push_back("U1." + p.name);
         }
+        if (more)
+            more(c);
         load_circuit(c, "", *lib, {}, sim);
         auto own = std::make_unique<Hand>();
         hand = own.get();
@@ -54,7 +59,7 @@ struct Rig {
                 sim.connect(id, static_cast<int>(i), sim.find_net("N_" + info.pins[i].name));
         sim.start();
         for (const PinInfo &p : info.pins)
-            if (p.type == "in")
+            if (p.type == "in" && std::find(free.begin(), free.end(), p.name) == free.end())
                 set(p.name, std::find(high.begin(), high.end(), p.name) != high.end());
         wait(2000);
     }
@@ -1180,6 +1185,171 @@ void gals() {
     }
 }
 
+// ---- DS1302
+
+struct Rtc1302Rig : Rig {
+    Rtc1302Rig() : Rig("ds1302", {}, {{"time", "2026-12-31 23:59:58"}}) {}
+    // A read lets go of I/O after the last rising edge, before the chip answers at the falling one.
+    void send(unsigned v, bool reading = false) {
+        for (int i = 0; i < 8; i++) {
+            bits("I/O", 1, v >> i & 1), wait(100), put("SCLK", 1, 300);
+            if (reading && i == 7)
+                open("I/O", 1), wait(50);
+            put("SCLK", 0, 300);
+        }
+    }
+    unsigned transfer(unsigned command, int value = -1) {
+        put("SCLK", 0, 100), put("CE", 1, 1100);
+        send(command, value < 0);
+        unsigned v = 0;
+        if (value >= 0) {
+            send(static_cast<unsigned>(value));
+        } else {
+            for (int i = 0; i < 8; i++) { // each bit comes out at a falling edge
+                v |= see("I/O", 1) << i;
+                put("SCLK", 1, 300), put("SCLK", 0, 300);
+            }
+        }
+        put("CE", 0, 500), open("I/O", 1);
+        return v;
+    }
+};
+
+// The time from the parameter, two seconds later; the RAM, and the write protection.
+void rtc_1302() {
+    Rtc1302Rig r;
+    r.transfer(0x8e, 0x00); // write protection off
+    CHECK(r.transfer(0x8d) == 0x26); // the year
+    CHECK(r.transfer(0x85) == 0x23); // the hour
+    r.transfer(0xc0, 0x5a);          // RAM byte 0
+    CHECK(r.transfer(0xc1) == 0x5a);
+    r.transfer(0x8e, 0x80);
+    r.transfer(0xc0, 0x11);          // ignored now
+    CHECK(r.transfer(0xc1) == 0x5a);
+    r.milli(2500);
+    CHECK(r.transfer(0x81) == 0x00); // 00:00:00 of the new year
+    CHECK(r.transfer(0x8d) == 0x27);
+    r.quiet();
+}
+
+// ---- WD37C65 with a floppy drive
+
+struct FloppyRig : Rig {
+    FloppyRig(const std::string &image)
+        : Rig("wd37c65", {"RD", "WR", "CS", "DACK", "LDOR", "LDCR"}, theseus::Json::object(), Corner::Typ, 12,
+              [&](theseus::Json &c) {
+                  c["components"]["FD"] = {{"module", "floppy-drive"}, {"params", {{"image", image}}}};
+                  const std::pair<const char *, const char *> joins[] = {
+                      {"RDD", "RDATA"}, {"IDX", "INDEX"},  {"TR00", "TRK00"}, {"WP", "WPT"},
+                      {"DS1", "DRVSA"}, {"MO1", "MOTEA"},  {"STEP", "STEP"},  {"DIRC", "DIR"},
+                      {"WE", "WGATE"},  {"WD", "WDATA"},   {"HS", "SIDE1"}};
+                  int n = 0;
+                  for (const auto &[ours, its] : joins) {
+                      c["nets"]["N_" + std::string(ours)].push_back("FD." + std::string(its));
+                      if (n < 4) { // the pull-ups of the drive's outputs
+                          const std::string r = "R" + std::to_string(++n);
+                          c["components"][r] = {{"module", "resistor"}, {"params", {{"ohms", "1k"}}}};
+                          c["nets"]["VCC"].push_back(r + ".1");
+                          c["nets"]["N_" + std::string(ours)].push_back(r + ".2");
+                      }
+                  }
+              },
+              {"RDD", "IDX", "TR00", "WP"}) {
+        open("DB0", 8);
+    }
+    void strobe(const char *select, const char *line, bool a0, unsigned v) {
+        set("A0", a0), bits("DB0", 8, v), set(select, 0), wait(20);
+        put(line, 0, 150), put(line, 1, 20), set(select, 1), open("DB0", 8), wait(100);
+    }
+    void write(unsigned v) { strobe("CS", "WR", true, v); }
+    unsigned read(bool a0) {
+        set("A0", a0), set("CS", 0), wait(20), put("RD", 0, 150);
+        const unsigned v = see("DB0", 8);
+        put("RD", 1, 20), set("CS", 1), wait(100);
+        return v;
+    }
+    unsigned status() { return read(false); }
+    void command(std::initializer_list<unsigned> bytes) {
+        for (const unsigned b : bytes) {
+            for (int i = 0; i < 1000 && (status() & 0xc0) != 0x80; i++)
+                ;
+            write(b);
+        }
+    }
+    std::vector<unsigned> results() {
+        std::vector<unsigned> r;
+        for (int i = 0; i < 100000 && r.size() < 8; i++) {
+            const unsigned m = status();
+            if ((m & 0xd0) == 0xd0)
+                r.push_back(read(true));
+            else if (!r.empty() && (m & 0xd0) == 0x80)
+                break;
+        }
+        return r;
+    }
+};
+
+// Reads a sector from a disk that the drive made from an image of our own, writes another and reads it back,
+// and finds it in the image.
+void floppy() {
+    const std::string file = "floppy.img";
+    std::vector<char> image(1474560);
+    for (std::size_t i = 0; i < image.size(); i++)
+        image[i] = static_cast<char>(i / 512 * 7 + i);
+    std::FILE *out = std::fopen(file.c_str(), "wb");
+    std::fwrite(image.data(), 1, image.size(), out);
+    std::fclose(out);
+    {
+        FloppyRig r(file);
+        CHECK(r.status() == 0x80);                   // the first access starts the base mode
+        r.strobe("LDOR", "WR", false, 0x1c);         // AT mode, drive A and its motor
+        r.strobe("LDCR", "WR", false, 0x00);         // 500 kb/s
+        for (unsigned u = 0; u < 4; u++) {           // each drive became ready after the reset
+            r.command({0x08});
+            CHECK(r.results() == std::vector<unsigned>({0xc0 | u, 0}));
+        }
+        r.command({0x03, 0xdf, 0x03});              // 3 ms steps, no DMA
+        r.command({0x0f, 0x00, 2});                  // seek to cylinder 2
+        r.milli(12);
+        r.command({0x08});
+        CHECK(r.results() == std::vector<unsigned>({0x20, 2}));
+        // Sector 5 of cylinder 2, head 1: image block (2 * 2 + 1) * 18 + 4
+        r.command({0x46, 0x04, 2, 1, 5, 2, 5, 0x1b, 0xff});
+        std::vector<unsigned> got;
+        for (int i = 0; i < 2000000 && got.size() < 512; i++)
+            if (r.status() == 0xf0)
+                got.push_back(r.read(true));
+        const std::size_t first = std::size_t((2 * 2 + 1) * 18 + 4) * 512;
+        bool same = got.size() == 512;
+        for (std::size_t i = 0; same && i < 512; i++)
+            same = got[i] == static_cast<unsigned char>(image[first + i]);
+        CHECK(same);
+        CHECK(r.results() == std::vector<unsigned>({0x44, 0x80, 0, 3, 1, 1, 2})); // the end of the cylinder
+        // Write sector 9 of the same track, then read it back.
+        r.command({0x45, 0x04, 2, 1, 9, 2, 9, 0x1b, 0xff});
+        int sent = 0;
+        for (int i = 0; i < 2000000 && sent < 512; i++)
+            if (r.status() == 0xb0)
+                r.write(static_cast<unsigned>(sent++ ^ 0x5a));
+        CHECK(r.results() == std::vector<unsigned>({0x44, 0x80, 0, 3, 1, 1, 2}));
+        r.command({0x46, 0x04, 2, 1, 9, 2, 9, 0x1b, 0xff});
+        got.clear();
+        for (int i = 0; i < 2000000 && got.size() < 512; i++)
+            if (r.status() == 0xf0)
+                got.push_back(r.read(true));
+        same = got.size() == 512;
+        for (std::size_t i = 0; same && i < 512; i++)
+            same = got[i] == ((i ^ 0x5a) & 0xff);
+        CHECK(same);
+        r.results();
+        const auto disk = r.sim.module(r.sim.find_module("FD")).memories()[0].bytes;
+        const std::size_t ninth = std::size_t((2 * 2 + 1) * 18 + 8) * 512;
+        CHECK(disk[ninth] == 0x5a && disk[ninth + 511] == (511 ^ 0x5a) % 256);
+        r.quiet();
+    }
+    std::remove(file.c_str());
+}
+
 int main(int argc, char **argv) {
     Library library;
     library.scan(argc > 1 ? argv[1] : "modules");
@@ -1190,7 +1360,8 @@ int main(int argc, char **argv) {
                                                          {"drams", drams}, {"serial_memories", serial_memories},
                                                          {"pulse_width", pulse_width}, {"acia", acia}, {"gals", gals},
                                                          {"eproms", eproms}, {"bcd_decoder", bcd_decoder},
-                                                         {"timer_8253", timer_8253}, {"dma", dma}, {"crt", crt}};
+                                                         {"timer_8253", timer_8253}, {"dma", dma}, {"crt", crt},
+                                                         {"rtc_1302", rtc_1302}, {"floppy", floppy}};
     for (const auto &[name, test] : tests) {
         if (argc > 2 && std::string(argv[2]) != name)
             continue;

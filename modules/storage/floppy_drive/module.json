@@ -1,0 +1,32 @@
+{
+  "api": 1,
+  "name": "floppy-drive",
+  "title": "3.5\" floppy disk drive with the 34-pin interface of a PC, and an image file as its disk",
+  "drawer": "Storage",
+  "prefix": "FD",
+  "logic": "ls",
+  "behavior": {"native": "module.so"},
+  "writes_back": "image",
+  "params": {
+    "image": {"default": "", "file": true, "help": "The disk: 737280 bytes (720 KB) or 1474560 (1.44 MB), as a PC formats it; empty, or a file that does not exist: no disk. Sectors that the circuit writes are saved when the simulation stops"},
+    "select": {"default": "A", "values": ["A", "B"], "help": "Drive select A (pins 14 and 10) or B (pins 12 and 16), as set by the jumper of the drive or by the twist of its cable"},
+    "protect": {"default": false, "help": "The disk is write protected"}
+  },
+  "pins": [
+    {"name": "DENSEL", "number": 2, "type": "in", "rests": "high"},
+    {"name": "INDEX", "number": 8, "type": "open_collector"},
+    {"name": "MOTEA", "number": 10, "type": "in", "rests": "high"},
+    {"name": "DRVSB", "number": 12, "type": "in", "rests": "high"},
+    {"name": "DRVSA", "number": 14, "type": "in", "rests": "high"},
+    {"name": "MOTEB", "number": 16, "type": "in", "rests": "high"},
+    {"name": "DIR", "number": 18, "type": "in", "rests": "high"},
+    {"name": "STEP", "number": 20, "type": "in", "rests": "high"},
+    {"name": "WDATA", "number": 22, "type": "in", "rests": "high"},
+    {"name": "WGATE", "number": 24, "type": "in", "rests": "high"},
+    {"name": "TRK00", "number": 26, "type": "open_collector"},
+    {"name": "WPT", "number": 28, "type": "open_collector"},
+    {"name": "RDATA", "number": 30, "type": "open_collector"},
+    {"name": "SIDE1", "number": 32, "type": "in", "rests": "high"},
+    {"name": "DSKCHG", "number": 34, "type": "open_collector"}
+  ]
+}
