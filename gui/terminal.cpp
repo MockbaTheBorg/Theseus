@@ -47,6 +47,7 @@ Terminal::Terminal(QWidget *parent) : QAbstractScrollArea(parent) {
 QSize Terminal::sizeHint() const { return {873, 535}; }
 
 void Terminal::set_phosphor(const QString &name) {
+    phosphor_name_ = name;
     phosphor_ = QColor(name == "amber" ? "#ffb12e" : name == "white" ? "#e4ecef" : "#45ff86");
     glass_ = QColor::fromHsvF(phosphor_.hsvHueF() < 0 ? 0 : phosphor_.hsvHueF(), name == "white" ? 0.1 : 0.6, 0.06);
     viewport()->update();
@@ -329,6 +330,21 @@ void Terminal::contextMenuEvent(QContextMenuEvent *e) {
         a->setCheckable(true);
         a->setChecked(name == persistence_);
     }
+    QMenu *colour = menu.addMenu("Colour");
+    for (const QString name : {"green", "amber", "white"}) {
+        QAction *a = colour->addAction(name.left(1).toUpper() + name.mid(1), this, [this, name] {
+            set_phosphor(name);
+            Q_EMIT changed("phosphor", name);
+        });
+        a->setCheckable(true);
+        a->setChecked(name == phosphor_name_);
+    }
+    QAction *lf = menu.addAction("New line on line feed", this, [this](bool on) {
+        set_new_line(on);
+        Q_EMIT changed("newline", on ? "true" : "false");
+    });
+    lf->setCheckable(true);
+    lf->setChecked(new_line_);
     menu.addAction("Clear", this, &Terminal::reset);
     menu.exec(e->globalPos());
 }

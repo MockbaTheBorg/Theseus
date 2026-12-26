@@ -1,0 +1,22 @@
+{
+  "api": 1,
+  "name": "gal16v8",
+  "title": "GAL16V8 programmable logic, from a JEDEC file",
+  "drawer": "Programmable logic",
+  "prefix": "U",
+  "behavior": {"native": "module.so"},
+  "kicad": {"symbol": "Logic_Programmable:GAL16V8", "footprint": "Package_DIP:DIP-20_W7.62mm", "names": "ours"},
+  "logic": "cmos",
+  "params": {
+    "image": {"default": "", "file": true, "help": "The JEDEC file (.jed) of its fuses; blank means a blank chip"},
+    "speed": {"default": 15, "values": [25, 15, 10], "unit": "ns", "help": "Speed grade: propagation delay"}
+  },
+  "pins": [
+    {"name": "I1/CLK", "number": 1, "type": "in"},
+    {"name": "I[2..9]", "number": [2, 3, 4, 5, 6, 7, 8, 9], "type": "in"},
+    {"name": "I10/OE", "number": 11, "type": "in"},
+    {"name": "IO[1..8]", "number": [19, 18, 17, 16, 15, 14, 13, 12], "type": "bidir"},
+    {"name": "VCC", "number": 20, "type": "power", "volts": [4.75, 5.25], "amperes": 0.09},
+    {"name": "GND", "number": 10, "type": "ground"}
+  ]
+}

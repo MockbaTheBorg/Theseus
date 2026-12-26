@@ -934,6 +934,90 @@ void acia() {
     CHECK((r.cycle(false, true) & 0x04) && r.at("IRQ") == '0');
 }
 
+// ---- programmable logic
+
+// A GAL16V8 fuse map built here, written as a JEDEC file: every product term false until rows are given, the
+// outputs active low, AC1 clear and the product terms enabled.
+struct GalFuses {
+    std::string f = std::string(2194, '1');
+    GalFuses() {
+        for (int i = 0; i < 2048; i++)
+            f[i] = '0';
+        for (int i = 0; i < 8; i++)
+            f[2048 + i] = f[2120 + i] = '0';
+    }
+    void row(int r, std::initializer_list<int> columns) { // the AND of these columns; none is always true
+        for (int c = 0; c < 32; c++)
+            f[r * 32 + c] = '1';
+        for (int c : columns)
+            f[r * 32 + c] = '0';
+    }
+    void bit(int at, bool v) { f[at] = v ? '1' : '0'; }
+    std::string write(const char *name) const {
+        const std::string path = std::string(name) + ".jed";
+        std::FILE *out = std::fopen(path.c_str(), "w");
+        std::fprintf(out, "test fuses\n*QF2194*F0*\n");
+        for (int at = 0; at < 2194; at += 32)
+            std::fprintf(out, "L%04d %s*\n", at, f.substr(at, 32).c_str());
+        std::fclose(out);
+        return path;
+    }
+};
+
+void gals() {
+    { // registered: a flip-flop that toggles, an AND gate, and an output that I4 turns on
+        GalFuses g;
+        g.bit(2192, false), g.bit(2193, true);                         // SYN 0, AC0 1
+        g.row(0, {3});                                                  // IO1 (pin 19): D = not IO1
+        g.bit(2048, true);                                              // active high
+        g.bit(2120 + 7, true), g.row(56, {}), g.row(57, {0, 4});        // IO8 (pin 12): I2 and I3, always on
+        g.bit(2048 + 7, true);
+        g.bit(2120 + 6, true), g.row(48, {8}), g.row(49, {0});          // IO7 (pin 13): not I2, on while I4
+        const std::string file = g.write("gal-registered");
+        Rig r("gal16v8", {}, {{"image", file}});
+        CHECK(r.at("IO1") == '1'); // the flip-flops start with their outputs high
+        r.put("I1/CLK", 1), r.put("I1/CLK", 0);
+        CHECK(r.at("IO1") == '0');
+        r.put("I1/CLK", 1), r.put("I1/CLK", 0);
+        CHECK(r.at("IO1") == '1');
+        r.put("I10/OE", 1);
+        CHECK(r.at("IO1") == 'z');
+        r.put("I1/CLK", 1), r.put("I1/CLK", 0); // the flip-flop goes on while its output is off
+        r.put("I10/OE", 0);
+        CHECK(r.at("IO1") == '0');
+        CHECK(r.at("IO8") == '0');
+        r.put("I2", 1), r.put("I3", 1);
+        CHECK(r.at("IO8") == '1');
+        CHECK(r.at("IO7") == 'z');
+        r.put("I4", 1);
+        CHECK(r.at("IO7") == '0');
+        r.put("I2", 0);
+        CHECK(r.at("IO7") == '1');
+        r.quiet();
+        std::remove(file.c_str());
+    }
+    { // simple: an OR of pins 1 and 9, an input on IO2 and its inverse on IO3
+        GalFuses g;
+        g.bit(2192, true), g.bit(2193, false);              // SYN 1, AC0 0
+        g.row(0, {2}), g.row(1, {28}), g.bit(2048, true);   // IO1 = I1 or I9
+        g.bit(2120 + 1, true);                              // IO2 is an input
+        g.row(16, {10});                                    // IO3 = not IO2: active low
+        const std::string file = g.write("gal-simple");
+        Rig r("gal16v8", {}, {{"image", file}});
+        CHECK(r.at("IO1") == '0');
+        r.put("I9", 1);
+        CHECK(r.at("IO1") == '1');
+        r.put("I9", 0), r.put("I1/CLK", 1);
+        CHECK(r.at("IO1") == '1');
+        r.set("IO2", 1), r.wait(200);
+        CHECK(r.at("IO3") == '0');
+        r.set("IO2", 0), r.wait(200);
+        CHECK(r.at("IO3") == '1');
+        r.quiet();
+        std::remove(file.c_str());
+    }
+}
+
 int main(int argc, char **argv) {
     Library library;
     library.scan(argc > 1 ? argv[1] : "modules");
@@ -942,7 +1026,7 @@ int main(int argc, char **argv) {
                                                          {"ports", ports}, {"ctc", ctc},         {"dart", dart},
                                                          {"clocks", clocks}, {"latches", latches},
                                                          {"drams", drams}, {"serial_memories", serial_memories},
-                                                         {"pulse_width", pulse_width}, {"acia", acia}};
+                                                         {"pulse_width", pulse_width}, {"acia", acia}, {"gals", gals}};
     for (const auto &[name, test] : tests) {
         if (argc > 2 && std::string(argv[2]) != name)
             continue;

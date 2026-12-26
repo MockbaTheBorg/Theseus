@@ -260,14 +260,16 @@ class I8085a : public Module, public CpuDebug {
     bool waits() const { return core_.cycle.bus() && !ready_; }
 
     void sample_inputs() {
-        for (int pin : {INTR, TRAP, RST65, RST55})
-            if (changed_at(pin) > 0)
-                require(now() - changed_at(pin), ns(t_->interrupt), "int-setup",
-                        "an interrupt input changed too close to CLK falling");
-        core_.intr = bit(INTR);
-        core_.rst65 = bit(RST65);
-        core_.rst55 = bit(RST55);
-        core_.trap = trap_edge_ && bit(TRAP);
+        // The interrupt inputs are asynchronous: one that changed within the setup time is taken at the next fall.
+        const auto settled = [&](int pin) { return now() - changed_at(pin) >= ns(t_->interrupt); };
+        if (settled(INTR))
+            core_.intr = bit(INTR);
+        if (settled(RST65))
+            core_.rst65 = bit(RST65);
+        if (settled(RST55))
+            core_.rst55 = bit(RST55);
+        if (settled(TRAP))
+            core_.trap = trap_edge_ && bit(TRAP);
         core_.sid = bit(SID);
         if (clk_at_ >= 0 && now() - clk_at_ > ns(kLongest))
             warn("clock-slow", "the clock period is longer than 2 us");

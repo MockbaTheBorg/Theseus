@@ -999,10 +999,11 @@ See [Bench supply](#bench-supply).
 The serial terminal shows green, amber or white text, set by its parameter `phosphor`.
 
 Old characters fade away as on a picture tube. Right click the window and choose Persistence to make the
-afterglow longer or shorter, or to turn it off.
+afterglow longer or shorter, or to turn it off. Colour there changes the text as `phosphor` does.
 
-For programs that end their lines with a line feed alone, turn on the parameter `newline`: a line feed then also
-goes to the start of the line. Programs can also set and clear this with ESC [20h and ESC [20l.
+For programs that end their lines with a line feed alone, check "New line on line feed" in the same menu, or set
+the parameter `newline`: a line feed then also goes to the start of the line. Programs can also set and clear
+this with ESC [20h and ESC [20l. The menu's choices are kept in the project.
 
 To join a terminal to the outside, right click it and choose a bridge:
 
@@ -1194,7 +1195,8 @@ the low half of the address with the data on AD0 to AD7: a 74LS373 latches it at
 - reads, writes, I/O and interrupt acknowledge with RD, WR and INTA, IO/M, S0 and S1, as the MCS-85 manual draws
   them; wait states while READY is low;
 - the bus idle cycles of DAD and of the internal restarts, and HLT, which lets the bus float;
-- TRAP, RST 7.5, 6.5 and 5.5 and INTR; RIM and SIM with the interrupt masks, SID and SOD;
+- TRAP, RST 7.5, 6.5 and 5.5 and INTR; RIM and SIM with the interrupt masks, SID and SOD. The interrupt
+  inputs are asynchronous: one that changes within the setup time is taken at the next fall of CLK;
 - RESET IN, with RESET OUT high meanwhile;
 - every opcode, the ones that the datasheet leaves out (such as DSUB, LDHI and JNK) included, with their flags
   V and K.
@@ -1265,6 +1267,18 @@ The MC68681 DUART has two serial channels, a counter/timer, six inputs and eight
 
 Not simulated, and reported when they are used: clocks from the IP pins, the local and remote loopback and
 multidrop modes, the special functions of the outputs, and the automatic RTS and CTS.
+
+### GAL16V8
+
+The GAL16V8 takes the JEDEC file (.jed) that GAL assemblers make, as its parameter `image`:
+
+- the simple, complex and registered modes that SYN and AC0 choose;
+- each output's product terms, its XOR bit, and the first term as its enable where the mode has one;
+- in the registered mode, the flip-flops clocked by pin 1, their outputs turned on by pin 11 low, and their
+  setup time; at power-up their outputs are high;
+- inputs that float read high, as the chip's pull-ups make them.
+
+`speed` chooses the grade: 25, 15 or 10 ns. Without a file the chip is blank and drives nothing.
 
 ### TL16C550
 

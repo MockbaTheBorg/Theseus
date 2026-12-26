@@ -62,7 +62,7 @@ class Terminal : public QAbstractScrollArea {
     Place from_, to_; // selection
     QColor phosphor_, glass_; // the text, and the screen behind it
     Phosphor afterglow_{viewport()};
-    QString persistence_;
+    QString persistence_, phosphor_name_;
     QTimer blink_;
     bool blink_on_ = true;
 };

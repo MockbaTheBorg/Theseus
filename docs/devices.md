@@ -19,7 +19,7 @@ simulate are in the [manual](manual.md).
 - ISO102 isolation amplifier, SN76477 sound generator, MC14489 LED driver, DAC1600 pulse width outputs, TDA1543 I2S DAC
 - MAX232 RS-232 drivers and receivers with their charge pump, TIR1000 IrDA encoder and decoder, NVT2008 level translator, 75C189 line receiver, MC10116 ECL line receivers, MC10125 ECL-to-TTL translators, MC10531 (MC10131) ECL D flip-flops, 26S12 and DS8836 for buses, DM2504 successive approximation register
 - 2N3904, 2N3906, BC547, BC557, PN2222A, 2N3055, 2N7000, BS250, IRF540N, P3NK60ZFP, 2N2646, ULN2003, ULN2004, 75452 peripheral driver
-- EPM7064S (PLCC-44) and EPM7128S (PLCC-84), as subcircuits with the pins of the real chips
+- GAL16V8, programmed from its JEDEC file; EPM7064S (PLCC-44) and EPM7128S (PLCC-84), as subcircuits with the pins of the real chips
 - crystals, and oscillator modules in rectangular and square cans
 - 7-segment displays: one or four digits of 14 mm with common anode or cathode, three or four digits of 9 mm, the HDSP-5721 with two directly driven digits, the HDSP-B05G 18:88 clock display, and the SA32-11SRWA
 - RGB LEDs: WS2812B, which glows in the colour it was sent, and plain ones with four legs and a common anode or cathode

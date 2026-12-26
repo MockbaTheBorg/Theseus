@@ -7,6 +7,7 @@ Demonstration computers, with the tools for their disks. Nothing else in Theseus
 - `circuits/intel-cpm`: CP/M on an 8080A and on an 8085A, from a CompactFlash card.
 - `circuits/basic-52`: an 80C32 with Intel's BASIC-52.
 - `circuits/68k-nano`: Matt Sarnoff's 68k nano, a 68000 computer with a CompactFlash card.
+- `circuits/minimax8085`: Sergey Kiselev's MiniMax8085, with its monitor and two BASICs.
 - `tools/cpm_card.py` and `circuits/searle-cpm-sd/mkimage.py`: the files on a card image, and a new card image.
 - `tools/fat16_card.py`: a card image with a FAT16 partition and files, for the 68k nano.
 
@@ -23,6 +24,7 @@ to `extras/local/`, which git does not keep.
 | `z80sbcFiles.zip`, unpacked | http://searle.x10host.com/cpm/index.html | `extras/local/cpm/z80sbcFiles/` |
 | `BASIC52.HEX`, version 1.3 | assemble it, or get its HEX file | `extras/local/basic52/` |
 | the `code` folder of the 68k nano | https://github.com/74hc595/68k-nano | `extras/local/68k-nano/code/` |
+| the MiniMax8085 project | https://github.com/skiselev/minimax8085 | `extras/local/minimax8085/` |
 
 The computer with an SD card and the CP/M computers with an 8080A or an 8085A also need `z80asm` and `python3`.
 The 68k nano needs `vasmm68k_mot`, the 68000 assembler of vasm, from its binary releases at
@@ -47,6 +49,9 @@ adds the tests of this folder to `ctest`. CMake tells which of them it leaves ou
   Need the files from Searle's page.
 - `68k-nano-*`: assembles the ROM of the 68k nano and a program, makes a card with them, tests the RAM and runs
   the program from the card, with minimum, typical and maximum delays. Needs the 68k nano's code and vasm.
+- `minimax8085-*`: MON85 starts and Tiny BASIC runs a program with minimum, typical and maximum delays; IMSAI
+  8K BASIC calculates; and the monitor answers at 9600 baud with the other clock of the GAL16V8. Need the
+  MiniMax8085 project.
 - `wire-*`, `board-*`, `pcb-searle-cpm-sio0*`: these computers on protoboards that Theseus has wired itself, and
   the SIO/0 computer on a board that Theseus has arranged and routed.
 
@@ -243,3 +248,31 @@ warnings of bus conflicts on D0 to D7. They are real: while the 68000 acknowledg
 interrupt, its address selects both the RAM and the card, and both put a byte on D0 to D7.
 
 From the command line, give the card with `--set CF1.image=FILE`.
+
+## MiniMax8085
+
+`extras/circuits/minimax8085` is Sergey Kiselev's MiniMax8085, drawn from its KiCad files:
+
+- an 80C85A with a 6.144 MHz crystal, so the CPU clock is 3.072 MHz;
+- a 74HC573 for the low address byte, a 27C128 ROM and a 62256 RAM;
+- an 82C51A USART for the terminal, at 19200 baud;
+- a GAL16V8 for the address decode and the clock of the USART, from the project's own fuses;
+- JP3, which chooses that clock: 1-2 for 19200 baud, 2-3 for 9600.
+
+Left out: the RS-232 drivers, the DS1210 that keeps the RAM alive on a battery, and the extension bus.
+
+1. Download the project from https://github.com/skiselev/minimax8085 to `extras/local/minimax8085/`.
+2. Copy its ROM and the fuses for a 3.072 MHz clock into the folder of the circuit:
+
+   ```
+   mkdir -p extras/circuits/minimax8085/memory
+   cp extras/local/minimax8085/software/mon85-tinybasic-8kbasic.bin extras/circuits/minimax8085/memory/rom.bin
+   cp extras/local/minimax8085/SPLD/Mini8085-3.072MHz.jed extras/circuits/minimax8085/memory/glue.jed
+   ```
+
+3. Open the circuit and press F5. MON85 greets the terminal with its prompt `C>`.
+4. Type `?` and Enter for its commands. `G 1000` starts Tiny BASIC, `G 1800` IMSAI 8K BASIC.
+
+The RAM comes up with random contents, so type NEW first in 8K BASIC.
+
+SID goes only to the header P2, as on the real board. It floats, and Theseus warns about that.

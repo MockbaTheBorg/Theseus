@@ -86,6 +86,31 @@ else()
   message(STATUS "Searle CP/M files not found in extras/local/cpm/z80sbcFiles: CP/M tests skipped")
 endif()
 
+# MiniMax8085: MON85 starts, Tiny BASIC runs a program and IMSAI 8K BASIC calculates, with the ROM and the GAL16V8
+# fuses of the project. The RAM has no battery here, so 8K BASIC needs NEW first.
+set(minimax ${local}/minimax8085)
+if(EXISTS ${minimax}/software/mon85-tinybasic-8kbasic.bin)
+  set(minimax_files --set U3.image=${minimax}/software/mon85-tinybasic-8kbasic.bin
+                    --set U5.image=${minimax}/SPLD/Mini8085-3.072MHz.jed)
+  foreach(corner min typ max)
+    add_test(NAME minimax8085-${corner} COMMAND theseus run ${circuits}/minimax8085/minimax8085.theseus
+             --corner ${corner} ${minimax_files} --timeout 5s --expect "C> " --send "G 1000\\r" --expect "OK"
+             --send "10 FOR I=1 TO 5\\r20 PRINT I*I\\r30 NEXT I\\rRUN\\r" --expect "25")
+    set_tests_properties(minimax8085-${corner} PROPERTIES PASS_REGULAR_EXPRESSION " 16\r\n +25"
+                         FAIL_REGULAR_EXPRESSION "error:")
+  endforeach()
+  add_test(NAME minimax8085-8k-basic COMMAND theseus run ${circuits}/minimax8085/minimax8085.theseus ${minimax_files}
+           --timeout 10s --expect "C> " --send "G 1800\\r" --expect "READY" --send "NEW\\r" --expect ":"
+           --send "PRINT 6*7\\r" --expect " 42 ")
+  set_tests_properties(minimax8085-8k-basic PROPERTIES PASS_REGULAR_EXPRESSION "\r\n 42 \r\n" FAIL_REGULAR_EXPRESSION "error:")
+  # The 8251A's clock from the other output of the GAL: 9600 baud.
+  add_test(NAME minimax8085-9600 COMMAND theseus run ${circuits}/minimax8085/minimax8085.theseus ${minimax_files}
+           --set JP3.shunts=2-3 --set TERM1.baud=9600 --timeout 5s --expect "C> ")
+  set_tests_properties(minimax8085-9600 PROPERTIES PASS_REGULAR_EXPRESSION "MON85 Version 1.2")
+else()
+  message(STATUS "MiniMax8085 files not found in extras/local/minimax8085: its tests skipped")
+endif()
+
 # The 68k nano with a check of our own in its ROMs: the RAM, the UART in loopback, the card, and an interrupt
 # autovectored by VPA. Needs the GNU assembler for m68k. The interrupt acknowledge selects the RAM and the card
 # at once: their bus conflicts on D0 to D7 are those of the real board.
