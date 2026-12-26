@@ -864,18 +864,22 @@ void ControlPanel::media_menu(const std::string &ref, QPoint global) {
     menu.addAction("Insert image...", this, [this, full, folder, image, files = doc_.store.module(p->module)->behavior.at("media").value("files", "")] {
         const QString start = image.empty() ? QSettings().value("files/disks", folder).toString()
                                             : QFileInfo(QDir(folder), QString::fromStdString(image)).path();
-        const QString file = QFileDialog::getOpenFileName(this, "Disk for " + full, start, QString::fromStdString(files) + ";;All files (*)");
+        const QString file = QFileDialog::getOpenFileName(this, "Image for " + full, start, QString::fromStdString(files) + ";;All files (*)");
         if (file.isEmpty())
             return;
         QSettings().setValue("files/disks", QFileInfo(file).path());
         Q_EMIT media(full, file);
     });
-    menu.addAction("New image...", this, [this, ref] { new_media(ref); });
+    const ModuleInfo &m = *doc_.store.module(p->module);
+    if (m.behavior.at("media").contains("sizes"))
+        menu.addAction("New image...", this, [this, ref] { new_media(ref); });
     menu.addSeparator();
     menu.addAction("Eject", this, [this, full] { Q_EMIT media(full, {}); })->setEnabled(in);
-    QAction *protect = menu.addAction("Write protect", this, [this, full](bool on) { Q_EMIT knob(full, "protect", on ? "true" : "false"); });
-    protect->setCheckable(true);
-    protect->setChecked(value("protect", "false") == "true");
+    if (std::any_of(m.params.begin(), m.params.end(), [](const ParamInfo &i) { return i.name == "protect"; })) {
+        QAction *protect = menu.addAction("Write protect", this, [this, full](bool on) { Q_EMIT knob(full, "protect", on ? "true" : "false"); });
+        protect->setCheckable(true);
+        protect->setChecked(value("protect", "false") == "true");
+    }
     menu.exec(global);
 }
 

@@ -1,0 +1,18 @@
+{
+  "api": 1,
+  "name": "cassette-player",
+  "title": "Cassette player with a file as its tape: a WAV file, or a program of the ZX81",
+  "drawer": "Storage",
+  "prefix": "CAS",
+  "logic": {"family": "hct", "low_ohms": 100, "high_ohms": 100, "max_low": 0.1, "max_high": 0.1},
+  "behavior": {"native": "module.so", "media": {"files": "Tapes (*.p *.wav)"}},
+  "params": {
+    "image": {"default": "", "file": true, "help": "The tape: a WAV file of 8 or 16 bits, or a .p file of the ZX81. It plays from the start as soon as it is in"},
+    "inserted": {"default": true, "help": "The tape is in the player. Without it the player is empty, and the tape stays named for the next time"},
+    "board": {"default": false, "help": "The player is on a cable, so boards leave it out. On: a jack for it"}
+  },
+  "pins": [
+    {"name": "OUT", "number": 1, "type": "out"},
+    {"name": "GND", "number": 2, "type": "ground"}
+  ]
+}

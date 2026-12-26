@@ -176,6 +176,51 @@ else()
   message(STATUS "Radio-86RK files not found in extras/local/radio-86rk: its tests skipped")
 endif()
 
+# The Sinclair ZX81: the ROM shows the cursor K, calculates PRINT 1+1 typed on the keys, and loads a program from
+# a tape that extras/tools/zx81_p.py makes, which it then runs.
+set(zx81_rom ${local}/zx81/zx81b.rom)
+if(EXISTS ${zx81_rom})
+  set(zx81_circuit ${circuits}/zx81/zx81.theseus --set IC2.image=${zx81_rom})
+  foreach(corner min typ max)
+    add_test(NAME zx81-${corner} COMMAND theseus run ${zx81_circuit} --corner ${corner} --run 1500ms --look M1)
+    set_tests_properties(zx81-${corner} PROPERTIES PASS_REGULAR_EXPRESSION "█ ▄   ▄  █[^\n]*\n[^\n]* █▄▄▀   █")
+  endforeach()
+  # Shift is held while another key is pressed.
+  set(shift --set-live K1.closed=1)
+  set(unshift --set-live K1.closed=0)
+  macro(zx81_key key)
+    list(APPEND zx81_keys --press ${key}=100ms --run 100ms)
+  endmacro()
+  set(zx81_keys)
+  foreach(key K26 K16)
+    zx81_key(${key})
+  endforeach()
+  list(APPEND zx81_keys ${shift})
+  zx81_key(K33)
+  list(APPEND zx81_keys ${unshift})
+  foreach(key K16 K31)
+    zx81_key(${key})
+  endforeach()
+  add_test(NAME zx81-keys COMMAND theseus run ${zx81_circuit} --run 1500ms ${zx81_keys} --run 1s --look M1)
+  set_tests_properties(zx81-keys PROPERTIES PASS_REGULAR_EXPRESSION
+    "█▄████ ███[^\n]*\n[^\n]*▀▄▄▄▄██.* ██▀▄ ██████▀▄██ ██▀▄ █")
+  # LOAD "" on the keys, the tape, then RUN.
+  set(zx81_keys)
+  zx81_key(K34)
+  list(APPEND zx81_keys ${shift})
+  zx81_key(K26)
+  zx81_key(K26)
+  list(APPEND zx81_keys ${unshift})
+  zx81_key(K31)
+  string(REPLACE ";" " " zx81_keys "${zx81_keys}")
+  set(zx81_tape ${CMAKE_CURRENT_BINARY_DIR}/zx81-hello.p)
+  add_test(NAME zx81-tape COMMAND sh -c "printf '10 PRINT \"HELLO\"\\n20 PRINT 6*7\\n' > ${zx81_tape}.txt && python3 ${CMAKE_CURRENT_SOURCE_DIR}/tools/zx81_p.py ${zx81_tape}.txt ${zx81_tape} && ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:theseus> run ${circuits}/zx81/zx81.theseus --set IC2.image=${zx81_rom} --run 1500ms ${zx81_keys} --insert CAS1=${zx81_tape} --run 7s --press K14=100ms --run 100ms --press K31=100ms --run 1s --look M1")
+  set_tests_properties(zx81-tape PROPERTIES PASS_REGULAR_EXPRESSION
+    "█ ▀▀▀▀ ██ ▀▀▀▀███ ███████ ███████ ████ ██[^\n]*\n.*█ ██▀▄ ██████▀▄██▄████ ██ ██▀▄ █")
+else()
+  message(STATUS "ZX81 ROM not found in extras/local/zx81: its tests skipped")
+endif()
+
 # Zeta SBC V2 with RomWBW: CP/M from the ROM disk lists its files with minimum, typical and maximum delays; CP/M
 # from a floppy saves a file and finds it in the directory. The image is not written back.
 set(romwbw ${local}/romwbw/Binary)

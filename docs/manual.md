@@ -789,6 +789,12 @@ Speed:
 - Bipolar transistors that switch among resistors, diodes and LEDs, with no capacitor or coil in the same
   analog circuit, are solved at once at each change. A display driven through transistors then runs at the speed
   of the logic around it.
+- Resistors and keys between logic signals stay digital, so they cost little:
+  - a pull-up or pull-down gives its net a weak level;
+  - a resistor between two buses that both have drivers passes the level of each side's drivers to the other.
+    It beats a pull-up, and gives way to a driver on its own side. This is how a chip overrides what a CPU puts
+    on its memory through resistors;
+  - a key between two signals, as in a matrix with diodes, does the same while it is pressed.
 - Everything that hangs on the output of a regulator is solved together. For a large analog circuit, set `output` of
   a 7805 to `fixed`: it then gives exactly 5 V, and the parts behind it are solved apart, several times as fast. Its
   dropout, current and heat are not simulated.
@@ -1177,6 +1183,7 @@ simulated.
 - What 12 V does on address pins is not simulated. The 28F020 needs 12 V on VPP.
 - The 29F010 erases in a typical one second, so give programs that wait for it time.
 - The 2708 has no OE: CS alone turns its outputs on. It needs its +12 V and -5 V.
+- The 2364 is a mask ROM: its `image` is what the mask holds, and CS alone turns its outputs on.
 - Dynamic memories warn when a row waits too long for its refresh.
 - Their bits stay for `holds` seconds, because real chips keep them far longer than the datasheet promises.
   Then they get lost one after the other.
@@ -1388,6 +1395,29 @@ The MC68681 DUART has two serial channels, a counter/timer, six inputs and eight
 Not simulated, and reported when they are used: clocks from the IP pins, the local and remote loopback and
 multidrop modes, the special functions of the outputs, and the automatic RTS and CTS.
 
+### Logic array of the ZX81
+
+The 2C184E is the logic array of the Sinclair ZX81. It makes the clock of the CPU, the picture, and reads the
+keys and the tape.
+
+- Its oscillator runs at `frequency`, 6.5 MHz, from the resonator on OSC. The CPU gets half of it on CLK.
+- ROMCS is low for memory cycles below 4000h and RAMCS for those with A14 high. The ROM and the RAM repeat up to
+  FFFFh.
+- It shows the display file by letting the CPU run it. A fetch with A15 high, while the CPU does not halt, is a
+  character when bit 6 of its byte is low. The chip then puts a NOP on the data bus, before the CPU's side of
+  the resistors.
+- In the refresh after it, it puts the row of the character's font on A0 to A8. It shifts that byte of the ROM
+  out at 6.5 MHz, inverted when bit 7 of the character is set.
+- A line lasts 207 clocks of the CPU. Its sync takes the last 15, and so does NMI while the NMI generator runs.
+  A line counter counts the lines.
+- IN from a port with A0 low reads the keys on KBD0 to KBD4, USA on D6 and the tape on D7. While the NMI
+  generator is off, it also starts the vertical sync and holds the line counter at 0.
+- OUT to any port ends the vertical sync. With A0 low it starts the NMI generator, with A1 low it stops it.
+- VIDEO gives about 0 V for sync, 2.5 V for black and 5 V for white. Saving to tape uses the same pin.
+- TAPE has CMOS levels, and a resistor of 10 kΩ to ground inside.
+
+Not simulated in the 2C184E: the resonator, which is not solved, and the back porch of the later 2C210E.
+
 ### GAL16V8
 
 The GAL16V8 takes the JEDEC file (.jed) that GAL assemblers make, as its parameter `image`:
@@ -1584,6 +1614,21 @@ The DS1302 talks over three wires: CE, SCLK and I/O. It also starts with the tim
 
 Not simulated in the DS1302: its crystal, which can be left out, and the trickle charger, which only keeps the
 byte written to it. The time starts again from `time` at each run.
+
+### Cassette player
+
+`cassette-player` plays a tape from a file into the tape input of a computer. OUT is high or low, as the signal
+on the tape is above or below its middle, behind 100 Ω.
+
+- A WAV file of 8 or 16 bits plays its first channel.
+- A .p file is a program of the ZX81, as SAVE writes it. The player makes the signal of the ZX81 from it.
+- The tape plays from its start as soon as it is in, and stops at its end.
+- Boards leave it out, as it is on a cable. Turn on "board" to give it a jack.
+
+The player is on the control panel. Click it, or right click it, for a menu: Insert image... puts in a tape and
+plays it; Eject takes it out. On the command line, `--insert CAS1=FILE` does the same.
+
+`extras/tools/zx81_p.py` makes a .p file from a BASIC listing in text.
 
 ### Video monitor
 

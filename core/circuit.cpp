@@ -1020,7 +1020,7 @@ std::vector<Warning> load_circuit(const json &j, const fs::path &folder, const L
     struct Between { // a resistor or button in its digital form
         std::string ref;
         Part *part;
-        int from; // the side that gives the level
+        int from; // the side that gives the level; 2 when each side gives it to the other
     };
     std::vector<Between> between;
     std::map<int, int> pulls; // net -> resistors that give it a level
@@ -1104,12 +1104,19 @@ std::vector<Warning> load_circuit(const json &j, const fs::path &folder, const L
                     b.from = sources.contains(x) ? 0 : 1;
                 else if (!sources.contains(x) && pulls.contains(x) != pulls.contains(y))
                     b.from = pulls.contains(x) ? 0 : 1;
+                else if (sources.contains(x) && x != y)
+                    b.from = 2; // it keeps two buses apart, so that chips on one may override the other
+            } else if (x != y) {
+                b.from = 2; // a key between two lines of a matrix
             }
             if (b.from < 0) {
                 make_analog(*b.part);
                 continue;
             }
-            pulls[b.part->nets[1 - b.from]]++;
+            if (b.from == 2)
+                pulls[x]++, pulls[y]++;
+            else
+                pulls[b.part->nets[1 - b.from]]++;
             between.push_back(b);
         }
         // A voltage divider.
@@ -1315,6 +1322,14 @@ std::vector<Warning> load_circuit(const json &j, const fs::path &folder, const L
     // Resistors and buttons pass the level of one side on to the other.
     for (const Between &b : between) {
         Part &p = *b.part;
+        if (b.from == 2) {
+            Params both = p.params;
+            both.values["both ways"] = "1";
+            p.id = sim.add_module(b.ref, lib.create(*p.info, both), 2);
+            sim.connect(p.id, 0, p.nets[0]);
+            sim.connect(p.id, 1, p.nets[1]);
+            continue;
+        }
         const int in = p.nets[b.from], out = p.nets[1 - b.from];
         p.id = sim.add_module(b.ref, lib.create(*p.info, p.params), 2);
         sim.connect(p.id, 0, out);
@@ -1434,6 +1449,8 @@ std::vector<Warning> load_circuit(const json &j, const fs::path &folder, const L
     }
     for (const Between &b : between) { // pull-ups to another supply
         const int side = b.from;
+        if (side == 2)
+            continue;
         const int rail = supply.find_rail(b.part->nets[side]);
         const auto list = members.find(b.part->nets[1 - side]);
         if (rail < 0 || list == members.end())

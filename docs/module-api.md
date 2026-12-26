@@ -86,6 +86,9 @@ In strict mode it receives corrupted data.
 
 Each output drives with a strength: `Supply` beats `Strong`, which beats `Weak` (a pull-up).
 Two strong outputs that disagree for 10 ns or more are reported as a bus conflict.
+`others(pin, strength)` gives the level that the other drivers of a pin's net make, without the module's own,
+and the strength of the strongest of them. It serves parts that pass a level on, as a resistor between two
+buses does.
 
 ## Power
 

@@ -1,0 +1,46 @@
+{
+  "api": 1,
+  "name": "2c184e",
+  "title": "Ferranti 2C184E logic array of the Sinclair ZX81: clock, picture, keyboard and tape",
+  "drawer": "Programmable logic",
+  "prefix": "IC",
+  "behavior": {
+    "native": "module.so",
+    "internal": ["SYNC_ON", "WHITE_ON"],
+    "analog": [
+      {"type": "resistor", "pins": ["VIDEO", "VCC"], "ohms": 1000},
+      {"type": "resistor", "pins": ["VIDEO", "GND"], "ohms": 1000},
+      {"type": "switch", "pins": ["VIDEO", "VCC"], "ohms": 30, "control": "WHITE_ON"},
+      {"type": "switch", "pins": ["VIDEO", "GND"], "ohms": 30, "control": "SYNC_ON"},
+      {"type": "resistor", "pins": ["TAPE", "GND"], "ohms": 10000}
+    ]
+  },
+  "kicad": {"footprint": "Package_DIP:DIP-40_W15.24mm"},
+  "logic": "ls",
+  "params": {
+    "frequency": {"default": "6.5M", "min": "100k", "max": "20M", "unit": "Hz", "help": "The frequency of the resonator on OSC. The CPU gets half of it"}
+  },
+  "pins": [
+    {"name": "A[0..8]", "number": [5, 4, 3, 36, 37, 38, 39, 1, 2], "type": "tristate"},
+    {"name": "A14", "number": 11, "type": "in"},
+    {"name": "A15", "number": 18, "type": "in"},
+    {"name": "D[0..7]", "number": [32, 30, 28, 26, 24, 23, 21, 19], "type": "tristate"},
+    {"name": "RD", "number": 6, "type": "in"},
+    {"name": "WR", "number": 8, "type": "in"},
+    {"name": "MREQ", "number": 9, "type": "in"},
+    {"name": "IORQ", "number": 7, "type": "in"},
+    {"name": "M1", "number": 10, "type": "in"},
+    {"name": "HALT", "number": 17, "type": "in"},
+    {"name": "NMI", "number": 15, "type": "out"},
+    {"name": "ROMCS", "number": 13, "type": "out"},
+    {"name": "RAMCS", "number": 12, "type": "out"},
+    {"name": "CLK", "number": 14, "type": "out"},
+    {"name": "OSC", "number": 35, "type": "passive"},
+    {"name": "VIDEO", "number": 16, "type": "passive"},
+    {"name": "TAPE", "number": 20, "type": "in", "analog": true, "logic": {"family": "cmos", "hysteresis": 0.3}},
+    {"name": "USA", "number": 22, "type": "in", "rests": "high"},
+    {"name": "KBD[0..4]", "number": [33, 31, 29, 27, 25], "type": "in"},
+    {"name": "VCC", "number": 40, "type": "power", "volts": [4.75, 5.25], "amperes": 0.1},
+    {"name": "GND", "number": 34, "type": "ground"}
+  ]
+}

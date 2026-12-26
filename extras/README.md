@@ -12,6 +12,7 @@ Demonstration computers, with the tools for their disks. Nothing else in Theseus
 - `circuits/pmi-80`: Tomas Pavlovic's replica of the PMI-80, an 8080 trainer with a keyboard and a display.
 - `circuits/radio-86rk`: Sergey Kiselev's Radio-86RK, an 8080 computer with a screen and a keyboard.
 - `circuits/zeta-sbc-v2`: Sergey Kiselev's Zeta SBC V2, a Z80 computer with a floppy drive, which runs RomWBW.
+- `circuits/zx81`: the Sinclair ZX81, with its keyboard, a monitor and a cassette player.
 - `tools/cpm_card.py` and `circuits/searle-cpm-sd/mkimage.py`: the files on a card image, and a new card image.
 - `tools/fat16_card.py`: a card image with a FAT16 partition and files, for the 68k nano.
 
@@ -33,6 +34,7 @@ to `extras/local/`, which git does not keep.
 | the PMI-80 replica | https://github.com/TomasPavlovicPavlo/PMI-80 | `extras/local/pmi-80/` |
 | the Radio-86RK project | https://github.com/skiselev/radio-86rk | `extras/local/radio-86rk/` |
 | `RomWBW-v3.6.0-Package.zip`, unpacked | https://github.com/wwarthen/RomWBW/releases | `extras/local/romwbw/` |
+| `zx81b.rom`: the improved ROM of the ZX81, 8192 bytes with the CRC-32 522C37B8 | a dump of the ROM | `extras/local/zx81/` |
 
 The computer with an SD card and the CP/M computers with an 8080A or an 8085A also need `z80asm` and `python3`.
 The 68k nano needs `vasmm68k_mot`, the 68000 assembler of vasm, from its binary releases at
@@ -69,6 +71,8 @@ adds the tests of this folder to `ctest`. CMake tells which of them it leaves ou
 - `zeta-sbc-v2-*`: RomWBW starts CP/M from its ROM disk, which lists its files, with minimum, typical and
   maximum delays; `zeta-sbc-v2-floppy` boots CP/M from a floppy, saves a file and finds it;
   `zeta-sbc-v2-swap` puts a disk into the empty drive while CP/M runs, reads it, and takes it out. Need RomWBW.
+- `zx81-*`: the ZX81 shows its cursor with minimum, typical and maximum delays; `zx81-keys` types PRINT 1+1 on
+  the keys and reads the answer; `zx81-tape` loads a program from a tape and runs it. Need the ROM of the ZX81.
 - `wire-*`, `board-*`, `pcb-searle-cpm-sio0*`: these computers on protoboards that Theseus has wired itself, and
   the SIO/0 computer on a board that Theseus has arranged and routed.
 
@@ -467,3 +471,50 @@ These warnings are real:
 
 At the maximum delays the select of the CTC changes too close to its clock.
 
+## ZX81
+
+`extras/circuits/zx81` is the Sinclair ZX81, drawn from Sinclair's circuit:
+
+- a Z80A at 3.25 MHz, the 8K ROM in a 2364, and 1K of RAM in two 2114;
+- the 2C184E logic array, which makes the clock and the picture, and reads the keys and the tape;
+- the data bus of the memories behind 470 Ω and their address lines A0 to A8 behind 1 kΩ, so that the logic array
+  can put a NOP before the CPU and the row of a character before the ROM;
+- TR1, which holds the CPU in a wait state while NMI is low, unless it halts;
+- INT joined to A6, so that the R register ends each line of the picture;
+- the keyboard of 40 keys: A8 to A15 select its rows through diodes, and KBD0 to KBD4 read them.
+
+Left out: the regulator, the clock transistor TR2, which the logic array's CLK replaces, the modulator and the
+tape output. R35 and the monitor M1 take the modulator's place. CAS1 is a cassette player on the tape input.
+
+1. Put the ROM of the ZX81 in `extras/local/zx81/zx81b.rom`.
+2. Copy it into the folder of the circuit:
+
+   ```
+   mkdir -p extras/circuits/zx81/memory
+   cp extras/local/zx81/zx81b.rom extras/circuits/zx81/memory/zx81.rom
+   ```
+
+3. Open the circuit and press F5. After about a second the cursor K shows at the bottom of the screen.
+4. Type on the keys of the panel, or on this computer's keyboard while the panel has the focus. Letters, digits
+   and the point are themselves, Return is NEWLINE, Space is SPACE and Shift is SHIFT. The ZX81 shows its
+   keywords as you type: P in the K mode is PRINT.
+
+To load a program from a tape:
+
+1. Make a .p file from a listing in text, or take one that SAVE wrote:
+
+   ```
+   printf '10 PRINT "HELLO"\n20 PRINT 6*7\n' > hello.txt
+   python3 extras/tools/zx81_p.py hello.txt hello.p
+   ```
+
+2. Type `LOAD ""` and NEWLINE: J, then SHIFT and P twice for the quotes.
+3. Click the cassette player and insert the file. The picture breaks up while it loads, and the report 0/0 shows
+   when it is done.
+4. Type `RUN` and NEWLINE: R in the K mode is RUN.
+
+On the command line, `--insert CAS1=hello.p` puts in the tape.
+
+The simulation runs at about a fifth of real time. A program of 1K takes some 5 seconds of simulated time to load.
+
+This warning is real: the reset of the CPU rises slowly through its resistor and capacitor.

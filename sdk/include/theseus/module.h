@@ -191,6 +191,7 @@ class Host {
     virtual void watch_voltage(Module &m, int pin, bool on) = 0;
     virtual bool is_analog(Module &m, int pin) = 0;
     virtual StoredByte stored_byte(Module &m, int first_data_pin, bool writing) = 0;
+    virtual Level others(Module &m, int pin, Strength &strength) = 0;
 
   protected:
     ~Host() = default;
@@ -481,6 +482,12 @@ class Module {
     // For a CPU that may read its memory without the pins. During a read, the byte of the memory that drives the
     // eight data pins from `first`; while `writing`, the byte of the memory that listens to them.
     StoredByte stored_byte(int first, bool writing) { return link.host->stored_byte(*this, first, writing); }
+
+    // The level of the net of a pin as the other drivers alone make it, without this module's, and the strength
+    // of the strongest of them; Weak when none drives it.
+    Level others(int pin, Strength &strength) const {
+        return link.host->others(const_cast<Module &>(*this), pin, strength);
+    }
 
     // Reproducible noise for power-up contents and strict mode (splitmix64).
     std::uint64_t random() {

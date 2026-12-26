@@ -47,6 +47,13 @@ DIGITS4 = ("displays", SEGMENTS, ["DIG1", "", "DIG2", "", "DIG3", "", "DIG4"], [
 
 # name: folder, left, right, top, bottom, width in steps of 2.54 mm. A pin is "NAME" or "NAME|shape".
 BOXES = {
+    "ula2c184e": ("programmable", ["A14", "A15", "", *(f"D{i}" for i in range(8)), "", "~{RD}", "~{WR}", "~{MREQ}",
+                                   "~{IORQ}", "~{M1}", "~{HALT}", "", "OSC", "~{USA}", "TAPE"],
+                  [*(f"A{i}" for i in range(9)), "", "~{ROMCS}", "~{RAMCS}", "~{NMI}", "CLK", "VIDEO", "",
+                   *(f"KBD{i}" for i in range(5))], ["VCC"], ["GND"], 12),
+    "cassette_player": ("storage", [], ["OUT"], [], ["GND"], 6),
+    "rom2364": ("memory", [f"A{i}" for i in range(13)], [*(f"D{i}" for i in range(8)), "", "", "", "", "~{CS}"],
+                ["VCC"], ["GND"], 8),
     "msp430f1612": ("cpu", ["RST|o", "", "XIN", "XOUT", "XT2IN", "XT2OUT", "", "TCK", "TMS", "TDI", "TDO", "", "VREF+",
                             "VEREF+", "VREF-", ""] + [f"P6.{i}" for i in range(8)] + [""] + [f"P5.{i}" for i in range(8)],
                     [f"P{p}.{i}" if i < 8 else "" for p in range(1, 5) for i in range(9)][:-1],
@@ -232,7 +239,7 @@ def box(x0, y0, x1, y1):
 
 
 def write(folder, name, units, reference, value, hide=""):
-    title = re.sub(r"^(flash|sram)", "", name).upper()
+    title = re.sub(r"^(flash|sram|rom|ula)", "", name).upper()
     body = "".join(f'\t\t(symbol "{title}_{u}_1"\n{content}\t\t)\n' for u, content in units)
     target = MODULES / folder / name / "symbol.kicad_sym"
     if shared(target.parent / "module.json") or not may_write(target, "theseus_draw_symbols", FORCE):

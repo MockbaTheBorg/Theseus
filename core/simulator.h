@@ -140,6 +140,7 @@ class Simulator final : public Host {
     void watch_voltage(Module &, int pin, bool on) override;
     bool is_analog(Module &, int pin) override;
     StoredByte stored_byte(Module &, int first_data_pin, bool writing) override;
+    Level others(Module &, int pin, Strength &) override;
 
   private:
     using Word = std::uint64_t;
@@ -287,6 +288,12 @@ class Simulator final : public Host {
         bool on = true;
         std::function<std::unique_ptr<Module>()> remake;
         std::vector<int> address, data; // of a memory: its pins, see set_memory()
+        // For others(): by pin, the other connections that may drive its net, and how many drivers its group had.
+        struct Rivals {
+            std::size_t seen = 0;
+            std::vector<const Connection *> list;
+        };
+        std::vector<Rivals> rivals;
     };
     struct Event {
         Time time;

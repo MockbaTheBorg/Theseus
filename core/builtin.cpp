@@ -7,16 +7,58 @@ namespace theseus {
 
 namespace {
 
+Level weak(Level l) { return is_valid(l) || is_settling(l) ? level(is_high(l)) : Level::Z; }
+
+// A resistor or a closed button between two nets that both have drivers, or a button between two signals: each
+// side follows the other drivers of the other side, as strongly as they drive while nothing strong drives its own
+// side, so that it beats pull-ups, and weakly while something does. This is how a chip overrides what a CPU puts
+// on its memory through resistors, and how a key joins two lines of a matrix.
+class Joint : public Module {
+  public:
+    explicit Joint(bool joined) : joined_(joined) {}
+    void start() override { listen(); }
+    void on_change() override {
+        if (!joined_) {
+            drive(0, Level::Z, 0);
+            drive(1, Level::Z, 0);
+            return;
+        }
+        // A side that only took on the level that this joint drives strongly: nothing else has changed. A level
+        // given weakly may come from another driver as well.
+        if (const int side = changed(0) ? 0 : 1; changed(0) != changed(1) && strong_[side] && in(side) == given_[side])
+            return;
+        Strength s0, s1;
+        const Level l0 = others(0, s0), l1 = others(1, s1);
+        pass(0, l1, s1, s0);
+        pass(1, l0, s0, s1);
+    }
+
+  protected:
+    // Only a joint that joins has anything to follow.
+    void listen() {
+        sensitive(0, 2, joined_ ? Edge::Both : Edge::None);
+        on_change();
+    }
+    bool joined_;
+
+  private:
+    // Gives pin `to` the level that the far side has, driven with `far` strength, while `near` drives it.
+    void pass(int to, Level l, Strength far, Strength near) {
+        strong_[to] = far != Strength::Weak && near == Strength::Weak && l != Level::Z;
+        given_[to] = strong_[to] ? l : weak(l);
+        drive(to, given_[to], 0, strong_[to] ? Strength::Strong : Strength::Weak);
+    }
+    Level given_[2] = {Level::X, Level::X};
+    bool strong_[2] = {};
+};
+
 // A resistor as a digital circuit sees it: pin 0 weakly follows the net at pin 1, which is a supply
 // or a signal.
 class Resistor : public Module {
   public:
     explicit Resistor(const Params &) {}
     void start() override { sensitive(1); }
-    void on_change() override {
-        const Level l = in(1);
-        drive(0, is_valid(l) ? l : is_settling(l) ? level(is_high(l)) : Level::Z, 0, Strength::Weak);
-    }
+    void on_change() override { drive(0, weak(in(1)), 0, Strength::Weak); }
 };
 
 // A button between pin 0 and a supply at pin 1. Input channel "press": 1 closes, 0 opens.
@@ -40,6 +82,18 @@ class Button : public Module {
 
   private:
     bool closed_;
+};
+
+// A button between two signals.
+class Key : public Joint {
+  public:
+    explicit Key(const Params &p) : Joint(p.flag("closed", false)) {}
+    void on_input(std::string_view, std::span<const std::uint8_t> b) override {
+        if (b.empty())
+            return;
+        joined_ = b[0];
+        listen();
+    }
 };
 
 class Clock : public Module, public Primitive {
@@ -120,10 +174,11 @@ std::unique_ptr<Module> make_gates(const ModuleInfo &m) { return std::make_uniqu
 std::unique_ptr<Module> make_primitive(const std::string &name, const Params &p) {
     if (name == "clock" || name == "crystal")
         return std::make_unique<Clock>(p);
+    const bool both = p.flag("both ways", false);
     if (name == "resistor")
-        return std::make_unique<Resistor>(p);
+        return both ? std::make_unique<Joint>(true) : std::unique_ptr<Module>(std::make_unique<Resistor>(p));
     if (name == "button")
-        return std::make_unique<Button>(p);
+        return both ? std::make_unique<Key>(p) : std::unique_ptr<Module>(std::make_unique<Button>(p));
     throw std::runtime_error("unknown primitive '" + name + "'");
 }
 

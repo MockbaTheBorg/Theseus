@@ -818,6 +818,48 @@ std::pair<Level, Strength> Simulator::pin_drive(int module, int pin) const {
     return {d.at(bit), Strength::Strong};
 }
 
+Level Simulator::others(Module &m, int pin, Strength &strength) {
+    strength = Strength::Weak;
+    ModuleSlot &s = slot_of(m);
+    const PinMap p = s.map[pin];
+    if (!p.connection)
+        return Level::Z;
+    const Group &g = *p.connection->group;
+    const int bit = p.connection->bit + p.offset;
+    if (s.rivals.size() <= static_cast<std::size_t>(pin))
+        s.rivals.resize(static_cast<std::size_t>(s.pin_count));
+    auto &rivals = s.rivals[static_cast<std::size_t>(pin)];
+    if (rivals.seen != g.drivers.size()) { // drivers only come
+        rivals.seen = g.drivers.size();
+        rivals.list.clear();
+        for (const Connection *c : g.drivers)
+            if (bit >= c->bit && bit < c->bit + c->count && c->module != &s)
+                rivals.list.push_back(c);
+    }
+    bool high[3] = {}, low[3] = {}, x = false, settle = false; // supply, strong, weak
+    for (const Connection *c : rivals.list) {
+        if (c->drive.z >> bit & 1 && !(c->drive.settle >> bit & 1))
+            continue; // not driving
+        const Levels &l = c->drive;
+        const bool st = l.settle >> bit & 1;
+        const int k = st && (l.z >> bit & 1) ? 2 : st && (l.x >> bit & 1) ? 0 : 1;
+        if (k == 1 && l.x >> bit & 1)
+            x = true;
+        else
+            (l.val >> bit & 1 ? high : low)[k] = true;
+        settle |= k == 1 && st;
+    }
+    for (int k = 0; k < 3; k++) {
+        if (!(high[k] || low[k] || (k == 1 && x)))
+            continue;
+        strength = k == 0 ? Strength::Supply : k == 1 ? Strength::Strong : Strength::Weak;
+        if ((k == 1 && x) || (high[k] && low[k]))
+            return Level::X;
+        return k == 1 && settle ? settling(high[k]) : level(high[k]);
+    }
+    return Level::Z;
+}
+
 double Simulator::net_voltage(int i) const {
     if (solver_)
         return solver_->voltage(i, net_level(i));

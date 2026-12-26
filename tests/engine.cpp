@@ -794,6 +794,50 @@ void json_text() {
 
 } // namespace
 
+// A resistor between two buses that both have drivers, as a CPU's data bus and its memory's, and a key between two
+// signals: each side follows the other's drivers, beating a pull-up, until a driver of its own takes over.
+void joints() {
+    Library lib;
+    lib.scan(modules_folder);
+    // The enables and the input of U1 are pulled up, and buttons to ground pull them down.
+    const auto circuit = theseus::Json::parse(R"({"theseus": 1, "components": {
+        "V1": {"module": "vcc"}, "G1": {"module": "gnd"}, "U1": {"module": "74ls125"},
+        "R1": {"module": "resistor", "params": {"ohms": "470"}}, "R2": {"module": "resistor", "params": {"ohms": "10k"}},
+        "R3": {"module": "resistor", "params": {"ohms": "10k"}}, "K1": {"module": "button"},
+        "RA": {"module": "resistor"}, "RB": {"module": "resistor"}, "RC": {"module": "resistor"}, "RI": {"module": "resistor"},
+        "SA": {"module": "button"}, "SB": {"module": "button"}, "SC": {"module": "button"}, "SI": {"module": "button"}},
+        "nets": {"VCC": ["V1.1", "U1.VCC", "R2.1", "R3.1", "RA.1", "RB.1", "RC.1", "RI.1"],
+        "GND": ["G1.1", "U1.GND", "U1.1A", "U1.3A", "SA.2", "SB.2", "SC.2", "SI.2"],
+        "A": ["U1.1Y", "R1.1"], "B": ["R1.2", "R2.2", "U1.2Y", "K1.1"], "C": ["K1.2", "R3.2", "U1.3Y"],
+        "IN": ["U1.2A", "RI.2", "SI.1"], "EA": ["U1.1OE", "RA.2", "SA.1"], "EB": ["U1.2OE", "RB.2", "SB.1"],
+        "EC": ["U1.3OE", "RC.2", "SC.1"]}})");
+    Simulator sim{{}};
+    load_circuit(circuit, "", lib, {}, sim);
+    sim.start();
+    auto press = [&](const char *button, std::uint8_t down) {
+        sim.input(sim.find_module(button), "press", {&down, 1});
+        sim.run_until(sim.now() + kUs);
+    };
+    auto y = [&](const char *net) { return sim.net_level(sim.find_net(net)); };
+    sim.run_until(kUs);
+    CHECK(y("A") == Level::High && y("B") == Level::High); // the pull-up, through the resistor
+    press("SA", 1);
+    CHECK(y("A") == Level::Low && y("B") == Level::Low); // A beats the pull-up of B
+    press("SB", 1);
+    CHECK(y("A") == Level::Low && y("B") == Level::High); // B's own driver wins, and A keeps its level
+    press("SI", 1);
+    CHECK(y("B") == Level::Low);
+    press("SB", 0);
+    press("SA", 0);
+    CHECK(y("A") == Level::High && y("B") == Level::High && y("C") == Level::High);
+    press("K1", 1);
+    press("SC", 1);
+    CHECK(y("C") == Level::Low && y("B") == Level::Low && y("A") == Level::Low); // through the key and the resistor
+    press("K1", 0);
+    CHECK(y("C") == Level::Low && y("B") == Level::High);
+    CHECK(sim.warnings().empty());
+}
+
 int main(int argc, char **argv) {
     if (argc != 2)
         return 2;
@@ -814,6 +858,7 @@ int main(int argc, char **argv) {
     supplies();
     switched_clock();
     small_parts();
+    joints();
     json_text();
     std::printf("%s\n", failures ? "FAILED" : "engine ok");
     return failures != 0;
