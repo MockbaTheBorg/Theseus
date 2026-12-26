@@ -558,10 +558,11 @@ void rgb(QPainter &p, const QRectF &area, const std::string &bytes) {
     p.setBrush(Qt::NoBrush);
 }
 
-// A colour screen with a backlight, such as a TFT: the message "frame" with red, green and blue for each dot.
+// A colour screen with a backlight, such as a TFT: the message "frame" with red, green and blue for each dot. The
+// rows take two bytes.
 void pixels(QPainter &p, const QRectF &area, const std::string &bytes) {
     auto at = [&](std::size_t i) { return static_cast<unsigned char>(bytes[i]); };
-    const std::size_t columns = bytes.size() > 6 ? at(0) | at(1) << 8 : 0, rows = bytes.size() > 6 ? at(2) : 0;
+    const std::size_t columns = bytes.size() > 6 ? at(0) | at(1) << 8 : 0, rows = bytes.size() > 6 ? at(2) | at(3) << 8 : 0;
     const QColor glass(14, 15, 18);
     if (columns == 0 || bytes.size() != 6 + 3 * columns * rows) {
         p.fillRect(area, glass);

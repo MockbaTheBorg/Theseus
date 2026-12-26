@@ -667,6 +667,9 @@ panel also shows its LEDs and meters. View > Panels > Control panel, or F6, open
 - Turn knobs with the wheel, or drag them up and down. Double click a potentiometer to type its position.
 - Click the cap of an encoder with a button to press it. Drag its rim to turn it.
 
+While the panel has the focus, the keys of buttons hold them down. A keyboard of buttons can be typed on that
+way.
+
 If you close the panel, it stays closed in that project until you open it with F6.
 
 To change the panel:
@@ -674,7 +677,7 @@ To change the panel:
 1. Press EDIT.
 2. Drag the elements to their places. Drag the corner of a display to change its size.
 3. Right click an element to choose its look and colour, to name it or to hide it. A double click asks for the
-   name too.
+   name too. Key... gives a button a key of this computer's keyboard, such as A, 1, Return, Space or Shift.
 4. Press EDIT again to operate the circuit.
 
 | Element | Looks |
@@ -1178,6 +1181,7 @@ The 8080A needs the two clocks of an 8224, and +12 V and -5 V besides 5 V. It do
 - DBIN high for reads in T2 and T3, WR low for writes in T3, the data taken as PHI2 rises in T3;
 - wait states while READY is low, with WAIT high; HLT, which waits with WAIT high until an interrupt;
 - INT, acknowledged with INTA in the status, and RESET;
+- HOLD: after T3 HLDA rises and the buses float until HOLD drops, for a DMA controller such as the 8257;
 - every opcode, the copies of instructions included, with the states of the manual.
 
 `grade` chooses the timing: 8080A (2 MHz), 8080A-1 (3.1 MHz) or 8080A-2 (2.6 MHz). The chip warns when the clock is
@@ -1188,8 +1192,6 @@ synchronizes RESET and READY.
 
 The 8228 latches the status and gives MEMR, MEMW, I/OR, I/OW and INTA, and drives the data bus of the system.
 With INTA pulled up to +12 V through 1 kΩ it answers every interrupt with RST 7 itself.
-
-Not simulated: HOLD, which is reported when it rises.
 
 ### 8085A
 
@@ -1219,6 +1221,30 @@ The 8251A USART works in its asynchronous modes:
 - break: sent with SBRK, and found as SYNDET when a whole character is zero.
 
 Not simulated: the synchronous modes, which are reported when they would send or receive.
+
+### 8253, 8257 and 8275
+
+The 8253 is the timer of the 82C54, with its six modes and BCD counting. It has no read-back command, and its
+clock may be at most 2.6 MHz.
+
+The 8257 DMA controller has four channels:
+
+- it asks the CPU for the bus with HRQ and starts when HLDA comes;
+- each transfer takes four clocks: ADSTB latches the high byte of the address from the data bus, then the read
+  and write strobes come, with wait states while READY is low;
+- verify, read and write transfers, with TC at the last of a block and MARK at every 128th;
+- fixed or rotating priority, extended write, stop at TC, and autoload, in which channel 3 reloads channel 2.
+
+The 8275 CRT controller makes the timing of a screen of characters from its character clock:
+
+- the characters of a row, then HRTC for the horizontal retrace; the lines of a row on LC0 to LC3, and VRTC for
+  the rows of vertical retrace;
+- the code of each character on CC0 to CC6, for a font ROM, with VSP, LTEN, RVV, HLGT, GPA0 and GPA1;
+- the rows by DMA, in bursts, while the row before is shown; an underrun blanks the rest of the frame;
+- field attributes for blinking, reverse video, underline and highlight; the end of row and screen codes;
+- the cursor in its four forms, the light pen, and IRQ at the start of the last row.
+
+Not simulated in the 8275: the graphic character attributes, which show as blanks.
 
 ### W65C02S
 
@@ -1458,6 +1484,19 @@ The DS1287 and DS12C887 start with the time of your computer, or with that of th
 on while the circuit has no supply.
 
 They start as chips that have been in use: running, with BCD and 24 hours.
+
+### Video monitor
+
+`video-monitor` is a black and white monitor for composite video. Its input is 75 Ω, or more with the `ohms`
+parameter.
+
+- The lowest level of the signal is the sync tip. Less than 0.15 V above it is sync, 0.3 V above it black and
+  1 V above it white.
+- A sync pulse of up to 16 µs ends a line. A longer one is the vertical sync.
+- The picture shows all that lies between the sync pulses: each line across `dots` dots, and as many rows as
+  there were lines.
+
+Right click it to choose the colour of the phosphor: white, green or amber.
 
 ### LCDs
 

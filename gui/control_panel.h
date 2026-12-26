@@ -30,6 +30,7 @@ class ControlPanel : public panel::Face {
     void rename(const std::string &ref, const QString &name); // empty: its reference
     void set_look(const std::string &ref, const QString &look); // such as "slide"; empty: the usual one
     void set_colour(const std::string &ref, const QString &colour);
+    void set_key(const std::string &ref, const QString &key); // empty: none
     void hide_element(const std::string &ref, bool hidden = true);
     void arrange(); // forgets the places
 
@@ -68,6 +69,8 @@ class ControlPanel : public panel::Face {
     theseus::PanelItem item(const std::string &ref) const;
     void store(const theseus::PanelItem &); // and the places of all others, which then stay too
     void ask_name(const std::string &ref);
+    void ask_key(const std::string &ref);
+    bool key(const QKeyEvent &, bool down); // works the push buttons of that key, if there are any
     void menu(int element, QPoint global);
     std::map<std::string, std::string> positions() const; // of all that a preset keeps
     bool matches(const theseus::Preset &) const;

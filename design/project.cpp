@@ -145,6 +145,7 @@ void Project::load(const fs::path &path) {
             i.name = o.value("name", "");
             i.look = o.value("look", "");
             i.colour = o.value("colour", "");
+            i.key = o.value("key", "");
             i.placed = o.contains("at");
             if (i.placed)
                 i.at = point(o["at"]);
@@ -255,6 +256,8 @@ void Project::save() const {
                 o["look"] = i.look;
             if (!i.colour.empty())
                 o["colour"] = i.colour;
+            if (!i.key.empty())
+                o["key"] = i.key;
             if (i.placed)
                 o["at"] = point(i.at);
             if (i.scale != 1)

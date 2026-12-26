@@ -153,6 +153,29 @@ else()
   message(STATUS "PMI-80 files not found in extras/local/pmi-80: its tests skipped")
 endif()
 
+set(rk86 ${local}/radio-86rk/Software)
+if(EXISTS ${rk86}/radio-86rk-monitor-video-attr.bin AND EXISTS ${rk86}/radio-86rk-font.bin)
+  set(rk86_circuit ${circuits}/radio-86rk/radio-86rk.theseus --set U10.image=${rk86}/radio-86rk-monitor-video-attr.bin
+                   --set U11.image=${rk86}/radio-86rk-font.bin)
+  # The monitor greets with its name on the screen. At the max corner the 74198 loads its dots a dot late, as the
+  # delays of the 7492 and the 7408 add up to more than half a dot: the letters lose a column.
+  foreach(corner min typ)
+    add_test(NAME radio-86rk-${corner} COMMAND theseus run ${rk86_circuit} --corner ${corner} --run 1s --look M1)
+    set_tests_properties(radio-86rk-${corner} PROPERTIES
+      PASS_REGULAR_EXPRESSION "█▄▄▄█  █ █  █▄▀ █[^\n]*▀▀▀▀▀ ▄▀▀▀▄ █▀▀▀")
+  endforeach()
+  # DF800,F80F on the keys of the matrix, then Return: the dump begins with F800 C3 36 F8.
+  set(rk86_keys)
+  foreach(key SW37 SW39 SW25 SW17 SW17 SW29 SW39 SW25 SW17 SW39 SW11)
+    list(APPEND rk86_keys --press ${key}=50ms --run 150ms)
+  endforeach()
+  add_test(NAME radio-86rk-keys COMMAND theseus run ${rk86_circuit} --run 1s ${rk86_keys} --run 300ms --look M1)
+  set_tests_properties(radio-86rk-keys PROPERTIES PASS_REGULAR_EXPRESSION
+    "▀▀▀▀  ▄▀▀▀▄ █▄▀ █ █▄▀ █       █       ▀▀           ▀▀▄ █▀▀▀▄")
+else()
+  message(STATUS "Radio-86RK files not found in extras/local/radio-86rk: its tests skipped")
+endif()
+
 # The 68k nano with a check of our own in its ROMs: the RAM, the UART in loopback, the card, and an interrupt
 # autovectored by VPA. Needs the GNU assembler for m68k. The interrupt acknowledge selects the RAM and the card
 # at once: their bus conflicts on D0 to D7 are those of the real board.

@@ -1,0 +1,33 @@
+{
+  "api": 1,
+  "name": "8257",
+  "title": "8257 DMA controller, four channels",
+  "drawer": "Interface",
+  "prefix": "U",
+  "kicad": {"footprint": "Package_DIP:DIP-40_W15.24mm"},
+  "logic": "nmos",
+  "behavior": {"native": "module.so"},
+  "pins": [
+    {"name": "D[0..7]", "number": [30, 29, 28, 27, 26, 23, 22, 21], "type": "bidir"},
+    {"name": "A[0..3]", "number": [32, 33, 34, 35], "type": "bidir"},
+    {"name": "A[4..7]", "number": [37, 38, 39, 40], "type": "tristate"},
+    {"name": "IOR", "number": 1, "type": "bidir"},
+    {"name": "IOW", "number": 2, "type": "bidir"},
+    {"name": "MEMR", "number": 3, "type": "tristate"},
+    {"name": "MEMW", "number": 4, "type": "tristate"},
+    {"name": "CS", "number": 11, "type": "in"},
+    {"name": "CLK", "number": 12, "type": "in"},
+    {"name": "RESET", "number": 13, "type": "in"},
+    {"name": "READY", "number": 6, "type": "in"},
+    {"name": "HLDA", "number": 7, "type": "in"},
+    {"name": "DRQ[0..3]", "number": [19, 18, 17, 16], "type": "in"},
+    {"name": "DACK[0..3]", "number": [25, 24, 14, 15], "type": "out"},
+    {"name": "HRQ", "number": 10, "type": "out"},
+    {"name": "AEN", "number": 9, "type": "out"},
+    {"name": "ADSTB", "number": 8, "type": "out"},
+    {"name": "TC", "number": 36, "type": "out"},
+    {"name": "MARK", "number": 5, "type": "out"},
+    {"name": "VCC", "number": 31, "type": "power", "volts": [4.75, 5.25], "amperes": 0.12},
+    {"name": "GND", "number": 20, "type": "ground"}
+  ]
+}

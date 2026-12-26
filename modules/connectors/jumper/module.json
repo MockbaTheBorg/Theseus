@@ -4,7 +4,7 @@
   "title": "Jumper {size}: pins whose shunts join two of them. Click it to move a shunt",
   "drawer": "Connectors",
   "prefix": "JP",
-  "sizes": ["1x02", "1x03", "2x02..2x10"],
+  "sizes": ["1x02", "1x03", "1x04", "2x02..2x10"],
   // A shunt makes one net of two, as a wire would.
   "behavior": {"connector": true},
   "kicad": {"footprint": "Connector_PinHeader_2.54mm:PinHeader_{size}_P2.54mm_Vertical"},

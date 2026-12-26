@@ -366,7 +366,10 @@ class Runner {
         }
         if (shown_kind_ == "frame") { // two rows of dots in each line
             const std::size_t columns = static_cast<unsigned char>(shown_bytes_[0]) | static_cast<unsigned char>(shown_bytes_[1]) << 8,
-                              rows = static_cast<unsigned char>(shown_bytes_[2]);
+                              rows8 = static_cast<unsigned char>(shown_bytes_[2]),
+                              rows16 = rows8 | static_cast<unsigned char>(shown_bytes_[3]) << 8; // in a screen of pixels
+            const std::size_t size = shown_bytes_.size(),
+                              rows = size == 6 + 3 * columns * rows16 || size == 6 + columns * rows16 ? rows16 : rows8;
             if (shown_bytes_.size() == 6 + 3 * columns * rows) { // colours: the upper dot as the text, the lower as the paper
                 auto rgb = [&](std::size_t y, std::size_t x) {
                     const std::size_t i = 6 + 3 * (y * columns + x);

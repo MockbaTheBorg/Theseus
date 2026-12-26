@@ -29,6 +29,7 @@ to `extras/local/`, which git does not keep.
 | the MiniMax8085 project | https://github.com/skiselev/minimax8085 | `extras/local/minimax8085/` |
 | the Simple8085 project | https://github.com/TomNisbet/Simple8085 | `extras/local/simple8085/` |
 | the PMI-80 replica | https://github.com/TomasPavlovicPavlo/PMI-80 | `extras/local/pmi-80/` |
+| the Radio-86RK project | https://github.com/skiselev/radio-86rk | `extras/local/radio-86rk/` |
 
 The computer with an SD card and the CP/M computers with an 8080A or an 8085A also need `z80asm` and `python3`.
 The 68k nano needs `vasmm68k_mot`, the 68000 assembler of vasm, from its binary releases at
@@ -60,6 +61,8 @@ adds the tests of this folder to `ctest`. CMake tells which of them it leaves ou
   Need the Simple8085 project.
 - `pmi-80-*`: the monitor greets on the display and answers a key, with minimum, typical and maximum delays;
   `pmi-80-program` types a program on the keys, runs it and reads its result. Need the PMI-80 replica.
+- `radio-86rk-*`: the monitor greets on the screen with minimum and typical delays; `radio-86rk-keys` types a
+  command on the keys and reads the dump it shows. Need the Radio-86RK project.
 - `wire-*`, `board-*`, `pcb-searle-cpm-sio0*`: these computers on protoboards that Theseus has wired itself, and
   the SIO/0 computer on a board that Theseus has arranged and routed.
 
@@ -350,3 +353,50 @@ These warnings are real:
 - The 8255 sinks more base current from the transistors than it may, and the decoder more current from the
   segments.
 - A key pressed in a column that is not chosen gives its row a voltage between the levels.
+
+## Radio-86RK
+
+`extras/circuits/radio-86rk` is Sergey Kiselev's remake of the Radio-86RK, drawn from its KiCad files:
+
+- an 8080A with an 8224 and a 16 MHz crystal, so the CPU runs at 1.78 MHz;
+- 32K of RAM, and the monitor in a 2716 at F800;
+- an 8275 CRT controller fed by an 8257 DMA controller, and the font in a second 2716. A 7492 divides the 16 MHz
+  into dots and characters, and a 74198 shifts the dots out to the video transistor Q1;
+- a monitor M1 on the video output, which shows 64 characters in 25 rows;
+- an 8255 for the keyboard of 67 keys in a matrix with diodes, an 8253 for the sound, a second 8255 for the user,
+  and an 8251A.
+
+Left out: the cassette and RS-232 interfaces, the DC-DC converter, the -5 V regulator, the reset supervisor and
+the connectors. Supplies give +12 V and -5 V. A resistor holds the receive input of the 8251A idle, and another
+holds the tape input low. A resistor and a capacitor make the power-on reset. The coupling capacitor of the video
+output is left out: the monitor takes the signal straight from R2. The small capacitor in series with the crystal
+is left out too.
+
+1. Download the project from https://github.com/skiselev/radio-86rk to `extras/local/radio-86rk/`.
+2. Copy its monitor and font into the folder of the circuit:
+
+   ```
+   mkdir -p extras/circuits/radio-86rk/memory
+   cp extras/local/radio-86rk/Software/radio-86rk-monitor-video-attr.bin extras/circuits/radio-86rk/memory/monitor.bin
+   cp extras/local/radio-86rk/Software/radio-86rk-font.bin extras/circuits/radio-86rk/memory/font.bin
+   ```
+
+3. Open the circuit and press F5. The control panel shows the screen and the keys. After about a fifth of a
+   second the screen shows the name of the computer and the prompt `-->`.
+4. Type on the keys of the panel, or on this computer's keyboard while the panel has the focus. The README of the
+   project explains the commands.
+
+The keys on the panel are in the rows of the matrix. Each has a key of this computer's keyboard: letters, digits
+and signs are themselves, Return is ВК, Backspace is ЗБ, Shift is СС, Ctrl is УС, Alt is РУС/ЛАТ and F12 resets.
+A key that needs Shift on this computer's keyboard also presses СС.
+
+For example, type `DF800,F80F` and Return: the monitor shows the first bytes of its ROM.
+
+These warnings are real:
+
+- The monitor reads D000 to DFFF, where nothing answers, to look for an extension.
+- The 7404 and the 7486 give the video transistor and the sound transistor more base current than they may.
+- LPEN of the 8275 is left open on the board.
+
+At the maximum delays the 74198 loads its dots one dot late: the delays of the 7492 and the 7408 add up to more
+than half a dot, so the letters lose a column.

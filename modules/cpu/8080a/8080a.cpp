@@ -18,7 +18,9 @@
 // delays as maximums: the other corners are estimates. Below 500 kHz the dynamic logic forgets: the clock
 // period is checked against 2 us.
 //
-// Left out: HOLD, which is reported when it rises.
+// HOLD is looked at with READY as PHI2 falls in T2 or TW, and in the halt state. In the state after T3, or the next
+// in the halt state, HLDA rises after PHI2 and the address and data buses let go; the states without the bus go on.
+// While HOLD is high no machine cycle begins. When it is low as PHI2 falls, HLDA drops and T1 comes next.
 #include <algorithm>
 #include <cstdint>
 #include <stdexcept>
@@ -81,16 +83,13 @@ class I8080a : public Module, public CpuDebug {
         out(WR, true, 0);
         sensitive(PHI1);
         sensitive(PHI2);
-        sensitive(HOLD, Edge::Rise);
-        for (int pin : {READY, INT, RESET}) { // read only at the clock edges; attached, so that their nets are kept
+        for (int pin : {READY, HOLD, INT, RESET}) { // read only at the clock edges; attached, so that their nets are kept
             sensitive(pin);
             sensitive(pin, Edge::None);
         }
     }
 
     void on_change() override {
-        if (changed(HOLD) && bit(HOLD))
-            warn("not-simulated", "HOLD is not simulated: the 8080A goes on with its bus");
         if (changed(PHI1)) {
             if (in(PHI1) == Level::High)
                 phi1_rise();
@@ -121,7 +120,7 @@ class I8080a : public Module, public CpuDebug {
     }
 
   private:
-    enum State { Off, T1, T2, Tw, T3, Later, Halted };
+    enum State { Off, T1, T2, Tw, T3, Later, Halted, Hold };
 
     void out(int pin, bool v, Time delay) { drive(pin, level(v), delay, Strength::Strong, DelayMode::Transport); }
     void show(int pin, bool v, Time delay) {
@@ -141,6 +140,8 @@ class I8080a : public Module, public CpuDebug {
         if (bit(RESET)) {
             if (state_ != Off) {
                 state_ = Off;
+                holding_ = hold_req_ = hold_start_ = false;
+                show(HLDA, false, control_);
                 core_.end();
                 release_data(data_);
                 show(SYNC, false, control_);
@@ -165,7 +166,12 @@ class I8080a : public Module, public CpuDebug {
             core_.begin();
             start_cycle();
         } else {
+            const bool after = state_ == T3 || state_ == Halted;
             state_ = next_;
+            if (after && hold_req_ && !holding_)
+                holding_ = hold_start_ = true;
+            if (holding_ && state_ == T1)
+                state_ = Hold; // no machine cycle begins
         }
         const Cycle &c = core_.cycle;
         if (state_ != T3)
@@ -190,6 +196,13 @@ class I8080a : public Module, public CpuDebug {
         phi2_at_ = now();
         if (state_ == Off)
             return;
+        if (hold_start_) {
+            hold_start_ = false;
+            show(HLDA, true, control_);
+            fill_bus(A0, 16, Level::Z, address_);
+            address_known_ = false;
+            release_data(data_);
+        }
         const Cycle &c = core_.cycle;
         switch (state_) {
         case T1:
@@ -234,7 +247,12 @@ class I8080a : public Module, public CpuDebug {
             require(now() - changed_at(INT), ns(t_->interrupt), "int-setup", "INT changed too close to PHI2 falling");
         core_.intr = bit(INT);
         const Cycle &c = core_.cycle;
+        if (holding_ && !hold_start_ && !bit(HOLD) && (state_ == Hold || state_ == Halted)) {
+            holding_ = hold_req_ = false;
+            show(HLDA, false, control_);
+        }
         switch (state_) {
+        case Hold: next_ = holding_ ? Hold : T1; return;
         case T1: next_ = T2; return;
         case T2:
         case Tw:
@@ -245,10 +263,12 @@ class I8080a : public Module, public CpuDebug {
             if (changed_at(READY) > 0)
                 require(now() - changed_at(READY), ns(t_->ready), "ready-setup", "READY changed too close to PHI2 falling");
             next_ = bit(READY) ? T3 : Tw;
+            hold_req_ = next_ == T3 && bit(HOLD);
             return;
         case Halted:
             if (core_.pending())
                 break; // the interrupt acknowledge follows
+            hold_req_ = bit(HOLD);
             next_ = Halted;
             return;
         case T3:
@@ -314,6 +334,7 @@ class I8080a : public Module, public CpuDebug {
     bool driving_ = false;
     std::uint16_t address_shown_ = 0;
     bool address_known_ = false;
+    bool hold_req_ = false, holding_ = false, hold_start_ = false; // HOLD seen, granted, and HLDA yet to rise
     bool shown_[6] = {false, false, false, true, false, false}; // SYNC, DBIN, WAIT, WR, HLDA, INTE
 
     std::vector<std::int16_t> seen_ = std::vector<std::int16_t>(0x10000, -1); // memory as read or written

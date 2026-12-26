@@ -19,6 +19,7 @@ enum class View { Sheet, Board, Pcb };
 struct PanelItem {
     std::string ref, name; // empty name: the reference
     std::string look, colour; // such as "slide" and "red"; empty: the usual
+    std::string key;          // of the computer's keyboard, that works a push button: such as "A", "Return" or "Shift"
     Point at;              // in pixels, if it was placed by hand
     double scale = 1;      // of a display
     bool placed = false, hidden = false;

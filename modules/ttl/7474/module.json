@@ -1,0 +1,28 @@
+{
+  "api": 1,
+  "name": "7474",
+  "title": "Two D flip-flops with preset and clear, standard TTL",
+  "drawer": "TTL 74xx",
+  "prefix": "U",
+  "symbol": "74ls74",
+  "kicad": {"footprint": "Package_DIP:DIP-14_W7.62mm"},
+  "packages": [{"footprint": "Package_SO:SOIC-14_3.9x8.7mm_P1.27mm"}],
+  "logic": "ttl",
+  "behavior": {"native": "module.so"},
+  "pins": [
+    {"name": "1CLK", "number": 3, "type": "in"},
+    {"name": "1PRE", "number": 4, "type": "in"},
+    {"name": "1CLR", "number": 1, "type": "in"},
+    {"name": "1D", "number": 2, "type": "in"},
+    {"name": "1Q", "number": 5, "type": "out"},
+    {"name": "1QN", "number": 6, "type": "out"},
+    {"name": "2CLK", "number": 11, "type": "in"},
+    {"name": "2PRE", "number": 10, "type": "in"},
+    {"name": "2CLR", "number": 13, "type": "in"},
+    {"name": "2D", "number": 12, "type": "in"},
+    {"name": "2Q", "number": 9, "type": "out"},
+    {"name": "2QN", "number": 8, "type": "out"},
+    {"name": "VCC", "number": 14, "type": "power", "volts": [4.75, 5.25], "amperes": 0.03},
+    {"name": "GND", "number": 7, "type": "ground"}
+  ]
+}

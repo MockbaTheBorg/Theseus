@@ -1,0 +1,24 @@
+(kicad_symbol_lib
+	(version 20241209)
+	(generator "theseus")
+	(symbol "VIDEO_MONITOR"
+		(pin_names (offset 1.016))
+		(property "Reference" "M" (at -38.1 31.75 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Value" "VIDEO_MONITOR" (at 38.1 -31.75 0) (effects (font (size 1.27 1.27)) (justify right)))
+		(symbol "VIDEO_MONITOR_1_1"
+			(rectangle (start -38.1 30.48) (end 38.1 -30.48) (stroke (width 0.254) (type default)) (fill (type background)))
+			(pin input line
+				(at -43.18 2.54 0)
+				(length 5.08)
+				(name "VIDEO" (effects (font (size 1.27 1.27))))
+				(number "1" (effects (font (size 1.27 1.27))))
+			)
+			(pin passive line
+				(at -43.18 -2.54 0)
+				(length 5.08)
+				(name "GND" (effects (font (size 1.27 1.27))))
+				(number "2" (effects (font (size 1.27 1.27))))
+			)
+		)
+	)
+)

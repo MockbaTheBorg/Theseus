@@ -4,10 +4,10 @@ Parts that Theseus simulates, each a module in `modules/`. Details of what each 
 simulate are in the [manual](manual.md).
 
 - 8080A with its 8224 clock generator and 8228 system controller, 8085A, Z80, W65C02S, MC68000, 80C31, 80C32, 87C51, AT89C52, AT89S52, AT89C51RC2, PIC16F873, 16F873A, 16F84A, ATmega328P, ATmega8515(L), PIC18F4550/PIC18LF4550, MSP430G2231, MSP430G2452, MSP430F1122, MSP430F1222, MSP430F2132 and MSP430F1612
-- Z80 SIO, DART, PIO and CTC, 68B50, 8251A, MC68681 DUART, TL16C550 UART, 82C54, 82C55, 8212 I/O port, DS1287 and DS12C887 clocks, CompactFlash card, SD card in SPI mode (SDHC or SDSC)
-- 2114, 62256, 628128, AS6C4008; 2708 (8708), 2764, 27128, 27C256, 27C512, 28C256; flash 28F020, 29C010, 29EE010, 29F010, 29C51002, 39SF010, 49F002
+- Z80 SIO, DART, PIO and CTC, 68B50, 8251A, MC68681 DUART, TL16C550 UART, 8253, 82C54, 82C55, 8257 DMA controller, 8275 CRT controller, 8212 I/O port, DS1287 and DS12C887 clocks, CompactFlash card, SD card in SPI mode (SDHC or SDSC)
+- 2114, 62256, 628128, AS6C4008; 2708 (8708), 2716, 2764, 27128, 27C256, 27C512, 28C256; flash 28F020, 29C010, 29EE010, 29F010, 29C51002, 39SF010, 49F002
 - dynamic 4164, 41256, HM50256 and M511000; serial EEPROMs 24C04, M24256 and 93C46
-- 7400, 7406, 7407, 7414, 7430; 74LS00, 02, 03, 04, 05, 08, 10, 11, 14, 20, 21, 27, 30, 38, 47, 74, 76, 85, 86, 90, 93, 112, 123, 125, 126, 132, 139, 145, 151, 153, 157, 161, 163, 164, 165, 173, 174, 175, 181, 191, 193, 194, 240, 244, 245, 257, 266, 273, 280, 283, 368, 373, 374, 573, 670 and others; 74HC00, 14, 138, 139, 165, 541, 573, 574, 595, 688, 4051, 4052, 4053, 4094; 74HCU04; 8T90
+- 7400, 7404, 7406, 7407, 7408, 7414, 7430, 7474, 7486, 7492, 74198; 74LS00, 02, 03, 04, 05, 08, 10, 11, 14, 20, 21, 27, 30, 38, 47, 74, 76, 85, 86, 90, 93, 112, 123, 125, 126, 132, 139, 145, 151, 153, 157, 161, 163, 164, 165, 173, 174, 175, 181, 191, 193, 194, 240, 244, 245, 257, 266, 273, 280, 283, 368, 373, 374, 573, 670 and others; 74HC00, 14, 138, 139, 165, 541, 573, 574, 595, 688, 4051, 4052, 4053, 4094; 74HCU04; 8T90
 - CD4001, CD4007, CD4008, CD4011, CD4013, CD4015, CD4017, CD4020, CD4024, CD4027, CD4029, CD4030, CD4035, CD4040,
   CD4046, CD4049, CD4050, CD4051, CD4053, CD4060, CD4066, CD4069, CD4070, CD4071, CD4081, CD4093, CD4094,
   CD40106, CD4510, CD4511, CD4512, CD4515, CD4518, CD4538, CD4543, MC14521; 74C00, 74C30, 74C923 keyboard encoder
@@ -26,6 +26,7 @@ simulate are in the [manual](manual.md).
 - LCDs: characters from 8x2 to 40x2 with HD44780, 128x64 dots with KS0108, 84x48 dots of the Nokia 5110
 - 1.8 inch colour TFT board of 128x160 dots with the ST7735S and an SD card slot, which plugs into two protoboards
 - Bare two-digit 7-segment LCD glass for static drive: segments darken with the RMS voltage, DC is reported; it plugs across two protoboards
+- black and white monitor for composite video
 - loudspeaker and piezo disc, which play through the computer
 - diodes (1N4148, 1N4001, 1N4007, 1N5817), DB102 bridge, zener, LED, PC817, PS2561, TCET1102, 4N26, TIL111, CNY17-3, 6N137, resistors, capacitors, inductors, potentiometers, toggle, changeover and rotary switches, buttons, rotary encoders with and without a button
 - serial terminal, 4-channel oscilloscope, 32-channel logic analyzer, logic probe, voltmeter, ammeter,

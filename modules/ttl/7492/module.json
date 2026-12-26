@@ -1,0 +1,24 @@
+{
+  "api": 1,
+  "name": "7492",
+  "title": "Divide by twelve counter: divide by two and divide by six",
+  "drawer": "TTL 74xx",
+  "prefix": "U",
+  "symbol": "74ls93",
+  "kicad": {"footprint": "Package_DIP:DIP-14_W7.62mm"},
+  "packages": [{"footprint": "Package_SO:SOIC-14_3.9x8.7mm_P1.27mm"}],
+  "logic": "ttl",
+  "behavior": {"native": "module.so"},
+  "pins": [
+    {"name": "CKA", "number": 14, "type": "in"},
+    {"name": "CKB", "number": 1, "type": "in"},
+    {"name": "R01", "number": 6, "type": "in"},
+    {"name": "R02", "number": 7, "type": "in"},
+    {"name": "QA", "number": 12, "type": "out"},
+    {"name": "QB", "number": 11, "type": "out"},
+    {"name": "QC", "number": 9, "type": "out"},
+    {"name": "QD", "number": 8, "type": "out"},
+    {"name": "VCC", "number": 5, "type": "power", "volts": [4.75, 5.25], "amperes": 0.039},
+    {"name": "GND", "number": 10, "type": "ground"}
+  ]
+}

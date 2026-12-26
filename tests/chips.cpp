@@ -155,22 +155,24 @@ void rams() {
     }
 }
 
-// A 2708 has only CS: an image of our own, read back.
-void eprom_2708() {
-    std::vector<char> image(1024);
-    for (int i = 0; i < 1024; i++)
-        image[i] = static_cast<char>(i * 5 + 1);
-    std::FILE *out = std::fopen("eprom-2708.bin", "wb");
-    std::fwrite(image.data(), 1, image.size(), out);
-    std::fclose(out);
-    {
-        MemoryRig r("2708", 10, {{"image", "eprom-2708.bin"}}, Corner::Min); // the rig waits 300 ns, less than 450
-        for (unsigned a = 0; a < 1024; a = a * 2 + 1)
-            CHECK(r.read(a) == ((a * 5 + 1) & 0xff));
-        CHECK(r.at("D0") == 'z');
-        r.quiet();
+// EPROMs of 5 V and of three supplies: an image of our own, read back. A 2708 has only CS.
+void eproms() {
+    for (const auto &[name, bits] : {std::pair("2708", 10), std::pair("2716", 11)}) {
+        std::vector<char> image(1u << bits);
+        for (std::size_t i = 0; i < image.size(); i++)
+            image[i] = static_cast<char>(i * 5 + 1);
+        std::FILE *out = std::fopen("eprom.bin", "wb");
+        std::fwrite(image.data(), 1, image.size(), out);
+        std::fclose(out);
+        {
+            MemoryRig r(name, bits, {{"image", "eprom.bin"}}, Corner::Min); // the rig waits 300 ns, less than 450
+            for (unsigned a = 0; a < 1u << bits; a = a * 2 + 1)
+                CHECK(r.read(a) == ((a * 5 + 1) & 0xff));
+            CHECK(r.at("D0") == 'z');
+            r.quiet();
+        }
+        std::remove("eprom.bin");
     }
-    std::remove("eprom-2708.bin");
 }
 
 void flashes() {
@@ -289,20 +291,22 @@ void flashes() {
 // ---- 82C54
 
 struct TimerRig : Rig {
-    TimerRig() : Rig("82c54", {"CS", "RD", "WR", "GATE0", "GATE1", "GATE2"}) {}
+    explicit TimerRig(const char *module = "82c54", double pulse = 200)
+        : Rig(module, {"CS", "RD", "WR", "GATE0", "GATE1", "GATE2"}), pulse(pulse) {}
+    double pulse; // of WR, RD and the clocks
     void write(unsigned a, unsigned v) {
         bits("A0", 2, a), bits("D0", 8, v), set("CS", 0), wait(20);
-        put("WR", 0), put("WR", 1), set("CS", 1), open("D0", 8), wait(200);
+        put("WR", 0, pulse), put("WR", 1, pulse), set("CS", 1), open("D0", 8), wait(200);
     }
     unsigned read(unsigned a) {
-        bits("A0", 2, a), set("CS", 0), wait(40), put("RD", 0);
+        bits("A0", 2, a), set("CS", 0), wait(40), put("RD", 0, pulse);
         const unsigned v = see("D0", 8);
-        put("RD", 1), set("CS", 1), wait(200);
+        put("RD", 1, pulse), set("CS", 1), wait(200);
         return v;
     }
     void clock(int i, int n = 1) {
         for (const std::string c = "CLK" + std::to_string(i); n--;)
-            put(c, 1), put(c, 0);
+            put(c, 1, pulse), put(c, 0, pulse);
     }
     // The output after each of the next clocks.
     std::string wave(int i, int n) {
@@ -312,6 +316,132 @@ struct TimerRig : Rig {
         return s;
     }
 };
+
+// ---- 8257
+
+struct DmaRig : Rig {
+    DmaRig() : Rig("8257", {"CS", "READY"}) {
+        put("RESET", 1, 600), put("RESET", 0);
+        bus_free();
+    }
+    void bus_free() { open("D0", 8), open("A0", 4), open("IOR", 2); }
+    void write(unsigned a, unsigned v) {
+        set("IOR", 1), set("IOW", 1), bits("A0", 4, a), bits("D0", 8, v), set("CS", 0), wait(50);
+        put("IOW", 0, 300), put("IOW", 1, 50), set("CS", 1), bus_free(), wait(200);
+    }
+    unsigned read(unsigned a) {
+        open("D0", 8), set("IOR", 1), set("IOW", 1), bits("A0", 4, a), set("CS", 0), wait(50), put("IOR", 0, 400);
+        const unsigned v = see("D0", 8);
+        put("IOR", 1, 50), set("CS", 1), bus_free(), wait(200);
+        return v;
+    }
+    // One clock period of 500 ns.
+    void clock() { put("CLK", 1, 250), put("CLK", 0, 250); }
+};
+
+// A block of three reads from memory on channel 2, which stops at its terminal count.
+void dma() {
+    DmaRig r;
+    r.write(4, 0x34), r.write(4, 0x12); // channel 2 address, low then high
+    r.write(5, 0x02), r.write(5, 0x80); // three transfers, reads from memory
+    CHECK(r.read(4) == 0x34 && r.read(4) == 0x12);
+    r.write(8, 0x44);                   // enable channel 2, stop at TC
+    r.set("DRQ2", 1);
+    for (int i = 0; i < 3; i++)
+        r.clock();
+    CHECK(r.at("HRQ") == '1' && r.at("AEN") == '0');
+    r.set("HLDA", 1);
+    std::string acks, tcs;
+    unsigned high = 0, low = 0, strobes = 0;
+    for (int i = 0; i < 20; i++) {
+        r.put("CLK", 1, 250), r.put("CLK", 0, 250);
+        if (r.at("ADSTB") == '1' && high == 0)
+            high = r.see("D0", 8);
+        acks += r.at("DACK2"), tcs += r.at("TC");
+        if (r.at("MEMR") == '0' && r.at("IOW") == '0')
+            strobes++, low = r.see("A0", 8);
+    }
+    CHECK(high == 0x12);
+    CHECK(low == 0x36); // the last transfer
+    CHECK(strobes >= 3);
+    CHECK(acks.find("0") != std::string::npos);
+    CHECK(tcs.find("1") != std::string::npos);
+    CHECK(r.at("HRQ") == '0' && r.at("AEN") == '0');
+    r.set("HLDA", 0), r.set("DRQ2", 0), r.wait(500);
+    CHECK((r.read(8) & 0x04) != 0); // TC of channel 2
+    CHECK((r.read(8) & 0x04) == 0); // reading cleared it
+    CHECK(r.read(4) == 0x37);
+    r.read(4);
+    r.quiet();
+}
+
+// ---- 8275
+
+struct CrtRig : Rig {
+    CrtRig() : Rig("8275", {"CS", "RD", "WR", "DACK"}) {}
+    void write(unsigned a, unsigned v) {
+        set("A0", a), bits("D0", 8, v), set("CS", 0), wait(50);
+        put("WR", 0, 300), put("WR", 1, 50), set("CS", 1), open("D0", 8), wait(200);
+    }
+    unsigned status() {
+        set("A0", 1), set("CS", 0), wait(50), put("RD", 0, 300);
+        const unsigned v = see("D0", 8);
+        put("RD", 1, 50), set("CS", 1), wait(200);
+        return v;
+    }
+    // One character clock, then the DMA it asks for: the first row while VRTC is high, the second otherwise.
+    void clock() {
+        put("CCLK", 1, 300), put("CCLK", 0, 300);
+        for (int n = 0; at("DRQ") == '1' && n < 8; n++) {
+            const char *row = at("VRTC") == '1' ? "ABCD" : "12\x90" "3";
+            bits("D0", 8, static_cast<unsigned char>(row[sent++ % 4])), set("DACK", 0), wait(50);
+            put("WR", 0, 300), put("WR", 1, 50), set("DACK", 1), open("D0", 8), wait(100);
+        }
+        if (at("VRTC") == '1' && last_vrtc == '0')
+            sent = 0;
+        last_vrtc = at("VRTC");
+    }
+    // What a clock shows: a blank, or the character with _ for LTEN and ~ for RVV.
+    std::string cell() {
+        if (at("VSP") == '1')
+            return ".";
+        std::string s(1, static_cast<char>(see("CC0", 7)));
+        return s + (at("LTEN") == '1' ? "_" : "") + (at("RVV") == '1' ? "~" : "");
+    }
+    int sent = 0;
+    char last_vrtc = '0';
+};
+
+// Two rows of four characters with two lines each, a cursor under B and a field attribute for reverse video.
+void crt() {
+    CrtRig r;
+    r.write(1, 0x00); // reset
+    for (unsigned p : {0x03, 0x01, 0x11, 0x70})
+        r.write(0, p);
+    r.write(1, 0x80), r.write(0, 1), r.write(0, 0); // the cursor in column 1 of row 0
+    r.write(1, 0x20);                               // start display, one byte in each burst
+    for (int i = 0; i < 36 * 3; i++)
+        r.clock();
+    std::string seen;
+    for (int i = 0; i < 36 * 2; i++)
+        r.clock(), seen += r.cell();
+    CHECK(seen.find("ABCD..AB_CD..12.3~..12.3~..............") != std::string::npos);
+    CHECK((r.status() & 0x24) == 0x24); // IR and VE
+    CHECK((r.status() & 0x20) == 0);
+    r.quiet();
+}
+
+// The 8253: the counters of the 82C54 at its own speed; the read-back command does nothing.
+void timer_8253() {
+    TimerRig r("8253", 450);
+    r.write(3, 0x16), r.write(0, 4); // mode 3
+    CHECK(r.wave(0, 9) == "110011001");
+    r.write(3, 0x10), r.write(0, 3); // mode 0
+    r.write(3, 0xc2);                // read back counter 0: ignored
+    r.clock(0, 2);                   // the first loads the count
+    CHECK(r.read(0) == 2);
+    r.quiet();
+}
 
 void timer() {
     TimerRig r;
@@ -1059,7 +1189,8 @@ int main(int argc, char **argv) {
                                                          {"clocks", clocks}, {"latches", latches},
                                                          {"drams", drams}, {"serial_memories", serial_memories},
                                                          {"pulse_width", pulse_width}, {"acia", acia}, {"gals", gals},
-                                                         {"eprom_2708", eprom_2708}, {"bcd_decoder", bcd_decoder}};
+                                                         {"eproms", eproms}, {"bcd_decoder", bcd_decoder},
+                                                         {"timer_8253", timer_8253}, {"dma", dma}, {"crt", crt}};
     for (const auto &[name, test] : tests) {
         if (argc > 2 && std::string(argv[2]) != name)
             continue;

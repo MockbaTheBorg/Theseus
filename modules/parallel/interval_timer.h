@@ -1,23 +1,30 @@
-// 82C54 programmable interval timer. SPDX-License-Identifier: AGPL-3.0-or-later
+// Programmable interval timers: the 8253 and the 82C54, which adds the read-back command.
+// SPDX-License-Identifier: AGPL-3.0-or-later
 //
-// Behaviour and timing from the Toshiba TMP82C54P-2 datasheet (1989). The counters look at GATE on the rising
-// edge of their clock and count on the falling one.
+// The counters look at GATE on the rising edge of their clock and count on the falling one.
+#pragma once
+
 #include <algorithm>
 #include <string>
 
 #include "theseus/module.h"
 
-using namespace theseus;
+namespace theseus {
 
-namespace {
-
-enum { D0 = 0, A0 = 8, A1, CS, RD, WR, CLK0, GATE0 = 16, OUT0 = 19, VCC = 22, GND };
-const char *const kPins[] = {"D0", "D1", "D2", "D3",   "D4",   "D5",   "D6",    "D7",    "A0",    "A1",   "CS",   "RD",
+inline const char *const kTimerPins[] = {"D0", "D1", "D2", "D3",   "D4",   "D5",   "D6",    "D7",    "A0",    "A1",   "CS",   "RD",
                              "WR", "CLK0", "CLK1", "CLK2", "GATE0", "GATE1", "GATE2", "OUT0", "OUT1", "OUT2", "VCC", "GND"};
 
 class Timer : public Module {
+    enum { D0 = 0, A0 = 8, A1, CS, RD, WR, CLK0, GATE0 = 16, OUT0 = 19, VCC = 22, GND };
+
   public:
-    explicit Timer(const Params &) {}
+    struct Model {
+        bool read_back;                       // the 82C54's command 11xxxxxx
+        double write_pulse, write_setup;      // nanoseconds, the shortest
+        double access, release;               // from RD to data, and until it lets go
+        double out_write, out_clock, clock;   // OUT after WR and after CLK; the shortest clock period
+    };
+    explicit Timer(const Model &m) : m_(m) {}
 
     void start() override {
         k_ = corner() == Corner::Max ? 1.0 : corner() == Corner::Typ ? 0.6 : 0.3; // below maximum: estimates
@@ -44,9 +51,9 @@ class Timer : public Module {
         if (write && !writing_)
             write_start_ = now();
         if (!write && writing_) {
-            require(now() - write_start_, ns(95), "write-pulse", "write pulse is too short");
+            require(now() - write_start_, ns(m_.write_pulse), "write-pulse", "write pulse is too short");
             const auto v = static_cast<std::uint8_t>(
-                sample(D0, 8, ns(95), "write-setup", "data was not stable before the end of the write"));
+                sample(D0, 8, ns(m_.write_setup), "write-setup", "data was not stable before the end of the write"));
             const int address = static_cast<int>(bus(A0, 2));
             address == 3 ? write_control(v) : write_count(address, v);
         }
@@ -58,10 +65,10 @@ class Timer : public Module {
             } else {
                 const std::uint8_t v = read_counter(c_[address]);
                 drive_bus(D0, 8, v, 0, false);
-                drive_bus(D0, 8, v, ns(85 * k_));
+                drive_bus(D0, 8, v, ns(m_.access * k_));
             }
         } else if (!read && reading_) {
-            fill_bus(D0, 8, Level::Z, ns(65 * k_));
+            fill_bus(D0, 8, Level::Z, ns(m_.release * k_));
         }
         reading_ = read;
     }
@@ -107,6 +114,8 @@ class Timer : public Module {
     // ---- bus
     void write_control(std::uint8_t v) {
         if (v >> 6 == 3) { // read back
+            if (!m_.read_back)
+                return; // the 8253 has no fourth counter and ignores it
             for (int i = 0; i < 3; i++)
                 if (v >> (i + 1) & 1) {
                     if (!(v & 0x20))
@@ -130,7 +139,7 @@ class Timer : public Module {
         c.count = count % c.modulus();
         c.out = out;
         c.gate = bit(GATE0 + i);
-        set_out(i, c.mode() != 0, 240);
+        set_out(i, c.mode() != 0, m_.out_write);
         sensitive(GATE0 + i);
         listen(i);
     }
@@ -150,7 +159,7 @@ class Timer : public Module {
             c.next = v;
             if (c.mode() == 0) { // the first byte stops the count
                 c.holding = true;
-                set_out(i, false, 240);
+                set_out(i, false, m_.out_write);
             }
             return;
         }
@@ -162,7 +171,7 @@ class Timer : public Module {
         if ((m == 2 || m == 3) && c.reload == 1)
             warn("count", "modes 2 and 3 need a count of 2 or more");
         if (m == 0) {
-            set_out(i, false, 240);
+            set_out(i, false, m_.out_write);
             c.counting = false;
         }
         // Mode 2 and 3 take a new count at the end of a cycle, modes 1 and 5 with the next trigger.
@@ -204,7 +213,7 @@ class Timer : public Module {
                 c.trigger_ready = false;
             }
         } else if (m == 2 || m == 3) {
-            set_out(i, true, 100);
+            set_out(i, true, m_.out_clock);
         }
         listen(i);
     }
@@ -223,7 +232,7 @@ class Timer : public Module {
         Counter &c = c_[i];
         if (bit(CLK0 + i)) {
             if (c.rose)
-                require(now() - c.rose + 1, ns(100), "clock", "the clock is too fast for this chip");
+                require(now() - c.rose + 1, ns(m_.clock), "clock", "the clock is too fast for this chip");
             c.rose = now();
             c.gate = bit(GATE0 + i);
             c.load_ready = c.load;
@@ -240,13 +249,13 @@ class Timer : public Module {
             c.load = c.load_ready = c.trigger_ready = false;
             load(c);
             if (m == 1)
-                set_out(i, false, 100);
+                set_out(i, false, m_.out_clock);
             else if (by_trigger || m >= 2)
-                set_out(i, true, 100);
+                set_out(i, true, m_.out_clock);
         } else if (c.counting && !c.holding && (m == 1 || m == 5 || c.gate)) {
             step(i, c, m);
         } else if (m >= 4) {
-            set_out(i, true, 100); // the strobe lasts one clock
+            set_out(i, true, m_.out_clock); // the strobe lasts one clock
         }
         if (!c.counting && !c.load)
             c.rose = 0;
@@ -258,11 +267,11 @@ class Timer : public Module {
         if (m == 2) {
             if (c.count == 1) {
                 load(c);
-                set_out(i, true, 100);
+                set_out(i, true, m_.out_clock);
             } else {
                 c.count = (c.count + full - 1) % full;
                 if (c.count == 1)
-                    set_out(i, false, 100);
+                    set_out(i, false, m_.out_clock);
             }
         } else if (m == 3) {
             // An odd count gives one clock more to the high half.
@@ -270,7 +279,7 @@ class Timer : public Module {
                 const bool high = !c.high_half;
                 load(c);
                 c.high_half = high;
-                set_out(i, high, 100);
+                set_out(i, high, m_.out_clock);
             } else {
                 c.count = (c.count + full - 2) % full;
             }
@@ -280,16 +289,15 @@ class Timer : public Module {
             if (zero)
                 c.armed = false;
             if (m < 2 ? zero : true)
-                set_out(i, m < 2 || !zero, 100);
+                set_out(i, m < 2 || !zero, m_.out_clock);
         }
     }
 
+    Model m_;
     double k_ = 1;
     Counter c_[3];
     Time write_start_ = 0;
     bool writing_ = false, reading_ = false;
 };
 
-} // namespace
-
-THESEUS_MODULE("82c54", Timer, kPins)
+} // namespace theseus

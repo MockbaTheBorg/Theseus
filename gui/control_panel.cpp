@@ -4,7 +4,10 @@
 #include <QCloseEvent>
 #include <QCollator>
 #include <QHBoxLayout>
+#include <QApplication>
 #include <QInputDialog>
+#include <QKeyEvent>
+#include <QKeySequence>
 #include <QLocale>
 #include <QMenu>
 #include <QMessageBox>
@@ -120,6 +123,7 @@ ControlPanel::ControlPanel(Document &doc)
     cover_->hide();
     cover_->installEventFilter(this);
     board_->installEventFilter(this);
+    qApp->installEventFilter(this); // keys that work push buttons, whichever control has the focus
     cover_->setMouseTracking(true);
     auto *foot = new QHBoxLayout;
     presets_->setToolTip("Keeps the positions of the switches and knobs, and brings them back");
@@ -674,6 +678,47 @@ void ControlPanel::ask_name(const std::string &ref) {
         rename(ref, name);
 }
 
+void ControlPanel::set_key(const std::string &ref, const QString &key) {
+    PanelItem i = item(ref);
+    i.key = key.trimmed().toStdString();
+    store(i);
+}
+
+void ControlPanel::ask_key(const std::string &ref) {
+    bool ok;
+    const QString key = QInputDialog::getText(this, QString::fromStdString(ref),
+                                              "Key of the keyboard that works it, such as A, 1, Return, Space or Shift;\n"
+                                              "empty for none:",
+                                              QLineEdit::Normal, QString::fromStdString(item(ref).key), &ok);
+    if (ok)
+        set_key(ref, key);
+}
+
+bool ControlPanel::key(const QKeyEvent &e, bool down) {
+    if (edit_->isChecked())
+        return false;
+    const int k = e.key();
+    const QString name = k == Qt::Key_Shift     ? "Shift"
+                         : k == Qt::Key_Control ? "Ctrl"
+                         : k == Qt::Key_Alt     ? "Alt"
+                         : k == Qt::Key_Meta    ? "Meta"
+                                                : QKeySequence(k).toString();
+    if (name.isEmpty())
+        return false;
+    bool found = false;
+    for (const Element &x : elements_) {
+        if (x.kind != Button || QString::fromStdString(item(x.ref).key).compare(name, Qt::CaseInsensitive) != 0)
+            continue;
+        found = true;
+        if (e.isAutoRepeat())
+            continue;
+        if (auto *b = qobject_cast<QAbstractButton *>(x.control))
+            b->setDown(down);
+        Q_EMIT button(QString::fromStdString(x.ref), down);
+    }
+    return found;
+}
+
 void ControlPanel::menu(int element, QPoint global) {
     QMenu menu(this);
     if (element >= 0) {
@@ -700,6 +745,8 @@ void ControlPanel::menu(int element, QPoint global) {
                 i.scale = 1;
                 store(i);
             });
+        if (kind == Button)
+            menu.addAction("Key...", this, [this, ref] { ask_key(ref); });
         menu.addAction("Hide", this, [this, ref] { hide_element(ref); });
         menu.addSeparator();
     }
@@ -713,6 +760,8 @@ void ControlPanel::menu(int element, QPoint global) {
 }
 
 bool ControlPanel::eventFilter(QObject *o, QEvent *e) {
+    if ((e->type() == QEvent::KeyPress || e->type() == QEvent::KeyRelease) && isActiveWindow())
+        return key(*static_cast<QKeyEvent *>(e), e->type() == QEvent::KeyPress);
     if (o == board_) {
         if (e->type() == QEvent::Resize)
             cover_->setGeometry(board_->rect());

@@ -1,0 +1,23 @@
+{
+  "api": 1,
+  "name": "video-monitor",
+  "title": "Black and white monitor for composite video",
+  "drawer": "Displays",
+  "prefix": "M",
+  "behavior": {
+    "native": "module.so",
+    "display": {"type": "pixels", "area": [-2900, -2500, 3700, 2600]},
+    "analog": [
+      {"type": "resistor", "pins": ["VIDEO", "GND"], "ohms": "$ohms"}
+    ]
+  },
+  "params": {
+    "ohms": {"default": "75", "min": "50", "max": "100k", "unit": "Ω", "help": "The load of the input: 75 Ω, or high for a bridged input"},
+    "dots": {"default": "640", "min": "64", "max": "2048", "help": "Dots across a line, from the end of one sync pulse to the start of the next"},
+    "colour": {"default": "white", "values": ["white", "green", "amber"], "help": "The colour of the phosphor"}
+  },
+  "pins": [
+    {"name": "VIDEO", "number": 1, "type": "sense"},
+    {"name": "GND", "number": 2, "type": "sense"}
+  ]
+}

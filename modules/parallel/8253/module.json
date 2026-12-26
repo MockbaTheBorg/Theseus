@@ -1,0 +1,30 @@
+{
+  "api": 1,
+  "name": "8253",
+  "title": "8253 interval timer, three 16-bit counters",
+  "drawer": "Interface",
+  "prefix": "U",
+  "symbol": "82c54",
+  "logic": "nmos",
+  "behavior": {"native": "module.so"},
+  "kicad": {"symbol": "Timer:8253", "footprint": "Package_DIP:DIP-24_W15.24mm"},
+  "pins": [
+    {"name": "D[0..7]", "number": [8, 7, 6, 5, 4, 3, 2, 1], "type": "bidir"},
+    {"name": "A0", "number": 19, "type": "in"},
+    {"name": "A1", "number": 20, "type": "in"},
+    {"name": "CS", "number": 21, "type": "in"},
+    {"name": "RD", "number": 22, "type": "in"},
+    {"name": "WR", "number": 23, "type": "in"},
+    {"name": "CLK0", "number": 9, "type": "in"},
+    {"name": "CLK1", "number": 15, "type": "in"},
+    {"name": "CLK2", "number": 18, "type": "in"},
+    {"name": "GATE0", "number": 11, "type": "in"},
+    {"name": "GATE1", "number": 14, "type": "in"},
+    {"name": "GATE2", "number": 16, "type": "in"},
+    {"name": "OUT0", "number": 10, "type": "out"},
+    {"name": "OUT1", "number": 13, "type": "out"},
+    {"name": "OUT2", "number": 17, "type": "out"},
+    {"name": "VCC", "number": 24, "type": "power", "volts": [4.75, 5.25]},
+    {"name": "GND", "number": 12, "type": "ground"}
+  ]
+}
