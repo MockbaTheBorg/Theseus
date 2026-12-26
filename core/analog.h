@@ -190,7 +190,9 @@ class Island {
     void stand_still();
     void jump_reactances();
     bool factor();
+    template <int N> bool factor(); // of N nodes, or of any number for 0
     void substitute(std::vector<double> &b) const;
+    template <int N> void substitute(std::vector<double> &b) const;
     void find_crossings();
     // The exponential of an island with one state. False when the island is not such a one.
     bool exponential(double limit, double corner, double &h);
@@ -203,6 +205,7 @@ class Island {
         std::vector<Device *> own;
     } linear_model_;
     std::vector<int> pivot_;
+    std::vector<double> column_max_; // of jacobian_, for factor()
 
     // Larger circuits have mostly zeros in their matrix. Then the nodes are eliminated in an order that keeps it
     // so, and only the places that can be something else are touched.

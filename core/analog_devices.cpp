@@ -50,7 +50,15 @@ double Driver::amperes(const Island &i, double &g) const {
     if (state == Off)
         return 0;
     const double vl = i.v(low), vh = i.v(high), v = i.v(pin);
-    const double better = supply_exponent ? std::pow(std::clamp((vh - vl) / 5, 0.2, 4.0), supply_exponent) : 1;
+    double better = 1;
+    if (supply_exponent) {
+        const double ratio = std::clamp((vh - vl) / 5, 0.2, 4.0); // the supply hardly ever changes
+        if (ratio != known_ratio_ || supply_exponent != known_exponent_) {
+            known_ratio_ = ratio, known_exponent_ = supply_exponent;
+            known_better_ = std::pow(ratio, supply_exponent);
+        }
+        better = known_better_;
+    }
     switch (state) {
     case Low:
         g = better / low_ohms;
@@ -175,7 +183,11 @@ void Inductor::load(Island &i) {
         slope = 1 / std::max(ohms, 1e-3), amperes_ = v * slope;
     // The core takes a little too. Without that a coil that nothing holds rings for ever with the few
     // picofarads of the parts around it. The loss is small at the frequencies that coils are used for.
-    const double loss = 1 / (20 * std::sqrt(henries / 10e-12));
+    if (henries != loss_henries_) {
+        loss_henries_ = henries;
+        loss_ = 1 / (20 * std::sqrt(henries / 10e-12));
+    }
+    const double loss = loss_;
     i.branch(a, b, amperes_ + v * loss, slope + loss);
 }
 
@@ -192,7 +204,11 @@ double Junction::exp(double x, double &slope, double most) {
 
 // As in SPICE: above the critical voltage the current, not the voltage, may grow by a factor only.
 double Junction::limit(Island &island, double v) {
-    const double nvt = n * kVt, critical = nvt * std::log(nvt / (std::sqrt(2.0) * is));
+    const double nvt = n * kVt;
+    if (is != known_is || n != known_n) { // a logarithm is worth keeping
+        known_is = is, known_n = n;
+        critical = nvt * std::log(nvt / (std::sqrt(2.0) * is));
+    }
     double out = v;
     if (v > critical && std::abs(v - last) > 2 * nvt) {
         if (last > 0) {
@@ -264,7 +280,11 @@ void Bjt::load(Island &i) {
     be_.is = bc_.is = m.is;
     const double ube = be_.limit(i, vbe), ubc = bc_.limit(i, vbc);
     double s;
-    const double most = std::log(1e3 / m.is); // beyond a thousand amperes it is only a resistance
+    if (m.is != most_is_) { // beyond a thousand amperes it is only a resistance
+        most_is_ = m.is;
+        most_ = std::log(1e3 / m.is);
+    }
+    const double most = most_;
     const double ef = Junction::exp(ube / kVt, s, most), gf = m.is * s / kVt, fwd = m.is * (ef - 1);
     const double er = Junction::exp(ubc / kVt, s, most), gr = m.is * s / kVt, rev = m.is * (er - 1);
 

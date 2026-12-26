@@ -53,6 +53,7 @@ class Driver : public Device {
   private:
     double amperes(const Island &, double &g) const;
     double over_ = 0; // seconds
+    mutable double known_ratio_ = 1, known_exponent_ = 0, known_better_ = 1; // the last power that amperes() took
 };
 
 class Capacitor : public Device {
@@ -86,6 +87,7 @@ class Inductor : public Device {
   private:
     Reactance flux_;
     double amperes_ = 0;
+    double loss_henries_ = 0, loss_ = 0; // the loss of the core, for these henries
 };
 
 // Inductance, capacitance and resistance in series, for resonances so sharp that a node between them would
@@ -125,6 +127,7 @@ struct Junction {
     double is = 1e-14, n = 1;
     double last = 0; // voltage used in the previous round
     double limit(Island &, double v);
+    double known_is = 0, known_n = 0, critical = 0; // the critical voltage of limit(), for these is and n
     static double exp(double x, double &slope, double most = 80); // a straight line above `most`
 };
 
@@ -226,6 +229,7 @@ class Bjt : public Device {
 
   private:
     Junction be_, bc_, zener_{1e-4, 2};
+    double most_is_ = 0, most_ = 0; // ube / kVt beyond which it is a resistance, for this is
     Parasitic qbe_, qbc_;
     Heat heat_, current_;
     bool quiet_ = false;

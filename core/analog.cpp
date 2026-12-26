@@ -104,52 +104,92 @@ double Island::flux(Reactance &r, double v, double &g) const {
     return r.q;
 }
 
+namespace {
+// Calls f.template operator()<N>() with N the number of nodes, or 0 for more than the dense solver usually has.
+// With N known the compiler unrolls the loops over the nodes of small islands.
+template <int N = 1, class F> auto by_size(int n, F &&f) {
+    if constexpr (N < kMany) {
+        if (n == N)
+            return f.template operator()<N>();
+        return by_size<N + 1>(n, f);
+    } else {
+        return f.template operator()<0>();
+    }
+}
+
+// A product that the compiler cannot fuse with the subtraction that follows: rounded on its own, it gives
+// substitute() the same results for every size of island, unrolled or not.
+inline double apart(double p) {
+#if defined(__GNUC__) && (defined(__x86_64__) || defined(__i386__))
+    asm("" : "+x"(p));
+#elif defined(__GNUC__) && defined(__aarch64__)
+    asm("" : "+w"(p));
+#endif
+    return p;
+}
+} // namespace
+
 bool Island::factor() {
-    const int n = nodes;
+    return by_size(nodes, [this]<int N>() { return factor<N>(); });
+}
+
+template <int N> bool Island::factor() {
+    const int n = N ? N : nodes;
     lu_ = jacobian_;
+    // The largest entry of each column, before any rows move.
+    column_max_.assign(n, 0);
+    for (int r = 0; r < n; r++) {
+        const double *row = &jacobian_[r * n];
+        for (int c = 0; c < n; c++)
+            column_max_[c] = std::max(column_max_[c], std::abs(row[c]));
+    }
+    double *const lu = lu_.data();
     for (int k = 0; k < n; k++) {
         int best = k;
         for (int r = k + 1; r < n; r++)
-            if (std::abs(lu_[r * n + k]) > std::abs(lu_[best * n + k]))
+            if (std::abs(lu[r * n + k]) > std::abs(lu[best * n + k]))
                 best = r;
         // Parts that only capacitors tie to the rest leave a pivot that is nothing but rounding errors,
         // because their conductances to anywhere vanish beside those of the capacitors. A tiny
         // conductance in its place keeps their common voltage where it is.
-        double least = 1e-30;
-        for (int r = 0; r < n; r++)
-            least = std::max(least, std::abs(jacobian_[r * n + k]) * 1e-13);
-        if (!(std::abs(lu_[best * n + k]) > least)) {
+        const double least = std::max(1e-30, column_max_[k] * 1e-13);
+        if (!(std::abs(lu[best * n + k]) > least)) {
             best = k;
-            lu_[k * n + k] = least;
+            lu[k * n + k] = least;
         }
         pivot_[k] = best;
         if (best != k)
-            std::swap_ranges(&lu_[k * n], &lu_[k * n] + n, &lu_[best * n]);
-        const double p = lu_[k * n + k];
-        const double inverse = 1 / p;
+            std::swap_ranges(lu + k * n, lu + k * n + n, lu + best * n);
+        const double *__restrict mine = lu + k * n;
+        const double inverse = 1 / mine[k];
         for (int r = k + 1; r < n; r++) {
-            const double m = lu_[r * n + k];
+            double *__restrict row = lu + r * n;
+            const double m = row[k];
             if (m == 0)
                 continue;
-            const double factor = lu_[r * n + k] = m * inverse;
+            const double factor = row[k] = m * inverse;
             for (int c = k + 1; c < n; c++)
-                lu_[r * n + c] -= factor * lu_[k * n + c];
+                row[c] -= factor * mine[c];
         }
     }
     return true;
 }
 
 void Island::substitute(std::vector<double> &b) const {
-    const int n = nodes;
+    by_size(nodes, [&]<int N>() { substitute<N>(b); });
+}
+
+template <int N> void Island::substitute(std::vector<double> &b) const {
+    const int n = N ? N : nodes;
     for (int k = 0; k < n; k++)
         if (pivot_[k] != k)
             std::swap(b[k], b[pivot_[k]]);
     for (int r = 1; r < n; r++)
         for (int c = 0; c < r; c++)
-            b[r] -= lu_[r * n + c] * b[c];
+            b[r] -= apart(lu_[r * n + c] * b[c]);
     for (int r = n - 1; r >= 0; r--) {
         for (int c = r + 1; c < n; c++)
-            b[r] -= lu_[r * n + c] * b[c];
+            b[r] -= apart(lu_[r * n + c] * b[c]);
         b[r] /= lu_[r * n + r];
     }
 }
