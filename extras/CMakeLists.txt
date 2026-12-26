@@ -127,6 +127,32 @@ else()
   message(STATUS "Simple8085 files not found in extras/local/simple8085: its tests skipped")
 endif()
 
+# PMI-80: the monitor greets on the display and answers a key with its prompt; a program typed on the keyboard
+# stores 42 at 1C10, which the monitor then shows. Needs the replica's monitor.
+set(pmi80 ${local}/pmi-80/Firmware/MONITOR.rom)
+if(EXISTS ${pmi80})
+  set(pmi80_circuit ${circuits}/pmi-80/pmi-80.theseus --set IO4.image=${pmi80})
+  foreach(corner min typ max)
+    add_test(NAME pmi-80-${corner} COMMAND theseus run ${pmi80_circuit} --corner ${corner} --run 1500ms
+             --look DIS2 --press KEQ=60ms --run 300ms --look DIS1)
+    # "PMI-80" across the digits, then "?" in the first.
+    set_tests_properties(pmi-80-${corner} PROPERTIES
+      PASS_REGULAR_EXPRESSION "DIS2: -bc----- -------- ------g-.*DIS1: ab--e-g- -------- --------")
+  endforeach()
+  set(pmi80_keys)
+  foreach(key EQ M 1 C 0 0 EQ 3 E EQ 4 2 EQ 3 2 EQ 1 0 EQ 1 C EQ 7 6 EQ RE EQ EX 1 C 0 0 EQ RE EQ M 1 C 1 0 EQ)
+    if(key STREQUAL "RE")
+      list(APPEND pmi80_keys --press KRE=60ms --run 1500ms)
+    else()
+      list(APPEND pmi80_keys --press K${key}=60ms --run 200ms)
+    endif()
+  endforeach()
+  add_test(NAME pmi-80-program COMMAND theseus run ${pmi80_circuit} --run 1500ms ${pmi80_keys} --look DIS3)
+  set_tests_properties(pmi-80-program PROPERTIES PASS_REGULAR_EXPRESSION "DIS3: -------- -bc--fg- ab-de-g-")
+else()
+  message(STATUS "PMI-80 files not found in extras/local/pmi-80: its tests skipped")
+endif()
+
 # The 68k nano with a check of our own in its ROMs: the RAM, the UART in loopback, the card, and an interrupt
 # autovectored by VPA. Needs the GNU assembler for m68k. The interrupt acknowledge selects the RAM and the card
 # at once: their bus conflicts on D0 to D7 are those of the real board.

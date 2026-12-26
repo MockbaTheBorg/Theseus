@@ -9,6 +9,7 @@ Demonstration computers, with the tools for their disks. Nothing else in Theseus
 - `circuits/68k-nano`: Matt Sarnoff's 68k nano, a 68000 computer with a CompactFlash card.
 - `circuits/minimax8085`: Sergey Kiselev's MiniMax8085, with its monitor and two BASICs.
 - `circuits/simple8085`: Tom Nisbet's Simple8085, with the Explorer/85 monitor and Microsoft BASIC.
+- `circuits/pmi-80`: Tomas Pavlovic's replica of the PMI-80, an 8080 trainer with a keyboard and a display.
 - `tools/cpm_card.py` and `circuits/searle-cpm-sd/mkimage.py`: the files on a card image, and a new card image.
 - `tools/fat16_card.py`: a card image with a FAT16 partition and files, for the 68k nano.
 
@@ -27,6 +28,7 @@ to `extras/local/`, which git does not keep.
 | the `code` folder of the 68k nano | https://github.com/74hc595/68k-nano | `extras/local/68k-nano/code/` |
 | the MiniMax8085 project | https://github.com/skiselev/minimax8085 | `extras/local/minimax8085/` |
 | the Simple8085 project | https://github.com/TomNisbet/Simple8085 | `extras/local/simple8085/` |
+| the PMI-80 replica | https://github.com/TomasPavlovicPavlo/PMI-80 | `extras/local/pmi-80/` |
 
 The computer with an SD card and the CP/M computers with an 8080A or an 8085A also need `z80asm` and `python3`.
 The 68k nano needs `vasmm68k_mot`, the 68000 assembler of vasm, from its binary releases at
@@ -56,6 +58,8 @@ adds the tests of this folder to `ctest`. CMake tells which of them it leaves ou
   MiniMax8085 project.
 - `simple8085-*`: the monitor greets and Microsoft BASIC calculates, with minimum, typical and maximum delays.
   Need the Simple8085 project.
+- `pmi-80-*`: the monitor greets on the display and answers a key, with minimum, typical and maximum delays;
+  `pmi-80-program` types a program on the keys, runs it and reads its result. Need the PMI-80 replica.
 - `wire-*`, `board-*`, `pcb-searle-cpm-sio0*`: these computers on protoboards that Theseus has wired itself, and
   the SIO/0 computer on a board that Theseus has arranged and routed.
 
@@ -309,3 +313,40 @@ Two warnings are real:
 
 - SOD drives the LED with more current than the 8085A allows.
 - BASIC reads port F0, where this board has nothing, so the data bus floats.
+
+## PMI-80
+
+`extras/circuits/pmi-80` is Tomas Pavlovic's replica of the PMI-80, drawn from its schematic:
+
+- an 8080A with an 8224 and a 10 MHz crystal, so the CPU runs at 1.11 MHz, and an 8228;
+- the monitor in a 2708 at 0000, a socket for a user 2708 at 0400, and 1K of RAM in two 2114s at 1C00;
+- an 8255 for the display and the keyboard, and a second one for the user;
+- nine digits, driven through seven PNP transistors and a decoder, and 25 keys.
+
+Left out: the tape interface and the two connectors. The decoder MH1082 takes its inputs inverted, so a 74LS145
+behind four inverters stands for it. A 74LS138 stands for the 3205.
+
+1. Download the replica from https://github.com/TomasPavlovicPavlo/PMI-80 to `extras/local/pmi-80/`.
+2. Copy its monitor into the folder of the circuit:
+
+   ```
+   mkdir -p extras/circuits/pmi-80/memory
+   cp extras/local/pmi-80/Firmware/MONITOR.rom extras/circuits/pmi-80/memory/monitor.bin
+   ```
+
+3. Open the circuit and press F5. The control panel shows the display and the keys. After about half a second
+   the display greets with "PMI-80".
+4. Press any key for the prompt `?`. The README of the replica explains the commands.
+
+For example, to store 42 at 1C10 with a program:
+
+1. Press M, 1, C, 0, 0 and =. Then type 3E = 42 = 32 = 10 = 1C = 76 =.
+2. Press RE, then any key, then EX, 1, C, 0, 0 and =.
+3. Press RE, then any key, then M, 1, C, 1, 0 and =. The display shows 42.
+
+These warnings are real:
+
+- RDYIN of the 8224 is left open on the board.
+- The 8255 sinks more base current from the transistors than it may, and the decoder more current from the
+  segments.
+- A key pressed in a column that is not chosen gives its row a voltage between the levels.

@@ -170,6 +170,8 @@ BOXES = {
                         "FC2", "", "~{AS}", "~{UDS}", "~{LDS}", "R/~{W}"],
                 [*(f"A{i}" for i in range(1, 24)), "", *(f"D{i}" for i in range(16))], ["VCC1", "VCC2"],
                 ["GND1", "GND2"], 14),
+    "eprom2708": ("memory", [f"A{i}" for i in range(10)], [f"D{i}" for i in range(8)] + ["", "~{CS}", "PROGRAM"],
+             ["VCC", "VDD", "VBB"], ["GND"], 8),
     "8224": ("cpu", ["XTAL1", "XTAL2", "TANK", "", "~{RESIN}", "RDYIN", "SYNC"],
              ["PHI1", "PHI2", "PHI2TTL", "OSC", "", "RESET", "READY", "~{STSTB}"], ["VCC", "VDD"], ["GND"], 10),
     "8228": ("cpu", [*(f"D{i}" for i in range(8)), "", "~{STSTB}", "DBIN", "~{WR}", "HLDA", "BUSEN"],

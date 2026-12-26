@@ -8,8 +8,9 @@
 
 namespace theseus {
 
-// Pins: addresses, D0 to D7, CE, OE, then those that only a programmer uses.
-template <int kAddr> class Eprom : public Module {
+// Pins: addresses, D0 to D7, CE, OE, then those that only a programmer uses. Without kOe the pin after CE is
+// one that a programmer uses, and CE alone turns the outputs on.
+template <int kAddr, bool kOe = true> class Eprom : public Module {
     enum { A0 = 0, D0 = kAddr, CE = D0 + 8, OE };
 
   public:
@@ -25,11 +26,12 @@ template <int kAddr> class Eprom : public Module {
         t_oe_ = ns(oe_ * k);
         t_off_ = ns(55 * k);
         sensitive(CE);
-        sensitive(OE);
+        if (kOe)
+            sensitive(OE);
     }
 
     void on_change() override {
-        if (bit(CE) || bit(OE)) {
+        if (bit(CE) || (kOe && bit(OE))) {
             if (driving_) {
                 fill_bus(D0, 8, Level::Z, t_off_);
                 sensitive(A0, kAddr, Edge::None);
@@ -46,7 +48,8 @@ template <int kAddr> class Eprom : public Module {
             return;
         }
         Time addr = newest_change(A0, kAddr);
-        Time ready = std::max({addr + t_access_, changed_at(CE) + t_access_, changed_at(OE) + t_oe_, now()});
+        Time ce = changed_at(CE) + (kOe ? t_access_ : t_oe_), oe = kOe ? changed_at(OE) + t_oe_ : 0;
+        Time ready = std::max({addr + t_access_, ce, oe, now()});
         std::uint8_t v = mem_[bus(A0, kAddr)];
         if (ready > now())
             drive_bus(D0, 8, v, 0, false);

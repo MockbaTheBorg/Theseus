@@ -1,0 +1,45 @@
+{
+  "api": 1,
+  "name": "74ls145",
+  "title": "BCD to decimal decoder and driver, open collector outputs up to 15 V and 80 mA",
+  "drawer": "TTL 74xx",
+  "prefix": "U",
+  "kicad": {"symbol": "74xx:74LS145", "footprint": "Package_DIP:DIP-16_W7.62mm"},
+  "packages": [{"footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"}],
+  "logic": {"family": "ls", "low_volts": 0.5, "low_ohms": 6, "max_low": 0.08},
+  "behavior": {
+    "tplh": [5, 15, 50],
+    "tphl": [5, 15, 50],
+    "floating": "high",
+    "gates": [
+      {"op": "nand", "in": ["!A", "!B", "!C", "!D"], "out": "0", "open_collector": true},
+      {"op": "nand", "in": ["A", "!B", "!C", "!D"], "out": "1", "open_collector": true},
+      {"op": "nand", "in": ["!A", "B", "!C", "!D"], "out": "2", "open_collector": true},
+      {"op": "nand", "in": ["A", "B", "!C", "!D"], "out": "3", "open_collector": true},
+      {"op": "nand", "in": ["!A", "!B", "C", "!D"], "out": "4", "open_collector": true},
+      {"op": "nand", "in": ["A", "!B", "C", "!D"], "out": "5", "open_collector": true},
+      {"op": "nand", "in": ["!A", "B", "C", "!D"], "out": "6", "open_collector": true},
+      {"op": "nand", "in": ["A", "B", "C", "!D"], "out": "7", "open_collector": true},
+      {"op": "nand", "in": ["!A", "!B", "!C", "D"], "out": "8", "open_collector": true},
+      {"op": "nand", "in": ["A", "!B", "!C", "D"], "out": "9", "open_collector": true}
+    ]
+  },
+  "pins": [
+    {"name": "0", "number": 1, "type": "open_collector"},
+    {"name": "1", "number": 2, "type": "open_collector"},
+    {"name": "2", "number": 3, "type": "open_collector"},
+    {"name": "3", "number": 4, "type": "open_collector"},
+    {"name": "4", "number": 5, "type": "open_collector"},
+    {"name": "5", "number": 6, "type": "open_collector"},
+    {"name": "6", "number": 7, "type": "open_collector"},
+    {"name": "7", "number": 9, "type": "open_collector"},
+    {"name": "8", "number": 10, "type": "open_collector"},
+    {"name": "9", "number": 11, "type": "open_collector"},
+    {"name": "A", "number": 15, "type": "in"},
+    {"name": "B", "number": 14, "type": "in"},
+    {"name": "C", "number": 13, "type": "in"},
+    {"name": "D", "number": 12, "type": "in"},
+    {"name": "VCC", "number": 16, "type": "power", "volts": [4.75, 5.25]},
+    {"name": "GND", "number": 8, "type": "ground"}
+  ]
+}

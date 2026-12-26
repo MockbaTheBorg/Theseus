@@ -57,6 +57,9 @@ class Device {
     virtual bool linear() const { return true; }
     // Whether it can do without its small inner capacitances when all its neighbours are simple too.
     virtual bool is_simple() const { return false; }
+    // A bipolar transistor: it can do without them when its neighbours are simple or such transistors, so that
+    // nothing in the island stores energy on purpose.
+    virtual bool is_switch() const { return false; }
     virtual void forget_parasitics() {}
     virtual void setup(Island &) {} // register reactances
     virtual void load(Island &) = 0;

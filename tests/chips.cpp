@@ -36,12 +36,15 @@ struct Rig {
         theseus::Json c{{"theseus", 1}};
         c["components"] = {{"B", {{"module", "battery"}, {"params", {{"volts", "5"}}}}},
                            {"V", {{"module", "battery"}, {"params", {{"volts", std::to_string(vpp)}}}}},
+                           {"N", {{"module", "battery"}, {"params", {{"volts", "5"}}}}},
                            {"G", {{"module", "gnd"}}},
                            {"U1", {{"module", module}, {"params", params}}}};
-        c["nets"] = {{"VCC", {"B.+"}}, {"VPP", {"V.+"}}, {"GND", {"B.-", "V.-", "G.1"}}};
-        for (const PinInfo &p : info.pins)
-            c["nets"][p.type == "power" ? p.min_volts > 6 ? "VPP" : "VCC" : p.type == "ground" ? "GND" : p.name == "VPP" ? "VPP" : "N_" + p.name]
+        c["nets"] = {{"VCC", {"B.+"}}, {"VPP", {"V.+"}}, {"VNEG", {"N.-"}}, {"GND", {"B.-", "V.-", "N.+", "G.1"}}};
+        for (const PinInfo &p : info.pins) {
+            const std::string power = p.min_volts > 6 ? "VPP" : p.min_volts < 0 ? "VNEG" : "VCC";
+            c["nets"][p.type == "power" ? power : p.type == "ground" ? "GND" : p.name == "VPP" ? "VPP" : "N_" + p.name]
                 .push_back("U1." + p.name);
+        }
         load_circuit(c, "", *lib, {}, sim);
         auto own = std::make_unique<Hand>();
         hand = own.get();
@@ -150,6 +153,24 @@ void rams() {
         CHECK(r.at("D0") == 'z');
         r.quiet();
     }
+}
+
+// A 2708 has only CS: an image of our own, read back.
+void eprom_2708() {
+    std::vector<char> image(1024);
+    for (int i = 0; i < 1024; i++)
+        image[i] = static_cast<char>(i * 5 + 1);
+    std::FILE *out = std::fopen("eprom-2708.bin", "wb");
+    std::fwrite(image.data(), 1, image.size(), out);
+    std::fclose(out);
+    {
+        MemoryRig r("2708", 10, {{"image", "eprom-2708.bin"}}, Corner::Min); // the rig waits 300 ns, less than 450
+        for (unsigned a = 0; a < 1024; a = a * 2 + 1)
+            CHECK(r.read(a) == ((a * 5 + 1) & 0xff));
+        CHECK(r.at("D0") == 'z');
+        r.quiet();
+    }
+    std::remove("eprom-2708.bin");
 }
 
 void flashes() {
@@ -934,6 +955,17 @@ void acia() {
     CHECK((r.cycle(false, true) & 0x04) && r.at("IRQ") == '0');
 }
 
+// The 74LS145 pulls down the output that its BCD input names; 10 to 15 choose none.
+void bcd_decoder() {
+    Rig r("74ls145", {});
+    for (int n = 0; n < 16; n++) {
+        r.put("A", n & 1), r.put("B", n >> 1 & 1), r.put("C", n >> 2 & 1), r.put("D", n >> 3 & 1);
+        for (int k = 0; k < 10; k++)
+            CHECK((r.at(std::to_string(k).c_str()) == '0') == (k == n));
+    }
+    r.quiet();
+}
+
 // ---- programmable logic
 
 // A GAL16V8 fuse map built here, written as a JEDEC file: every product term false until rows are given, the
@@ -1026,7 +1058,8 @@ int main(int argc, char **argv) {
                                                          {"ports", ports}, {"ctc", ctc},         {"dart", dart},
                                                          {"clocks", clocks}, {"latches", latches},
                                                          {"drams", drams}, {"serial_memories", serial_memories},
-                                                         {"pulse_width", pulse_width}, {"acia", acia}, {"gals", gals}};
+                                                         {"pulse_width", pulse_width}, {"acia", acia}, {"gals", gals},
+                                                         {"eprom_2708", eprom_2708}, {"bcd_decoder", bcd_decoder}};
     for (const auto &[name, test] : tests) {
         if (argc > 2 && std::string(argv[2]) != name)
             continue;

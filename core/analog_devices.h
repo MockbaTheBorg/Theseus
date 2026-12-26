@@ -209,7 +209,11 @@ class Bjt : public Device {
         : c(c), b(b), e(e), sign(pnp ? -1 : 1), m(m) { heat_.limit = m.watts; current_.limit = m.max_amperes; }
     std::vector<Terminal *> terminals() override { return {&c, &b, &e}; }
     bool linear() const override { return false; }
+    bool is_switch() const override { return true; }
+    void forget_parasitics() override { quiet_ = true; }
     void setup(Island &i) override {
+        if (quiet_)
+            return;
         i.add_reactance(qbe_);
         i.add_reactance(qbc_);
     }
@@ -224,6 +228,7 @@ class Bjt : public Device {
     Junction be_, bc_, zener_{1e-4, 2};
     Parasitic qbe_, qbc_;
     Heat heat_, current_;
+    bool quiet_ = false;
 };
 
 class Mosfet : public Device {

@@ -264,9 +264,10 @@ int AnalogEngine::finish() {
                 c.cell = o.cell;
     for (auto &c : cells_) {
         // Without amplifying parts, the tiny capacitances inside of diodes change nothing that could be
-        // seen, and without them there is no need for steps.
+        // seen, and without them there is no need for steps. Bipolar transistors that switch among resistors
+        // and diodes, with no capacitor or coil to time them, are the same at the speed of the logic around them.
         const bool simple = std::all_of(c->island.devices.begin(), c->island.devices.end(), [](const Device *d) {
-            return d->is_simple();
+            return d->is_simple() || d->is_switch();
         });
         if (simple)
             for (Device *d : c->island.devices)

@@ -1,0 +1,24 @@
+{
+  "api": 1,
+  "name": "2708",
+  "title": "1K x 8 EPROM with three supplies, the same as the 8708",
+  "drawer": "Memory",
+  "prefix": "U",
+  "behavior": {"native": "module.so"},
+  "kicad": {"footprint": "Package_DIP:DIP-24_W15.24mm"},
+  "params": {
+    "image": {"default": "", "file": true, "pieces": true, "help": "Binary or Intel HEX file; blank means erased (FF)"},
+    "access_ns": {"default": 450, "min": "1", "max": "10k", "help": "Address access time"},
+    "oe_ns": {"default": 120, "min": "1", "max": "10k", "help": "CS access time"}
+  },
+  "pins": [
+    {"name": "A[0..9]", "number": [8, 7, 6, 5, 4, 3, 2, 1, 23, 22], "type": "in"},
+    {"name": "D[0..7]", "number": [9, 10, 11, 13, 14, 15, 16, 17], "type": "tristate"},
+    {"name": "CS", "number": 20, "type": "in"},
+    {"name": "PROGRAM", "number": 18, "type": "in"},
+    {"name": "VCC", "number": 24, "type": "power", "volts": [4.75, 5.25]},
+    {"name": "VDD", "number": 19, "type": "power", "volts": [11.4, 12.6]},
+    {"name": "VBB", "number": 21, "type": "power", "volts": [-5.25, -4.75]},
+    {"name": "GND", "number": 12, "type": "ground"}
+  ]
+}

@@ -742,6 +742,9 @@ Speed:
 
 - Switching regulators run at a fifteenth to a thirtieth of real time, because each pulse is calculated.
 - Charge pumps run at a third of real time.
+- Bipolar transistors that switch among resistors, diodes and LEDs, with no capacitor or coil in the same
+  analog circuit, are solved at once at each change. A display driven through transistors then runs at the speed
+  of the logic around it.
 - Everything that hangs on the output of a regulator is solved together. For a large analog circuit, set `output` of
   a 7805 to `fixed`: it then gives exactly 5 V, and the parts behind it are solved apart, several times as fast. Its
   dropout, current and heat are not simulated.
@@ -1129,6 +1132,7 @@ simulated.
 - Write protection and locked boot blocks last until the supply goes off.
 - What 12 V does on address pins is not simulated. The 28F020 needs 12 V on VPP.
 - The 29F010 erases in a typical one second, so give programs that wait for it time.
+- The 2708 has no OE: CS alone turns its outputs on. It needs its +12 V and -5 V.
 - Dynamic memories warn when a row waits too long for its refresh.
 - Their bits stay for `holds` seconds, because real chips keep them far longer than the datasheet promises.
   Then they get lost one after the other.
