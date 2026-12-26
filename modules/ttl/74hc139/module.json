@@ -1,0 +1,44 @@
+{
+  "api": 1,
+  "name": "74hc139",
+  "title": "Two 2-line to 4-line decoders",
+  "drawer": "TTL 74xx",
+  "prefix": "U",
+  "symbol": "74ls139",
+  "kicad": {"symbol": "74xx:74LS139", "footprint": "Package_DIP:DIP-16_W7.62mm", "names": "ours"},
+  "packages": [{"footprint": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"}],
+  "logic": "hc",
+  "behavior": {
+    "tplh": [5, 14, 38],
+    "tphl": [5, 14, 38],
+    "floating": "x",
+    "gates": [
+      {"op": "nand", "in": ["!1G", "!1A", "!1B"], "out": "1Y0"},
+      {"op": "nand", "in": ["!1G", "1A", "!1B"], "out": "1Y1"},
+      {"op": "nand", "in": ["!1G", "!1A", "1B"], "out": "1Y2"},
+      {"op": "nand", "in": ["!1G", "1A", "1B"], "out": "1Y3"},
+      {"op": "nand", "in": ["!2G", "!2A", "!2B"], "out": "2Y0"},
+      {"op": "nand", "in": ["!2G", "2A", "!2B"], "out": "2Y1"},
+      {"op": "nand", "in": ["!2G", "!2A", "2B"], "out": "2Y2"},
+      {"op": "nand", "in": ["!2G", "2A", "2B"], "out": "2Y3"}
+    ]
+  },
+  "pins": [
+    {"name": "1G", "number": 1, "type": "in"},
+    {"name": "1A", "number": 2, "type": "in"},
+    {"name": "1B", "number": 3, "type": "in"},
+    {"name": "1Y0", "number": 4, "type": "out"},
+    {"name": "1Y1", "number": 5, "type": "out"},
+    {"name": "1Y2", "number": 6, "type": "out"},
+    {"name": "1Y3", "number": 7, "type": "out"},
+    {"name": "2G", "number": 15, "type": "in"},
+    {"name": "2A", "number": 14, "type": "in"},
+    {"name": "2B", "number": 13, "type": "in"},
+    {"name": "2Y0", "number": 12, "type": "out"},
+    {"name": "2Y1", "number": 11, "type": "out"},
+    {"name": "2Y2", "number": 10, "type": "out"},
+    {"name": "2Y3", "number": 9, "type": "out"},
+    {"name": "VCC", "number": 16, "type": "power", "volts": [2, 6]},
+    {"name": "GND", "number": 8, "type": "ground"}
+  ]
+}

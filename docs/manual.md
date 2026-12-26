@@ -1001,6 +1001,9 @@ The serial terminal shows green, amber or white text, set by its parameter `phos
 Old characters fade away as on a picture tube. Right click the window and choose Persistence to make the
 afterglow longer or shorter, or to turn it off.
 
+For programs that end their lines with a line feed alone, turn on the parameter `newline`: a line feed then also
+goes to the start of the line. Programs can also set and clear this with ESC [20h and ESC [20l.
+
 To join a terminal to the outside, right click it and choose a bridge:
 
 - "Serial port" joins it to the port in its properties, such as `/dev/ttyUSB0`, or `COM3` on Windows, at the
@@ -1240,6 +1243,7 @@ The MC68000 does each bus cycle as Motorola's manual draws it, state by state on
 - byte and word accesses on the halves of the data bus, read-modify-write for TAS, and an address error for a
   word at an odd address;
 - VPA with E and VMA for the peripherals of the 6800, and autovectors when VPA answers an interrupt acknowledge;
+  VPA wins over DTACK, so a board may tie DTACK low;
 - IPL0 to IPL2, each level looked at twice, with level 7 taken on its edge; vectors from the bus or autovectors;
 - RESET and HALT: both low reset the chip, HALT alone stops it between cycles; the RESET instruction pulls RESET
   low, and a double fault pulls HALT low;
@@ -1261,6 +1265,21 @@ The MC68681 DUART has two serial channels, a counter/timer, six inputs and eight
 
 Not simulated, and reported when they are used: clocks from the IP pins, the local and remote loopback and
 multidrop modes, the special functions of the outputs, and the automatic RTS and CTS.
+
+### TL16C550
+
+The TL16C550 UART is the 16550 with FIFOs of 16 characters:
+
+- 5 to 8 data bits, parity (even, odd or stuck), and 1 or 2 stop bits; the divisor latch, with the clock on XIN
+  or a crystal on XIN and XOUT;
+- the FIFOs, with their trigger levels and the timeout of four characters; without them, one character each way;
+- the interrupts in the order of the data sheet on INTR, and the line and modem status with their changes;
+- DTR, RTS, OUT1 and OUT2, CTS, DSR, DCD and RI, and the loopback mode;
+- the chip selects, the read and write strobes of both polarities, and ADS, which holds the address;
+- TXRDY and RXRDY in DMA modes 0 and 1.
+
+The receiver works as if RCLK were tied to BAUDOUT, as it usually is: BAUDOUT is not driven, and RCLK is not
+looked at.
 
 ### 8051 family
 

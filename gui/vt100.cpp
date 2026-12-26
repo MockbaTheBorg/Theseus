@@ -16,6 +16,7 @@ void Vt100::reset() {
     row_ = col_ = saved_row_ = saved_col_ = 0;
     cursor_on_ = true;
     application_keys_ = false;
+    new_line_ = new_line_at_reset_;
     state_ = Normal;
     clear(0, 0, kRows - 1, kCols - 1);
 }
@@ -106,6 +107,8 @@ void Vt100::put(std::uint8_t ch) {
     case '\n':
     case 0x0b:
     case 0x0c:
+        if (new_line_)
+            col_ = 0;
         line_feed();
         break;
     case '\b':
@@ -185,6 +188,10 @@ void Vt100::csi(std::uint8_t cmd) {
             }
         return;
     }
+    if (cmd == 'h' || cmd == 'l')
+        for (int i = 0; i < count_; i++)
+            if (pars_[i] == 20)
+                new_line_ = cmd == 'h';
     auto row_to = [&](int r) { row_ = std::clamp(r, 0, kRows - 1); };
     auto col_to = [&](int c) { col_ = std::clamp(c, 0, kCols - 1); };
     const bool inside = row_ >= top_ && row_ <= bottom_;

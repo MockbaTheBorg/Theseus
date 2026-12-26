@@ -16,6 +16,7 @@ class Terminal : public QAbstractScrollArea {
     void reset();
     void set_phosphor(const QString &); // green, amber or white: the colour of the screen
     void set_persistence(const QString &); // off, short, medium or long: the afterglow
+    void set_new_line(bool on) { new_line_ = on, vt_.set_new_line(on); } // a line feed also goes to the start of the line
     const Vt100 &screen() const { return vt_; }
     QSize sizeHint() const override;
 
@@ -54,6 +55,7 @@ class Terminal : public QAbstractScrollArea {
     void draw_text(QPainter &) const;
 
     Vt100 vt_;
+    bool new_line_ = false; // kept when the screen is cleared
     QFont font_;
     double cell_w_ = 9, cell_h_ = 18;
     QPointF origin_;

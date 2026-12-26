@@ -86,6 +86,51 @@ else()
   message(STATUS "Searle CP/M files not found in extras/local/cpm/z80sbcFiles: CP/M tests skipped")
 endif()
 
+# The 68k nano with a check of our own in its ROMs: the RAM, the UART in loopback, the card, and an interrupt
+# autovectored by VPA. Needs the GNU assembler for m68k. The interrupt acknowledge selects the RAM and the card
+# at once: their bus conflicts on D0 to D7 are those of the real board.
+find_program(M68K_AS NAMES m68k-elf-as m68k-linux-gnu-as)
+find_program(M68K_LD NAMES m68k-elf-ld m68k-linux-gnu-ld)
+find_program(M68K_OBJCOPY NAMES m68k-elf-objcopy m68k-linux-gnu-objcopy)
+if(M68K_AS AND M68K_LD AND M68K_OBJCOPY)
+  set(check ${CMAKE_CURRENT_BINARY_DIR}/nano)
+  add_custom_command(OUTPUT ${check}.hex
+    COMMAND ${M68K_AS} -m68000 -o ${check}.o ${CMAKE_CURRENT_SOURCE_DIR}/tests/nano.s
+    COMMAND ${M68K_LD} -e 0 -Ttext=0 -o ${check}.elf ${check}.o
+    COMMAND ${M68K_OBJCOPY} -O ihex ${check}.elf ${check}.hex
+    DEPENDS tests/nano.s)
+  add_custom_target(nano_check ALL DEPENDS ${check}.hex)
+  foreach(corner min typ max)
+    add_test(NAME 68k-nano-check-${corner} COMMAND theseus run ${circuits}/68k-nano/68k-nano.theseus --corner ${corner}
+             --set U5.image=${check}.hex --set U7.image=${check}.hex --timeout 1s --expect "card 50" --send "HAL"
+             --expect "IBM")
+    set_tests_properties(68k-nano-check-${corner} PROPERTIES PASS_REGULAR_EXPRESSION "nano check, card 50IBM"
+                         FAIL_REGULAR_EXPRESSION "error:;failed;warning: U")
+  endforeach()
+endif()
+
+# The 68k nano: its ROM and a program, assembled with vasm, and a FAT16 card. The ROM tests the RAM, finds the
+# card, and runs the program, which waits for the button ENTER.
+set(nano ${local}/68k-nano/code)
+find_program(VASM vasmm68k_mot)
+if(EXISTS ${nano}/rom.asm AND VASM)
+  set(made ${CMAKE_CURRENT_BINARY_DIR}/68k-nano)
+  file(MAKE_DIRECTORY ${made})
+  set(vasm "${VASM} -esc -DF_CPU=12000000 -DBAUD=57600 -m68000 -nowarn=2028 -Fbin")
+  add_test(NAME 68k-nano-programs COMMAND sh -c "cd ${nano} && ${vasm} -o ${made}/rom.bin rom.asm && ${vasm} -o ${made}/fizzbuzz.bin fizzbuzz.asm && python3 ${CMAKE_CURRENT_SOURCE_DIR}/tools/fat16_card.py ${made}/card.img 16 ${made}/fizzbuzz.bin ${nano}/hello.asm=HELLO.TXT")
+  set_tests_properties(68k-nano-programs PROPERTIES FIXTURES_SETUP 68k-nano)
+  foreach(corner min typ max)
+    add_test(NAME 68k-nano-${corner} COMMAND theseus run ${circuits}/68k-nano/68k-nano.theseus --corner ${corner}
+             --set U5.image=${made}/rom.bin --set U7.image=${made}/rom.bin --set CF1.image=${made}/card.img
+             --timeout 5s --expect "PASSED" --expect "CARD DETECTED" --expect "> " --send ".P HELLO.TXT\\r"
+             --expect "hello world" --expect "> " --send "FIZZBUZZ.BIN\\r" --expect "RUNNING" --run 10ms
+             --press SW2=1ms --expect "Fizz")
+    set_tests_properties(68k-nano-${corner} PROPERTIES FIXTURES_REQUIRED 68k-nano PASS_REGULAR_EXPRESSION "1\n2\nFizz")
+  endforeach()
+else()
+  message(STATUS "68k nano sources or vasmm68k_mot not found: its tests skipped")
+endif()
+
 # The same computers on protoboards that Theseus has wired itself, as board_example() of tests/ does.
 file(MAKE_DIRECTORY ${CMAKE_BINARY_DIR}/boards)
 function(extras_board_example name expected)

@@ -15,7 +15,7 @@
 //   S7   as CLK falls, a read takes the data; AS, UDS and LDS go high
 //
 // A byte is on D8 to D15 at an even address and on D0 to D7 at an odd one; a byte written is put on both
-// halves. VPA instead of DTACK makes the cycle one of the 6800 bus: VMA goes low while E is low, and the cycle
+// halves. VPA, even with DTACK low, makes the cycle one of the 6800 bus: VMA goes low while E is low, and the cycle
 // ends as E falls. E is CLK divided by ten, high for four clocks. The interrupt acknowledge cycle has FC0 to
 // FC2 high and the level on A1 to A3: the vector comes on D0 to D7 with DTACK, VPA asks for the autovector,
 // and BERR makes it spurious. IPL0 to IPL2 are looked at as CLK falls, and a level is taken when two of them
@@ -374,12 +374,12 @@ class Mc68000 : public Module, public CpuDebug {
                     if (changed_at(pin) > 0 && !bit(pin))
                         require(now() - changed_at(pin), ns(t_->input), "input-setup",
                                 "DTACK, BERR or VPA changed too close to CLK falling");
-                if (!bit(DTACK))
+                if (!bit(VPA)) // VPA wins over DTACK, so a board may tie DTACK low
+                    ack_ = Ack::Vpa;
+                else if (!bit(DTACK))
                     ack_ = Ack::Dtack;
                 else if (!bit(BERR))
                     ack_ = Ack::Berr;
-                else if (!bit(VPA))
-                    ack_ = Ack::Vpa;
             }
             if (ack_ == Ack::Vpa) { // the data is taken in the last clock of E high; the cycle ends after E falls
                 if (vma_ && e_high_ && e_count_ == 9 && !latched_) {

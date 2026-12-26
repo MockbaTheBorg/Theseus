@@ -6,7 +6,9 @@ Demonstration computers, with the tools for their disks. Nothing else in Theseus
 - `circuits/searle-cpm`, `circuits/searle-cpm-sio0`, `circuits/searle-cpm-sd`: his CP/M computer.
 - `circuits/intel-cpm`: CP/M on an 8080A and on an 8085A, from a CompactFlash card.
 - `circuits/basic-52`: an 80C32 with Intel's BASIC-52.
+- `circuits/68k-nano`: Matt Sarnoff's 68k nano, a 68000 computer with a CompactFlash card.
 - `tools/cpm_card.py` and `circuits/searle-cpm-sd/mkimage.py`: the files on a card image, and a new card image.
+- `tools/fat16_card.py`: a card image with a FAT16 partition and files, for the 68k nano.
 
 The paths below start at the top folder of Theseus.
 
@@ -20,8 +22,11 @@ to `extras/local/`, which git does not keep.
 | `ROM.HEX` of `sbc_NascomBasic.zip` | http://searle.x10host.com/z80/SimpleZ80.html | `extras/local/searle/` |
 | `z80sbcFiles.zip`, unpacked | http://searle.x10host.com/cpm/index.html | `extras/local/cpm/z80sbcFiles/` |
 | `BASIC52.HEX`, version 1.3 | assemble it, or get its HEX file | `extras/local/basic52/` |
+| the `code` folder of the 68k nano | https://github.com/74hc595/68k-nano | `extras/local/68k-nano/code/` |
 
 The computer with an SD card and the CP/M computers with an 8080A or an 8085A also need `z80asm` and `python3`.
+The 68k nano needs `vasmm68k_mot`, the 68000 assembler of vasm, from its binary releases at
+http://sun.hasenbraten.de/vasm/. Put it in the PATH, or give it to CMake with `-DVASM=FILE`.
 
 ## Tests
 
@@ -40,6 +45,8 @@ adds the tests of this folder to `ctest`. CMake tells which of them it leaves ou
   the protoboard. Needs the files from Searle's page.
 - `cpm-8080`, `cpm-8085`: make a card image, boot CP/M on the 8080A and the 8085A computers, and write files.
   Need the files from Searle's page.
+- `68k-nano-*`: assembles the ROM of the 68k nano and a program, makes a card with them, tests the RAM and runs
+  the program from the card, with minimum, typical and maximum delays. Needs the 68k nano's code and vasm.
 - `wire-*`, `board-*`, `pcb-searle-cpm-sio0*`: these computers on protoboards that Theseus has wired itself, and
   the SIO/0 computer on a board that Theseus has arranged and routed.
 
@@ -193,3 +200,46 @@ the terminal program.
 To join a real terminal program, use a pseudo terminal bridge (see
 [Bench supply and terminal](../docs/manual.md#bench-supply-and-terminal)). From the command line:
 `--set TERM1.bridge=pty --speed 1`.
+
+## 68k nano
+
+`extras/circuits/68k-nano` is Matt Sarnoff's 68k nano, drawn from its KiCad files:
+
+- a 68000 at 12 MHz, two 28C256s for 64K of ROM and two AS6C4008s for 1 MB of RAM;
+- a TL16C550 UART for the terminal, at 57600 baud;
+- a CompactFlash card in 16-bit True IDE mode;
+- a 74HC139 and a 74HC14 as all of its glue logic;
+- the buttons RESET (SW1) and ENTER (SW2), and lamps for power, the ROM's LED, the card and HALT.
+
+The plug for the real-time clock is left out: the ROM tells that it finds no clock.
+
+1. Download the 68k nano from https://github.com/74hc595/68k-nano and copy its `code` folder to
+   `extras/local/68k-nano/code/`.
+2. Assemble the ROM into the folder of the circuit:
+
+   ```
+   mkdir -p extras/circuits/68k-nano/memory
+   cd extras/local/68k-nano/code
+   vasmm68k_mot -esc -DF_CPU=12000000 -DBAUD=57600 -m68000 -nowarn=2028 -Fbin -o ../../../circuits/68k-nano/memory/rom.bin rom.asm
+   ```
+
+3. Assemble a program the same way, such as `fizzbuzz.asm` into `fizzbuzz.bin`, and make a card with it. In the
+   top folder of Theseus:
+
+   ```
+   python3 extras/tools/fat16_card.py extras/circuits/68k-nano/memory/CF1.bin 16 extras/local/68k-nano/code/fizzbuzz.bin
+   ```
+
+4. Open the circuit and press F5. The ROM tests the RAM, finds the card and shows its prompt.
+5. Type `?` and Enter for the commands. `.L` lists the files on the card; the name of a file runs it.
+6. FIZZBUZZ.BIN waits for ENTER: click SW2 on the sheet.
+
+A file named STARTUP.BIN runs at once after a reset, unless ENTER is held down meanwhile.
+
+The ROM sends a line feed alone at the end of each line, so the terminal's parameter `newline` is on.
+
+The ROM uses no interrupt but that of a break on the serial line. Programs that use the UART's interrupts get
+warnings of bus conflicts on D0 to D7. They are real: while the 68000 acknowledges an
+interrupt, its address selects both the RAM and the card, and both put a byte on D0 to D7.
+
+From the command line, give the card with `--set CF1.image=FILE`.

@@ -17,6 +17,7 @@
     "port": {"default": "/dev/ttyUSB0", "help": "The serial port of the bridge \"port\": /dev/ttyUSB0 on Linux, COM3 on Windows"},
     "phosphor": {"default": "green", "values": ["green", "amber", "white"], "help": "Colour of the screen"},
     "persist": {"default": "short", "values": ["off", "short", "medium", "long"], "help": "Afterglow of the screen: how long old characters stay on it while they fade away"},
+    "newline": {"default": false, "help": "A line feed also goes to the start of the line, for programs that send no carriage return"},
     "link": {"default": "ttyTheseus", "file": true, "help": "For the bridge \"pty\": a link to the pseudo terminal, in the project folder; empty: none"}
   },
   "pins": [

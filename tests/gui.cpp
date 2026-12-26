@@ -71,6 +71,21 @@ void terminal_screen() {
     vt.write("\x1b[99999999999;1H\x1b[;;;;;;;;;;;;;;m\x1b[-5X"); // nonsense must not hurt
 }
 
+// New line mode: a line feed alone also goes to the start of the line, from the parameter or from ESC [20h, and
+// the parameter's choice outlives a clear of the screen.
+void terminal_new_line() {
+    Vt100 vt;
+    vt.write("ab\ncd");
+    CHECK(vt.row(1)[2].ch == 'c');
+    vt.write("\x1b[20h\nef\x1b[20l\ngh");
+    CHECK(vt.row(2)[0].ch == 'e' && vt.row(3)[2].ch == 'g');
+    Terminal t;
+    t.set_new_line(true);
+    t.reset();
+    t.write("ab\ncd");
+    CHECK(t.screen().row(1)[0].ch == 'c');
+}
+
 // A slow clock writes 0x5A to address 0. The byte must be there after the power was off.
 void eeprom(const Library &lib) {
     QTemporaryDir folder;
@@ -2526,6 +2541,7 @@ int main(int argc, char **argv) {
     w.show();
     CHECK(QTest::qWaitForWindowExposed(&w));
     terminal_screen();
+    terminal_new_line();
     eeprom(lib);
     composed_text();
     triggers();

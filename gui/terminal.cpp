@@ -129,6 +129,7 @@ void Terminal::write(const std::string &bytes) {
 
 void Terminal::reset() {
     vt_ = {};
+    vt_.set_new_line(new_line_);
     from_ = to_ = {};
     update_scroll();
 }

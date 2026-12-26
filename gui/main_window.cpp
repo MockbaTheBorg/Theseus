@@ -1638,6 +1638,7 @@ static void set_look(Terminal &t, const Part *p) {
     };
     t.set_phosphor(param("phosphor", "green"));
     t.set_persistence(param("persist", "short"));
+    t.set_new_line(param("newline", "false") == "true" || param("newline", "false") == "1");
 }
 
 Terminal *MainWindow::terminal(const std::string &ref) {
