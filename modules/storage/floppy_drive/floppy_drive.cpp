@@ -10,6 +10,10 @@
 // head steps at the rising edge of STEP, inwards while DIR is low; the drive warns about steps less than 3 ms
 // apart. DSKCHG is low from power-up until a step with a disk in the drive. All outputs are open collector, and
 // all inputs have their terminating resistors inside. DENSEL is not needed: the drive records whatever comes.
+//
+// A disk can be put in and taken out while the circuit runs: the bytes of an image on the input "insert", and
+// "eject". Either way DSKCHG goes low until the next step with a disk in the drive. The light on the front of the
+// drive, on while it is selected and its motor turns, goes out as one byte on the channel "light".
 #include <algorithm>
 #include <bit>
 #include <fstream>
@@ -44,26 +48,21 @@ constexpr Media kMedia[] = {{1474560, 80, 18, 2, 108}, {737280, 80, 9, 4, 84}};
 class Drive : public Module {
   public:
     explicit Drive(const Params &p) : protect_(p.flag("protect", false)) {
+        tracks_.resize(kCylinders * 2);
         const std::string unit = p.str("select", "A");
         if (unit != "A" && unit != "B")
             throw std::runtime_error("floppy-drive: select must be A or B");
         select_ = unit == "A" ? DRVSA : DRVSB;
         motor_ = unit == "A" ? MOTEA : MOTEB;
-        if (std::string f = p.str("image"); !f.empty()) {
+        if (std::string f = p.str("image"); !f.empty() && p.flag("inserted", true)) {
             std::ifstream in(f, std::ios::binary);
             if (!in) {
                 missing_ = true; // no disk in the drive
-                tracks_.resize(kCylinders * 2);
                 return;
             }
-            image_.assign(std::istreambuf_iterator<char>(in), {});
-            for (const Media &m : kMedia)
-                if (m.bytes == image_.size())
-                    media_ = &m;
-            if (!media_)
+            if (!load({std::istreambuf_iterator<char>(in), {}}))
                 throw std::runtime_error("floppy-drive: the image must have 737280 bytes (720 KB) or 1474560 (1.44 MB)");
         }
-        tracks_.resize(kCylinders * 2);
     }
 
     void start() override {
@@ -113,6 +112,22 @@ class Drive : public Module {
         plan();
     }
 
+    void on_input(std::string_view channel, std::span<const std::uint8_t> bytes) override {
+        if (channel == "set") {
+            const std::string_view text(reinterpret_cast<const char *>(bytes.data()), bytes.size());
+            if (text.starts_with("protect="))
+                protect_ = text == "protect=true" || text == "protect=1";
+        } else if (channel == "insert") {
+            if (!load({bytes.begin(), bytes.end()}))
+                warn("image", "the image must have 737280 bytes (720 KB) or 1474560 (1.44 MB), so the drive stays empty");
+        } else if (channel == "eject") {
+            load({});
+        } else {
+            return;
+        }
+        update();
+    }
+
     std::vector<MemoryView> memories() override {
         if (image_.empty())
             return {};
@@ -120,6 +135,27 @@ class Drive : public Module {
     }
 
   private:
+    // Puts a disk in the drive, or takes it out with no bytes. False: they are no image, and the drive is empty.
+    bool load(std::vector<std::uint8_t> bytes) {
+        if (writing_) { // what was being written is lost
+            writing_ = false;
+            sensitive(WDATA, Edge::None);
+        }
+        const bool none = bytes.empty();
+        image_ = std::move(bytes);
+        media_ = nullptr;
+        for (const Media &m : kMedia)
+            if (m.bytes == image_.size())
+                media_ = &m;
+        if (!media_)
+            image_.clear();
+        for (auto &t : tracks_)
+            t.clear();
+        changed_ = true;
+        track_ = -1; // plans the pulses again
+        return media_ || none;
+    }
+
     std::uint32_t place() const {
         if (!spinning_)
             return stopped_at_;
@@ -133,6 +169,11 @@ class Drive : public Module {
         drive(TRK00, selected && cylinder_ == 0 ? Level::Low : Level::Z, ns(500));
         drive(WPT, selected && media_ && protect_ ? Level::Low : Level::Z, ns(500));
         drive(DSKCHG, selected && changed_ ? Level::Low : Level::Z, ns(500));
+        if (const bool lit = selected && spinning_; lit != lit_) {
+            lit_ = lit;
+            const std::uint8_t b = lit ? 255 : 0;
+            emit("light", {&b, 1});
+        }
         const bool reading = answering() && spinning_;
         const int track = cylinder_ * 2 + side_;
         if (reading != reading_ || track != track_) {
@@ -282,7 +323,7 @@ class Drive : public Module {
             warn("format", "a written track has no sector in the format of the image, so the image keeps the old one");
     }
 
-    const bool protect_;
+    bool protect_;
     bool missing_ = false;
     int select_ = DRVSA, motor_ = MOTEA;
     std::vector<std::uint8_t> image_;
@@ -290,7 +331,7 @@ class Drive : public Module {
     std::vector<std::vector<std::uint64_t>> tracks_; // cylinder * 2 + side; empty until used
 
     int cylinder_ = 0, side_ = 0, track_ = -1;
-    bool spinning_ = false, reading_ = false, changed_ = true, stepped_ = false;
+    bool spinning_ = false, reading_ = false, changed_ = true, stepped_ = false, lit_ = false;
     Time origin_ = 0, last_step_ = 0;
     std::uint32_t stopped_at_ = 0;
     std::uint32_t serial_ = 0;

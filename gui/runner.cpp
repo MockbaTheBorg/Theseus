@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "runner.h"
 
+#include <algorithm>
 #include <chrono>
 #include <fstream>
+#include <iterator>
 #include <map>
 
 #include "theseus/image.h"
@@ -89,29 +91,32 @@ void Runner::stop() {
 }
 
 void Runner::keep_contents() {
-    for (const Keeper &k : keepers_) {
-        const auto memories = sim_->module(k.module).memories();
-        if (memories.empty())
-            continue;
-        const auto bytes = memories[0].bytes;
-        try {
-            std::filesystem::create_directories(k.file.parent_path());
-            bool hex = false;
-            if (std::ifstream f(k.file, std::ios::binary); f) {
-                hex = f.peek() == ':' && std::filesystem::file_size(k.file) != bytes.size();
-                std::vector<std::uint8_t> before(bytes.size(), 0xff);
-                load_image(k.file.string(), before);
-                if (std::equal(bytes.begin(), bytes.end(), before.begin()))
-                    continue;
-            }
-            // The old file stays until the new one is complete.
-            const std::string temporary = k.file.string() + ".new";
-            save_image(temporary, bytes, hex);
-            std::filesystem::rename(temporary, k.file);
-        } catch (const std::exception &e) {
-            const std::lock_guard lock(mutex_);
-            news_.error = std::string("the contents of a chip were not saved: ") + e.what();
+    for (const Keeper &k : keepers_)
+        keep(k);
+}
+
+void Runner::keep(const Keeper &k) {
+    const auto memories = sim_->module(k.module).memories();
+    if (memories.empty())
+        return;
+    const auto bytes = memories[0].bytes;
+    try {
+        std::filesystem::create_directories(k.file.parent_path());
+        bool hex = false;
+        if (std::ifstream f(k.file, std::ios::binary); f) {
+            hex = f.peek() == ':' && std::filesystem::file_size(k.file) != bytes.size();
+            std::vector<std::uint8_t> before(bytes.size(), 0xff);
+            load_image(k.file.string(), before);
+            if (std::equal(bytes.begin(), bytes.end(), before.begin()))
+                return;
         }
+        // The old file stays until the new one is complete.
+        const std::string temporary = k.file.string() + ".new";
+        save_image(temporary, bytes, hex);
+        std::filesystem::rename(temporary, k.file);
+    } catch (const std::exception &e) {
+        const std::lock_guard lock(mutex_);
+        news_.error = std::string("the contents of a chip were not saved: ") + e.what();
     }
 }
 
@@ -133,6 +138,31 @@ void Runner::input(const std::string &component, const std::string &channel, con
         return;
     const std::lock_guard lock(mutex_);
     inputs_.push_back({m, channel, bytes});
+}
+
+void Runner::change_media(const std::string &component, const std::filesystem::path &file) {
+    if (!active())
+        return;
+    const int m = sim_->find_module(component);
+    if (m < 0)
+        return;
+    const std::lock_guard lock(mutex_);
+    jobs_.push_back([this, m, file] {
+        auto k = std::find_if(keepers_.begin(), keepers_.end(), [m](const Keeper &k) { return k.module == m; });
+        if (k != keepers_.end())
+            keep(*k); // the disk that comes out
+        if (file.empty()) {
+            sim_->input(m, "eject", {});
+            return;
+        }
+        std::ifstream in(file, std::ios::binary);
+        const std::vector<std::uint8_t> bytes{std::istreambuf_iterator<char>(in), {}};
+        sim_->input(m, "insert", bytes);
+        if (k == keepers_.end())
+            keepers_.push_back({m, file});
+        else
+            k->file = file;
+    });
 }
 
 Runner::News Runner::take_news(bool levels) {

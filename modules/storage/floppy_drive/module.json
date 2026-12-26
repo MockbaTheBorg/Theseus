@@ -5,10 +5,11 @@
   "drawer": "Storage",
   "prefix": "FD",
   "logic": "ls",
-  "behavior": {"native": "module.so"},
+  "behavior": {"native": "module.so", "media": {"sizes": [737280, 1474560], "names": ["720 KB", "1.44 MB"], "fill": 229, "files": "Disk images (*.img *.ima)"}},
   "writes_back": "image",
   "params": {
     "image": {"default": "", "file": true, "help": "The disk: 737280 bytes (720 KB) or 1474560 (1.44 MB), as a PC formats it; empty, or a file that does not exist: no disk. Sectors that the circuit writes are saved when the simulation stops"},
+    "inserted": {"default": true, "help": "The disk is in the drive. Without it the drive is empty, and the image stays named for the next time"},
     "select": {"default": "A", "values": ["A", "B"], "help": "Drive select A (pins 14 and 10) or B (pins 12 and 16), as set by the jumper of the drive or by the twist of its cable"},
     "protect": {"default": false, "help": "The disk is write protected"}
   },

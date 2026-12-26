@@ -96,6 +96,7 @@ class MainWindow : public QMainWindow {
     void find_place(const std::string &ref, QWidget &);
     QString project_key() const; // for settings that belong to this project; empty until it is saved
     void operate(const QString &ref, const QString &param, const QString &value); // a switch or a knob, by full reference
+    void change_media(const QString &ref, const QString &file); // a disk into a drive; empty: out of it
     void save_place(QWidget &);
     void remember(const QString &file);
     void fill_recent();
@@ -141,6 +142,7 @@ class MainWindow : public QMainWindow {
     ControlPanel *control_panel_ = nullptr;
     bool debuggers_still_ = false; // what they last showed
     std::vector<std::string> probes_;
+    std::map<std::string, int> drives_; // the lights of the drives on the control panel
     std::map<std::string, QString> readings_;
     std::map<std::string, int> lights_;
     std::map<std::string, std::string> displays_; // what they show, by part

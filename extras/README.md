@@ -67,7 +67,8 @@ adds the tests of this folder to `ctest`. CMake tells which of them it leaves ou
 - `radio-86rk-*`: the monitor greets on the screen with minimum and typical delays; `radio-86rk-keys` types a
   command on the keys and reads the dump it shows. Need the Radio-86RK project.
 - `zeta-sbc-v2-*`: RomWBW starts CP/M from its ROM disk, which lists its files, with minimum, typical and
-  maximum delays; `zeta-sbc-v2-floppy` boots CP/M from a floppy, saves a file and finds it. Need RomWBW.
+  maximum delays; `zeta-sbc-v2-floppy` boots CP/M from a floppy, saves a file and finds it;
+  `zeta-sbc-v2-swap` puts a disk into the empty drive while CP/M runs, reads it, and takes it out. Need RomWBW.
 - `wire-*`, `board-*`, `pcb-searle-cpm-sio0*`: these computers on protoboards that Theseus has wired itself, and
   the SIO/0 computer on a board that Theseus has arranged and routed.
 
@@ -442,8 +443,15 @@ Left out:
    choices.
 
 Without `floppy.img` the drive is empty, and everything else works. What CP/M writes on the floppy goes back into
-`floppy.img` when the simulation stops. The control panel has the PWR and HALT LEDs and the reset button, which
-F12 presses. With JP1 open, RomWBW looks for its console on the parallel port.
+`floppy.img` when the simulation stops, or when the disk comes out.
+
+The control panel has the PWR and HALT LEDs, the reset button, which F12 presses, and the floppy drive FD1:
+
+- Its button takes the disk out.
+- A click on the drive puts in another disk, or a new one.
+- Under CP/M from the ROM the floppy is drive C:. After a change, press Ctrl-C at the prompt.
+
+With JP1 open, RomWBW looks for its console on the parallel port.
 
 The simulation runs at about a third of real time.
 

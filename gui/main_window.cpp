@@ -1345,6 +1345,7 @@ ControlPanel *MainWindow::control_panel() {
         control_panel_->set_running(runner_.active());
         connect(control_panel_, &ControlPanel::button, this, &MainWindow::press);
         connect(control_panel_, &ControlPanel::knob, this, &MainWindow::operate);
+        connect(control_panel_, &ControlPanel::media, this, &MainWindow::change_media);
         connect(control_panel_, &ControlPanel::closed, this, [this] {
             if (const QString key = project_key(); !key.isEmpty())
                 QSettings().setValue("panels/" + key, "closed");
@@ -1372,6 +1373,22 @@ void MainWindow::operate(const QString &ref, const QString &param, const QString
             runner_.input(ref.toStdString(), "set", (param + "=" + value).toStdString());
     }
     view_->update();
+}
+
+void MainWindow::change_media(const QString &ref, const QString &file) {
+    const std::string r = ref.toStdString();
+    const fs::path folder = doc_.project().folder();
+    if (!file.isEmpty()) {
+        fs::path name = file.toStdString();
+        if (!folder.empty()) // inside the project: as a path from it
+            if (const fs::path near = name.lexically_relative(folder); !near.empty() && *near.begin() != "..")
+                name = near;
+        doc_.set_knob(r, "image", name.generic_string());
+    }
+    doc_.set_knob(r, "inserted", file.isEmpty() ? "false" : "true");
+    if (runner_.active())
+        runner_.change_media(r, file.isEmpty() ? fs::path() : fs::path(file.toStdString()));
+    statusBar()->showMessage(file.isEmpty() ? "Took the disk out of " + ref : "Put " + QFileInfo(file).fileName() + " into " + ref, 5000);
 }
 
 void MainWindow::save_place(QWidget &w) {
@@ -1839,6 +1856,7 @@ void MainWindow::begin_instruments(const Netlist &net) {
         save_place(*w);
     recorders_.clear();
     probes_.clear();
+    drives_.clear();
     readings_.clear();
     lights_.clear();
     displays_.clear();
@@ -1848,6 +1866,8 @@ void MainWindow::begin_instruments(const Netlist &net) {
         if (p.module == "logic-probe" || p.module == "led" || p.module == "bench-supply" ||
             (m && m->behavior.contains("instrument")))
             probes_.push_back(ref);
+        if (m && m->behavior.contains("media"))
+            drives_[ref] = 0;
         if (m && m->behavior.contains("display")) {
             probes_.push_back(ref);
             displays_[ref];
@@ -2008,6 +2028,8 @@ void MainWindow::poll() {
     for (const auto &[ref, bytes] : n.latest) {
         if (const auto it = recorders_.find(ref); it != recorders_.end()) {
             it->second->frame(bytes);
+        } else if (const auto d = drives_.find(ref); d != drives_.end() && bytes.size() == 1) {
+            d->second = static_cast<unsigned char>(bytes[0]);
         } else if (const auto d = displays_.find(ref); d != displays_.end()) {
             d->second = bytes;
         } else if (bytes.size() == 1) {
@@ -2024,12 +2046,15 @@ void MainWindow::poll() {
                                                             : QString(QChar(r.level));
         }
     }
-    if (runner_.active() && !probes_.empty()) {
+    if (runner_.active() && (!probes_.empty() || !drives_.empty())) {
         view_->set_readings(readings_);
         view_->set_lights(lights_);
         view_->set_displays(displays_);
-        if (control_panel_ && control_panel_->isVisible())
-            control_panel_->show_news(lights_, displays_, readings_);
+        if (control_panel_ && control_panel_->isVisible()) {
+            auto lights = lights_;
+            lights.insert(drives_.begin(), drives_.end());
+            control_panel_->show_news(lights, displays_, readings_);
+        }
         if (polls_++ % 2 == 0)
             for (const std::string &ref : probes_)
                 runner_.input(ref, "look", {});

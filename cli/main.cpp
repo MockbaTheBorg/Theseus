@@ -11,6 +11,7 @@
 #include <stdexcept>
 #include <thread>
 #include <utility>
+#include <iterator>
 #include <vector>
 
 #include "project.h"
@@ -67,6 +68,8 @@ steps, run in order
   --send TEXT              type into the serial terminal; \r, \n and \\ are understood
   --send-file FILE         type a text file, with CR as line end
   --save REF=FILE          write the contents of a memory or disk to a file
+  --insert REF=FILE        put a disk into a drive
+  --eject REF              take the disk out of a drive
   --expect TEXT            run until the terminal has shown TEXT
   --look REF               print what a display shows; the brightness of each lamp of an LED
   --measure NET=TIME       run for this long and print the voltage of a net: lowest, highest, mean, frequency
@@ -246,6 +249,17 @@ class Runner {
             if (memories.empty())
                 throw UsageError("'" + s.arg.substr(0, eq) + "' has no memory");
             save_image(s.arg.substr(eq + 1), memories[0].bytes, false);
+        } else if (s.kind == "--insert") {
+            const auto eq = s.arg.find('=');
+            if (eq == std::string::npos)
+                throw UsageError("--insert needs REF=FILE");
+            std::ifstream f(s.arg.substr(eq + 1), std::ios::binary);
+            if (!f)
+                throw UsageError("cannot read '" + s.arg.substr(eq + 1) + "'");
+            const std::vector<std::uint8_t> bytes{std::istreambuf_iterator<char>(f), {}};
+            sim_.input(module(s.arg.substr(0, eq)), "insert", bytes);
+        } else if (s.kind == "--eject") {
+            sim_.input(module(s.arg), "eject", {});
         } else if (s.kind == "--measure") {
             const auto eq = s.arg.rfind('=');
             if (eq == std::string::npos)
@@ -859,7 +873,7 @@ int main_(std::vector<std::string> args) {
         } else if (a == "--live") {
             steps.push_back({a, ""});
         } else if (a == "--run" || a == "--press" || a == "--send" || a == "--send-file" || a == "--save" ||
-                   a == "--expect" || a == "--measure" || a == "--look" || a == "--set-live") {
+                   a == "--insert" || a == "--eject" || a == "--expect" || a == "--measure" || a == "--look" || a == "--set-live") {
             steps.push_back({a, next()});
         } else if (a.starts_with("-") || !circuit.empty()) {
             throw UsageError("unexpected argument '" + a + "'");

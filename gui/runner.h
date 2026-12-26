@@ -37,6 +37,8 @@ class Runner {
     bool paused() const { return paused_; }
     void set_speed(double limit);
     void input(const std::string &component, const std::string &channel, const std::string &bytes);
+    // Takes the disk out of a drive, after writing it to its file, and puts in the one of this file, if any.
+    void change_media(const std::string &component, const std::filesystem::path &file);
 
     // Debugging. A chip that stops pauses the whole circuit, and News::halted names it.
     std::vector<std::string> cpus() const; // the chips that can be debugged
@@ -75,6 +77,7 @@ class Runner {
     };
     void run();
     void keep_contents();
+    void keep(const Keeper &);
     struct Cpu {
         int module;
         theseus::CpuDebug *debug;

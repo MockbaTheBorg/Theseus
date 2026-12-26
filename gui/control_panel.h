@@ -45,6 +45,7 @@ class ControlPanel : public panel::Face {
   Q_SIGNALS:
     void button(const QString &ref, bool down);
     void knob(const QString &ref, const QString &param, const QString &value);
+    void media(const QString &ref, const QString &file); // a disk goes into a drive; empty: it comes out
     void closed(); // by the user
 
   protected:
@@ -52,7 +53,7 @@ class ControlPanel : public panel::Face {
     void closeEvent(QCloseEvent *) override;
 
   private:
-    enum Kind { Display, Meter, Light, Knob, Selector, Encoder, Switch, Button, None };
+    enum Kind { Display, Meter, Light, Media, Knob, Selector, Encoder, Switch, Button, None };
     struct Element {
         std::string ref;
         Kind kind;
@@ -72,6 +73,8 @@ class ControlPanel : public panel::Face {
     void ask_key(const std::string &ref);
     bool key(const QKeyEvent &, bool down); // works the push buttons of that key, if there are any
     void menu(int element, QPoint global);
+    void media_menu(const std::string &ref, QPoint global);
+    void new_media(const std::string &ref);
     std::map<std::string, std::string> positions() const; // of all that a preset keeps
     bool matches(const theseus::Preset &) const;
     void preset_menu();

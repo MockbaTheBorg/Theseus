@@ -1266,7 +1266,8 @@ Its clocks are not looked at: it keeps its own time, as from 16 MHz on CLK1.
 `floppy-drive` is a 3.5" drive with the 34-pin interface of a PC. Its pins have the numbers of that
 connector.
 
-- Its disk is an image of a disk that a PC formatted: 720 KB or 1.44 MB. With no `image` the drive is empty.
+- Its disk is an image of a disk that a PC formatted: 720 KB or 1.44 MB. With no `image`, or with `inserted`
+  off, the drive is empty.
 - The disk keeps flux transitions, so the controller reads and writes it bit by bit.
 - What the controller writes stays on the disk as it was written. The sectors that the drive can read back go
   into the image, which is saved when the run stops.
@@ -1275,6 +1276,23 @@ connector.
 - INDEX, TRK00, WPT, RDATA and DSKCHG are open collector: they need pull-up resistors. DSKCHG goes high at the
   first step with a disk in the drive.
 - Steps less than 3 ms apart are reported.
+
+The drive is on the control panel, seen from the front. Its light is on while the drive is selected and its
+motor turns. The slot shows whether a disk is in it, and the name of its file is below.
+
+- Click the eject button to take the disk out. The drive first writes it to its file.
+- Click the drive elsewhere, or right click it, for a menu:
+  - Insert image... puts the disk of a file into the drive.
+  - New image... asks for a size and a file, and makes an empty disk there. It is filled with E5, so CP/M
+    sees an empty directory on it without formatting it.
+  - Eject takes the disk out, as the button does.
+  - Write protect opens or closes the window of the disk.
+
+All of this also works while the circuit runs. The drive then tells the controller, on DSKCHG, that its disk
+has changed. The project remembers the last disk and whether it is in the drive.
+
+Many programs do not notice a new disk by themselves. Under CP/M 2.2, press Ctrl-C at the prompt after a change,
+so that CP/M reads the directory again.
 
 ### W65C02S
 
@@ -1742,6 +1760,8 @@ Running:
 - `--set-live RV1.position=20` changes a part between steps of the run.
 - `--measure NET=TIME` prints the lowest, highest and mean voltage, and the frequency, of a net.
 - `--look DS1` prints what an LCD shows.
+- `--insert FD1=FILE` puts a disk into a drive, and `--eject FD1` takes it out. `--save FD1=FILE` keeps what
+  the circuit wrote on it.
 - `--vcd FILE` records all signals for GTKWave. Analog nets are in the scope `volts` as real numbers, sampled
   every microsecond (`--vcd-step` changes it) and written when they move by a millivolt.
 

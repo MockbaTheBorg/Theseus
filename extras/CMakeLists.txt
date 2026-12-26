@@ -194,6 +194,13 @@ if(EXISTS ${romwbw}/ZETA2_std.rom)
              --send "SAVE 4 HELLO.COM\\r" --expect "A>" --run 100ms --send "DIR HELLO.*\\r" --expect "HELLO    COM")
     set_tests_properties(zeta-sbc-v2-floppy PROPERTIES PASS_REGULAR_EXPRESSION "A: HELLO    ASM : HELLO    COM"
                          FAIL_REGULAR_EXPRESSION "error:|Bdos Err")
+    # A disk goes into the empty drive while CP/M runs from the ROM, and comes out again.
+    add_test(NAME zeta-sbc-v2-swap COMMAND theseus run ${zeta_circuit} --set FD1.inserted=false
+             --expect "Boot [H=Help]: " --run 100ms --send "C\\r" --expect "B>" --run 100ms
+             --insert FD1=${romwbw}/fd144_cpm22.img --send "DIR C:HELLO.*\\r" --expect "B>" --run 100ms
+             --eject FD1 --send "DIR C:\\r" --expect "Bad Sector")
+    set_tests_properties(zeta-sbc-v2-swap PROPERTIES PASS_REGULAR_EXPRESSION "C: HELLO    ASM.*Bdos Err On C: Bad Sector"
+                         FAIL_REGULAR_EXPRESSION "error:")
   endif()
 else()
   message(STATUS "RomWBW files not found in extras/local/romwbw: the Zeta SBC V2 tests skipped")

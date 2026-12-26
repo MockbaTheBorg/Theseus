@@ -3,6 +3,10 @@
 
 #include <QCloseEvent>
 #include <QCollator>
+#include <QDir>
+#include <QFileDialog>
+#include <QFileInfo>
+#include <QSettings>
 #include <QHBoxLayout>
 #include <QApplication>
 #include <QInputDialog>
@@ -17,6 +21,9 @@
 #include <QVBoxLayout>
 #include <algorithm>
 #include <cmath>
+#include <filesystem>
+#include <functional>
+#include <fstream>
 #include <numeric>
 
 #include "circuit.h"
@@ -111,6 +118,106 @@ class PanelShow : public QWidget {
     QString reading_;
 };
 
+// A drive for removable disks, seen from the front: a slot with a disk in it or not, its light and its
+// eject button. A click on the button takes the disk out; anywhere else, or with the right button, a menu.
+class PanelDrive : public QWidget {
+  public:
+    explicit PanelDrive(std::function<void(bool button, QPoint global)> clicked) : clicked_(std::move(clicked)) {
+        setFixedSize(220, 60);
+        setCursor(Qt::PointingHandCursor);
+    }
+    void set_disk(const QString &name, bool in, bool protect) {
+        if (name != name_ || in != in_ || protect != protect_)
+            name_ = name, in_ = in, protect_ = protect, update();
+        setToolTip(in ? name : "No disk");
+    }
+    void set_lit(bool lit) {
+        if (lit != lit_)
+            lit_ = lit, update();
+    }
+
+  protected:
+    QRectF button() const { return {width() - 50.0, height() - 17.0, 34, 9}; }
+
+    void paintEvent(QPaintEvent *) override {
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        const QRectF r = QRectF(rect()).adjusted(1, 1, -1, -1);
+        // The bezel, a little lighter at the top.
+        QLinearGradient face(r.topLeft(), r.bottomLeft());
+        face.setColorAt(0, QColor(0x4a, 0x4b, 0x4e));
+        face.setColorAt(1, QColor(0x2c, 0x2d, 0x30));
+        p.setPen(QPen(QColor(0x1a, 0x1a, 0x1c), 1.2));
+        p.setBrush(face);
+        p.drawRoundedRect(r, 3, 3);
+        // The slot, with its flap closed or the back edge of a disk in it.
+        const QRectF slot(r.left() + 22, r.top() + 12, r.width() - 44, 11);
+        p.setPen(QPen(QColor(0x15, 0x15, 0x17), 1));
+        p.setBrush(QColor(0x0e, 0x0e, 0x10));
+        p.drawRoundedRect(slot.adjusted(-2, -2, 2, 2), 2, 2);
+        if (in_) {
+            const QRectF disk = slot.adjusted(1, 1.5, -1, -1);
+            p.setPen(Qt::NoPen);
+            p.setBrush(QColor(0x2f, 0x52, 0x9a));
+            p.drawRect(disk);
+            p.setBrush(QColor(0xec, 0xeb, 0xe5)); // the label, folded over the edge
+            p.drawRect(QRectF(disk.left() + disk.width() * 0.22, disk.top(), disk.width() * 0.56, disk.height() * 0.55));
+            if (protect_) { // the write protect window is open
+                p.setBrush(QColor(0x0e, 0x0e, 0x10));
+                p.drawRect(QRectF(disk.right() - 12, disk.top() + 1.5, 7, disk.height() - 3));
+            }
+        } else {
+            QLinearGradient flap(slot.topLeft(), slot.bottomLeft());
+            flap.setColorAt(0, QColor(0x22, 0x22, 0x25));
+            flap.setColorAt(1, QColor(0x36, 0x37, 0x3a));
+            p.setPen(Qt::NoPen);
+            p.setBrush(flap);
+            p.drawRect(slot.adjusted(1, 1, -1, -1));
+        }
+        // The light, bottom left.
+        const QRectF light(r.left() + 16, r.bottom() - 15, 12, 5);
+        p.setPen(QPen(QColor(0x15, 0x15, 0x17), 1));
+        p.setBrush(lit_ ? QColor(0x5c, 0xf0, 0x6a) : QColor(0x1f, 0x3a, 0x22));
+        p.drawRoundedRect(light, 1.5, 1.5);
+        if (lit_) {
+            QRadialGradient glow(light.center(), 12);
+            glow.setColorAt(0, QColor(0x5c, 0xf0, 0x6a, 110));
+            glow.setColorAt(1, QColor(0x5c, 0xf0, 0x6a, 0));
+            p.setPen(Qt::NoPen);
+            p.setBrush(glow);
+            p.drawEllipse(light.center(), 12, 12);
+        }
+        // The eject button, bottom right.
+        const QRectF b = button().translated(0, pressed_ ? 0.8 : 0);
+        p.setPen(QPen(QColor(0x18, 0x18, 0x1a), 1));
+        p.setBrush(pressed_ ? QColor(0x3a, 0x3b, 0x3e) : QColor(0x5a, 0x5b, 0x5f));
+        p.drawRoundedRect(b, 2.5, 2.5);
+        // What is in it.
+        QFont f = font();
+        f.setPixelSize(9);
+        p.setFont(f);
+        p.setPen(QColor(0x9a, 0x9b, 0x9e));
+        const QRectF text(light.right() + 10, r.bottom() - 19, b.left() - light.right() - 20, 13);
+        p.drawText(text, Qt::AlignCenter, p.fontMetrics().elidedText(in_ ? name_ : QString(), Qt::ElideMiddle, int(text.width())));
+    }
+    void mousePressEvent(QMouseEvent *e) override {
+        if (e->button() == Qt::LeftButton && button().adjusted(-3, -3, 3, 3).contains(e->position()))
+            pressed_ = true, update();
+    }
+    void mouseReleaseEvent(QMouseEvent *e) override {
+        const bool on_button = pressed_;
+        pressed_ = false;
+        update();
+        if (e->button() == Qt::LeftButton || e->button() == Qt::RightButton)
+            clicked_(on_button && e->button() == Qt::LeftButton, e->globalPosition().toPoint());
+    }
+
+  private:
+    std::function<void(bool, QPoint)> clicked_;
+    QString name_;
+    bool in_ = false, protect_ = false, lit_ = false, pressed_ = false;
+};
+
 ControlPanel::ControlPanel(Document &doc)
     : Face("THESEUS   CONTROL PANEL"), doc_(doc), board_(new panel::Section({})), cover_(new QWidget(board_)),
       edit_(new panel::Key("EDIT", panel::colours().amber)), arrange_(new panel::Key("ARRANGE")),
@@ -158,6 +265,8 @@ ControlPanel::ControlPanel(Document &doc)
 }
 
 ControlPanel::Kind ControlPanel::kind_of(const ModuleInfo &m) {
+    if (m.behavior.contains("media"))
+        return Media;
     if (m.behavior.contains("display"))
         return Display;
     if (m.behavior.value("instrument", "") == "meter" || m.name == "logic-probe")
@@ -253,6 +362,16 @@ void ControlPanel::rebuild() {
             break;
         case Light:
             e.control = new PanelShow(*part, m, {34, 34});
+            break;
+        case Media:
+            e.control = new PanelDrive([this, ref](bool button, QPoint global) {
+                const Part *p = doc_.find(ref);
+                const auto it = p ? p->params.find("inserted") : decltype(p->params.find("")){};
+                if (button && p && (it == p->params.end() || it->second == "true"))
+                    Q_EMIT media(QString::fromStdString(ref), {});
+                else
+                    media_menu(ref, global);
+            });
             break;
         case Knob:
         case Selector:
@@ -381,6 +500,12 @@ void ControlPanel::refresh() {
         } else if (e.kind == Knob) {
             if (double v = 0; parse_number(value("position", "50"), v))
                 static_cast<panel::Knob *>(e.control)->set_value(v);
+        } else if (e.kind == Media) {
+            const std::string image = value("image", "");
+            const std::filesystem::path file = doc_.project().folder() / image;
+            const bool in = !image.empty() && value("inserted", "true") == "true" && std::filesystem::exists(file);
+            static_cast<PanelDrive *>(e.control)
+                ->set_disk(QString::fromStdString(file.filename().string()), in, value("protect", "false") == "true");
         } else if (e.kind < Knob) {
             static_cast<PanelShow *>(e.control)->set_part(*p);
         }
@@ -405,7 +530,11 @@ void ControlPanel::set_running(bool on) {
 void ControlPanel::show_news(const std::map<std::string, int> &lights, const std::map<std::string, std::string> &displays,
                              const std::map<std::string, QString> &readings) {
     for (const Element &e : elements_) {
-        if (e.kind >= Knob)
+        if (e.kind == Media) {
+            const auto it = lights.find(e.ref);
+            static_cast<PanelDrive *>(e.control)->set_lit(it != lights.end() && it->second > 0);
+        }
+        if (e.kind >= Knob || e.kind == Media)
             continue;
         auto *s = static_cast<PanelShow *>(e.control);
         if (e.kind == Light) {
@@ -717,6 +846,69 @@ bool ControlPanel::key(const QKeyEvent &e, bool down) {
         Q_EMIT button(QString::fromStdString(x.ref), down);
     }
     return found;
+}
+
+void ControlPanel::media_menu(const std::string &ref, QPoint global) {
+    const Part *p = doc_.find(ref);
+    if (!p)
+        return;
+    const auto value = [&](const char *name, const char *otherwise) {
+        const auto it = p->params.find(name);
+        return it == p->params.end() ? std::string(otherwise) : it->second;
+    };
+    const QString full = QString::fromStdString(ref);
+    const std::string image = value("image", "");
+    const bool in = !image.empty() && value("inserted", "true") == "true";
+    const QString folder = QString::fromStdString(doc_.project().folder().string());
+    QMenu menu(this);
+    menu.addAction("Insert image...", this, [this, full, folder, image, files = doc_.store.module(p->module)->behavior.at("media").value("files", "")] {
+        const QString start = image.empty() ? QSettings().value("files/disks", folder).toString()
+                                            : QFileInfo(QDir(folder), QString::fromStdString(image)).path();
+        const QString file = QFileDialog::getOpenFileName(this, "Disk for " + full, start, QString::fromStdString(files) + ";;All files (*)");
+        if (file.isEmpty())
+            return;
+        QSettings().setValue("files/disks", QFileInfo(file).path());
+        Q_EMIT media(full, file);
+    });
+    menu.addAction("New image...", this, [this, ref] { new_media(ref); });
+    menu.addSeparator();
+    menu.addAction("Eject", this, [this, full] { Q_EMIT media(full, {}); })->setEnabled(in);
+    QAction *protect = menu.addAction("Write protect", this, [this, full](bool on) { Q_EMIT knob(full, "protect", on ? "true" : "false"); });
+    protect->setCheckable(true);
+    protect->setChecked(value("protect", "false") == "true");
+    menu.exec(global);
+}
+
+// An empty disk of one of the sizes of the drive, filled as its module says, which then goes into the drive.
+void ControlPanel::new_media(const std::string &ref) {
+    const Part *p = doc_.find(ref);
+    if (!p)
+        return;
+    const Json &m = doc_.store.module(p->module)->behavior.at("media");
+    QStringList sizes;
+    for (const auto &n : m.at("names"))
+        sizes << QString::fromStdString(n.get<std::string>());
+    bool ok = false;
+    const QString size = QInputDialog::getItem(this, "New disk", "Size", sizes, sizes.size() - 1, false, &ok);
+    if (!ok)
+        return;
+    const QString folder = QString::fromStdString(doc_.project().folder().string());
+    const QString file = QFileDialog::getSaveFileName(this, "New disk for " + QString::fromStdString(ref),
+                                                      QSettings().value("files/disks", folder).toString() + "/disk.img",
+                                                      QString::fromStdString(m.value("files", "")));
+    if (file.isEmpty())
+        return;
+    QSettings().setValue("files/disks", QFileInfo(file).path());
+    const auto bytes = m.at("sizes")[sizes.indexOf(size)].get<std::size_t>();
+    std::ofstream out(file.toStdString(), std::ios::binary | std::ios::trunc);
+    const std::string blank(bytes, char(m.value("fill", 0)));
+    out.write(blank.data(), static_cast<std::streamsize>(blank.size()));
+    if (!out) {
+        QMessageBox::warning(this, "New disk", "Cannot write " + file);
+        return;
+    }
+    out.close();
+    Q_EMIT media(QString::fromStdString(ref), file);
 }
 
 void ControlPanel::menu(int element, QPoint global) {

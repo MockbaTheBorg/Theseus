@@ -1311,6 +1311,46 @@ void operating(MainWindow &w, const QString &circuits) {
     c.close();
 }
 
+// A floppy drive on the control panel: its eject button, and disks that go in while the circuit runs.
+void floppy_panel(MainWindow &w) {
+    QTemporaryDir dir;
+    const QString disk = dir.path() + "/disk.img";
+    {
+        std::ofstream f(disk.toStdString(), std::ios::binary);
+        f << std::string(737280, char(0xe5));
+    }
+    Project p;
+    p.file = (dir.path() + "/floppy.theseus").toStdString();
+    Part &d = p.schematic.parts.emplace_back();
+    d.ref = "FD1", d.module = "floppy-drive", d.place.at = {0, 0};
+    d.params["image"] = "disk.img";
+    w.document().reset(std::move(p));
+    CHECK(ControlPanel::useful(w.document()));
+    ControlPanel &c = *w.control_panel();
+    c.show();
+    QWidget *drive = c.control("FD1");
+    CHECK(drive);
+    shoot(*drive, "floppy-in");
+    const auto value = [&](const char *key) {
+        const Part *part = w.document().find("FD1");
+        return part->params.contains(key) ? part->params.at(key) : std::string();
+    };
+    QTest::mouseClick(drive, Qt::LeftButton, {}, {drive->width() - 33, drive->height() - 13}); // the eject button
+    CHECK(value("inserted") == "false" && value("image") == "disk.img");
+    shoot(*drive, "floppy-empty");
+    CHECK(w.run());
+    Q_EMIT c.media("FD1", disk);
+    CHECK(value("inserted") != "false"); // the usual value is not written
+    Q_EMIT c.knob("FD1", "protect", "true");
+    QTest::qWait(300);
+    shoot(*drive, "floppy-protected");
+    Q_EMIT c.media("FD1", {});
+    QTest::qWait(300);
+    CHECK(value("inserted") == "false");
+    w.stop();
+    w.document().reset({});
+}
+
 // The window of the function generator: its keys and its keypad change the circuit while it runs.
 void function_generator(MainWindow &w, const QString &circuits) {
     CHECK(w.open(circuits + "/../function-generator/function-generator.theseus"));
@@ -2568,6 +2608,7 @@ int main(int argc, char **argv) {
     every_instrument(w, argv[2]);
     operating(w, argv[2]);
     selectors(w, argv[2]);
+    floppy_panel(w);
     function_generator(w, argv[2]);
     if (!searle_folder.isEmpty())
         instruments(w, searle_folder);
