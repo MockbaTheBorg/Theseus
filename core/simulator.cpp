@@ -198,33 +198,46 @@ void Simulator::evaluate(Gate &g) {
     if (g.unpowered)
         return;
     const Gate::Input *in = &gate_inputs_[g.first], *enable = in + g.inputs, *end = enable + g.enables;
+    const Word floating = g.floating_high ? 0 : ~Word(0); // the undriven bits that are unknown
     Word wrong = 0, doubt = 0;
     for (const Gate::Input *i = enable; i < end; i++) {
-        const Word unknown = (i->net->x | (g.floating_high ? 0 : i->net->z)) & i->mask;
+        const Word unknown = (i->net->x | (i->net->z & floating)) & i->mask;
         doubt |= unknown;
         wrong |= ~(i->net->val ^ i->low) & i->mask & ~unknown;
     }
     const bool enabled = !wrong;
     Level out = Level::Z;
+    g.held = 0;
     if (enabled) {
         // A known 0 settles an AND and a known 1 settles an OR, whatever the other inputs are.
-        Word ones = 0, zeros = 0, unknown = 0;
-        int odd = 0;
-        for (const Gate::Input *i = in; i < enable; i++) {
-            const Word u = (i->net->x | (g.floating_high ? 0 : i->net->z)) & i->mask;
-            const Word v = (i->net->val ^ i->low) & i->mask;
-            unknown |= u;
-            ones |= v & ~u;
-            zeros |= ~v & i->mask & ~u;
-            odd += std::popcount(v);
+        Word unknown = 0, settles = 0;
+        bool v;
+        if (g.kind == Primitive::Gate::Xor) {
+            int odd = 0;
+            for (const Gate::Input *i = in; i < enable; i++) {
+                unknown |= (i->net->x | (i->net->z & floating)) & i->mask;
+                odd += std::popcount((i->net->val ^ i->low) & i->mask);
+            }
+            v = odd & 1;
+        } else {
+            const Word flip = g.kind == Primitive::Gate::And ? ~Word(0) : 0; // look for zeros, or for ones
+            for (const Gate::Input *i = in; i < enable; i++) {
+                const Word u = (i->net->x | (i->net->z & floating)) & i->mask;
+                unknown |= u;
+                if ((settles = (i->net->val ^ i->low ^ flip) & i->mask & ~u)) { // the rest cannot change it
+                    if (!g.enables) {
+                        g.held = settles;
+                        g.held_net = i->net;
+                    }
+                    break;
+                }
+            }
+            v = flip ? !settles : settles != 0;
         }
-        using Kind = Primitive::Gate;
-        const bool settled = g.kind == Kind::And ? zeros : g.kind == Kind::Or ? ones : 0;
-        const bool v = (g.kind == Kind::And ? !zeros : g.kind == Kind::Or ? ones != 0 : odd & 1) != g.invert;
-        if ((unknown && !settled) || doubt)
+        if ((unknown && !settles) || doubt)
             out = Level::X;
-        else if (!(g.open_collector && v))
-            out = level(v);
+        else if (!(g.open_collector && v != g.invert))
+            out = level(v != g.invert);
     }
     if (out == g.last)
         return;
@@ -420,7 +433,8 @@ inline void Simulator::publish(Group &g, const Levels &r, Word changed) {
             on_net(g.nets[std::countr_zero(m)], r.at(std::countr_zero(m)));
 
     for (const GateInput &i : g.gates)
-        if (Gate &gate = gates_[i.gate]; (changed & i.mask) && !gate.dirty && !gate.in_wave) {
+        if (Gate &gate = gates_[i.gate]; (changed & i.mask) && !gate.dirty && !gate.in_wave &&
+                                          (!gate.held || (gate.held_net == &g.state.now && changed & gate.held))) {
             gate.dirty = true;
             dirty_gates_.push_back(i.gate);
         }
@@ -1068,8 +1082,13 @@ void Simulator::run_short(Time end) {
     for (;;) {
         const Time clock = wave_time(), event = queue_.next();
         if (clock < event) {
-            if (clock > end || wave_queue_.size() != 1)
+            if (clock > end)
                 return;
+            if (const std::size_t n = wave_queue_.size(); n > 1) { // another clock at the same instant
+                const Time other = n > 2 ? std::min(wave_queue_[1].first, wave_queue_[2].first) : wave_queue_[1].first;
+                if (other == clock)
+                    return;
+            }
             Wave &w = waves_[wave_queue_.front().second];
             if (!w.direct)
                 return;
@@ -1117,7 +1136,13 @@ inline void Simulator::clock_edge(Wave &w) {
     g.state.now = e.connection->drive;
     events_++;
     w.step();
-    wave_queue_.front().first = wake_time(w);
+    if (wave_queue_.size() == 1) {
+        wave_queue_.front().first = wake_time(w);
+    } else { // the next edge of the clocks
+        std::pop_heap(wave_queue_.begin(), wave_queue_.end(), std::greater<>());
+        wave_queue_.back().first = wake_time(w);
+        std::push_heap(wave_queue_.begin(), wave_queue_.end(), std::greater<>());
+    }
     if (!changes)
         return;
     g.state.last_change = g.state.changed_at[0] = now_;

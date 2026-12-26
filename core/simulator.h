@@ -224,6 +224,9 @@ class Simulator final : public Host {
         int in_net, out_net; // in_net only for plain buffers and inverters, otherwise -1
         int module;
         bool unpowered;
+        // Bits of one input that decide the output alone: while they stay, nothing else matters.
+        const Levels *held_net = nullptr;
+        Word held = 0;
     };
     // A clock source together with every buffer and inverter it drives. Their edges repeat with
     // the period of the clock, so they never enter the queue.

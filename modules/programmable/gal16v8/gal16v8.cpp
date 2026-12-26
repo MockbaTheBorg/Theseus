@@ -126,6 +126,11 @@ class Gal : public Module {
             else
                 throw std::runtime_error("gal16v8: SYN and AC0 are both 0, which is no mode");
         }
+        for (int r = 0; r < 64; r++) {
+            used_[r] = fuses_[kPtd + r];
+            for (int col = 0; col < 32; col++)
+                need_[r] |= std::uint32_t(!fuses_[r * 32 + col]) << col;
+        }
     }
 
     void start() override {
@@ -156,7 +161,8 @@ class Gal : public Module {
     bool registered(int k) const { return mode_ == Registered && !fuses_[kAc1 + k]; }
 
     // The columns, from the pins and from the flip-flops.
-    void columns(std::bitset<32> &c) const {
+    std::uint32_t columns() const {
+        std::uint32_t c = 0;
         for (int number = 1; number <= 19; number++) {
             const int col = kColumns[mode_][number];
             if (col < 0)
@@ -165,22 +171,15 @@ class Gal : public Module {
             bool v = bit(pin);
             if (pin >= IO1 && registered(pin - IO1))
                 v = q_[pin - IO1];
-            c[col] = v;
-            c[col + 1] = !v;
+            c |= std::uint32_t(v ? 1 : 2) << col;
         }
+        return c;
     }
 
-    bool row(const std::bitset<32> &c, int r) const {
-        if (!fuses_[kPtd + r])
-            return false;
-        for (int col = 0; col < 32; col++)
-            if (!fuses_[r * 32 + col] && !c[col])
-                return false;
-        return true;
-    }
+    bool row(std::uint32_t c, int r) const { return used_[r] && !(need_[r] & ~c); }
 
     // The sum of rows `from` to 7 of a macrocell, and the output it makes.
-    bool sum(const std::bitset<32> &c, int k, int from) const {
+    bool sum(std::uint32_t c, int k, int from) const {
         bool s = false;
         for (int r = from; r < 8 && !s; r++)
             s = row(c, 8 * k + r);
@@ -188,8 +187,7 @@ class Gal : public Module {
     }
 
     void evaluate() {
-        std::bitset<32> c;
-        columns(c);
+        const std::uint32_t c = columns();
         for (int k = 0; k < 8; k++) {
             Level l = Level::Z;
             Time delay = ns(t_->tpd * k_);
@@ -207,8 +205,7 @@ class Gal : public Module {
     }
 
     void clock() {
-        std::bitset<32> c;
-        columns(c);
+        const std::uint32_t c = columns();
         for (int number = 1; number <= 19; number++)
             if (kColumns[mode_][number] >= 0)
                 require(now() - changed_at(index_of(number)), ns(t_->tsu), "setup",
@@ -232,6 +229,8 @@ class Gal : public Module {
     const Timing *t_ = nullptr;
     double k_ = 1;
     std::bitset<kFuses> fuses_;
+    std::uint32_t need_[64] = {}; // by row: the columns whose fuse is intact, which it ANDs
+    bool used_[64] = {};          // by row: its product term is enabled
     bool programmed_ = false;
     Mode mode_ = Simple;
     bool q_[8] = {true, true, true, true, true, true, true, true}; // the flip-flops reset at power-up: outputs high
