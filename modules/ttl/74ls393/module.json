@@ -1,0 +1,27 @@
+{
+  "api": 1,
+  "name": "74ls393",
+  "title": "Two 4-bit binary counters with clear",
+  "drawer": "TTL 74xx",
+  "prefix": "U",
+  "kicad": {"symbol": "74xx:74LS393", "footprint": "Package_DIP:DIP-14_W7.62mm", "names": "ours"},
+  "packages": [{"footprint": "Package_SO:SOIC-14_3.9x8.7mm_P1.27mm"}],
+  "logic": "ls",
+  "behavior": {"native": "module.so"},
+  "pins": [
+    {"name": "1A", "number": 1, "type": "in"},
+    {"name": "1CLR", "number": 2, "type": "in"},
+    {"name": "1QA", "number": 3, "type": "out"},
+    {"name": "1QB", "number": 4, "type": "out"},
+    {"name": "1QC", "number": 5, "type": "out"},
+    {"name": "1QD", "number": 6, "type": "out"},
+    {"name": "2A", "number": 13, "type": "in"},
+    {"name": "2CLR", "number": 12, "type": "in"},
+    {"name": "2QA", "number": 11, "type": "out"},
+    {"name": "2QB", "number": 10, "type": "out"},
+    {"name": "2QC", "number": 9, "type": "out"},
+    {"name": "2QD", "number": 8, "type": "out"},
+    {"name": "VCC", "number": 14, "type": "power", "volts": [4.75, 5.25], "amperes": 0.026},
+    {"name": "GND", "number": 7, "type": "ground"}
+  ]
+}

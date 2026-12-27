@@ -539,8 +539,11 @@ struct CrystalDrive {
 
 // Looks for an inverter from one side of the crystal to the other, or for two in a row, with nothing at
 // its nets but resistors, capacitors to a supply, and logic. Such an oscillator does what its crystal says.
+// An exclusive OR with one input high, or an exclusive NOR with one input low, is an inverter too: high()
+// tells whether a rail is high, and is empty for nets that are no rail.
 std::optional<CrystalDrive> find_oscillator(const std::map<std::string, Part> &parts, const Part &crystal,
-                                            const std::function<bool(int)> &is_rail) {
+                                            const std::function<bool(int)> &is_rail,
+                                            const std::function<std::optional<bool>(int)> &high) {
     struct Inverter {
         const Part *chip;
         int in, out;
@@ -561,7 +564,17 @@ std::optional<CrystalDrive> find_oscillator(const std::map<std::string, Part> &p
             continue; // a Schmitt trigger is no amplifier
         for (const json &g : b.value("gates", json::array())) {
             const std::string op = g["op"];
-            if ((op != "not" && op != "nand" && op != "nor") || g.value("open_collector", false))
+            if (g.value("open_collector", false))
+                continue;
+            if ((op == "xor" || op == "xnor") && g["in"].size() == 2) {
+                for (int k = 0; k < 2; k++) {
+                    const std::string in = g["in"][k], other = g["in"][1 - k];
+                    if (!in.starts_with('!') && !other.starts_with('!') && high(net(other)) == std::optional<bool>(op == "xor"))
+                        inverters.push_back({&p, net(g["in"][k]), net(g["out"]), false});
+                }
+                continue;
+            }
+            if (op != "not" && op != "nand" && op != "nor")
                 continue;
             for (const std::string in : g["in"])
                 if (!in.starts_with('!'))
@@ -929,6 +942,7 @@ std::vector<Warning> load_circuit(const json &j, const fs::path &folder, const L
     const std::map<const Part *, CrystalDrive> crystals = [&] {
         std::map<const Part *, CrystalDrive> found;
         std::set<std::string> inside; // what is part of an oscillator needs no calculation
+        std::vector<SupplyNetwork::Potential> rails; // the voltages of the supplies, once asked for
         for (auto &[ref, p] : parts) {
             if (!is_crystal(p))
                 continue;
@@ -936,7 +950,14 @@ std::vector<Warning> load_circuit(const json &j, const fs::path &folder, const L
                 fail(ref + " has an unconnected pin");
             if (p.params.str("model") != "fast")
                 continue;
-            const auto drive = find_oscillator(parts, p, is_rail);
+            const auto drive = find_oscillator(parts, p, is_rail, [&](int net) -> std::optional<bool> {
+                const int rail = supply.find_rail(net);
+                if (rail < 0)
+                    return {};
+                if (rails.empty())
+                    rails = supply.solve(true);
+                return rails[rail].volts > 1.5;
+            });
             if (!drive) {
                 problem(ref, "no-oscillator", "is in no oscillator that Theseus knows. It is solved as a resonant circuit, "
                                               "which is slow");

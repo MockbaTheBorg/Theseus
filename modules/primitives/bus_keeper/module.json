@@ -1,0 +1,14 @@
+{
+  "api": 1,
+  "name": "bus-keeper",
+  "title": "Bus keeper: eight lines that keep their last level while nothing drives them",
+  "drawer": "Sources",
+  "prefix": "BK",
+  // It stands for the capacitance of a bus that a circuit counts on: a line that its drivers let go of keeps the
+  // level they left, until another drives it. Pull-ups and other weak drivers still move it.
+  "behavior": {"native": "module.so"},
+  "logic": "hct",
+  "pins": [
+    {"name": "D[0..7]", "number": [1, 2, 3, 4, 5, 6, 7, 8], "type": "bidir"}
+  ]
+}

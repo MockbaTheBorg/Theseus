@@ -746,6 +746,15 @@ floppy drive on its cable. Turn off "board" in their properties.
 Instruments and other parts without a footprint get a pin header on a printed circuit board, to plug them in,
 unless "board" is off. The floppy drive has "board" off unless you turn it on.
 
+The bus keeper is such a part. Some circuits read a bus just after its driver has let go of it, and count on the
+capacitance of the lines to keep the byte. In the simulation a line that nothing drives is unknown. Put a bus
+keeper on those lines, with "board" off:
+
+- each of its eight lines keeps the last level that something else gave it, until another driver changes it;
+- it drives weakly, so any output wins over it;
+- a pull-up or another weak driver also moves it at once, where the real capacitance would take some
+  microseconds. Leave such a resistor out of the simulation if the circuit reads the bus in that time.
+
 ### Warnings
 
 Theseus reports:
@@ -815,7 +824,8 @@ CMOS:
 Crystals:
 
 - A crystal in the usual oscillator gives a square wave of the printed frequency at once, at full speed. The
-  usual oscillator is one inverter, or two of TTL, with resistors and load capacitors.
+  usual oscillator is one inverter, or two of TTL, with resistors and load capacitors. An exclusive-OR gate with
+  its other input high, or an exclusive-NOR gate with it low, counts as an inverter.
 - Set its `model` to `physical` for the real resonance. It starts slowly and takes a hundred steps per period.
 - Circuits that Theseus does not recognise as oscillators also run the real resonance, and Theseus says so.
 

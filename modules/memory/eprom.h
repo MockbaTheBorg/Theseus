@@ -44,7 +44,7 @@ template <int kAddr, bool kOe = true> class Eprom : public Module {
         driving_ = true;
         if (!bus_known(A0, kAddr)) {
             fill_bus(D0, 8, Level::X, 0);
-            warn("address", "read from an undefined address");
+            schedule(ns(1)); // an address that is unknown for no time at all, while drivers hand over, is no read
             return;
         }
         Time addr = newest_change(A0, kAddr);
@@ -54,6 +54,11 @@ template <int kAddr, bool kOe = true> class Eprom : public Module {
         if (ready > now())
             drive_bus(D0, 8, v, 0, false);
         drive_bus(D0, 8, v, ready - now());
+    }
+
+    void on_event(std::uint32_t) override {
+        if (driving_ && !bus_known(A0, kAddr))
+            warn("address", "read from an undefined address");
     }
 
     std::vector<MemoryView> memories() override { return {{"EPROM", mem_, false}}; }

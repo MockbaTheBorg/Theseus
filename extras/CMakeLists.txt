@@ -221,6 +221,33 @@ else()
   message(STATUS "ZX81 ROM not found in extras/local/zx81: its tests skipped")
 endif()
 
+# The Microdigital TK85: the same as the ZX81. It first tests its 48K of RAM, which takes some 6 seconds.
+set(tk85_rom ${local}/tk85)
+if(EXISTS ${tk85_rom}/2764.ic2 AND EXISTS ${tk85_rom}/2716.ic3)
+  set(tk85_circuit ${circuits}/tk85/tk85.theseus --set IC2.image=${tk85_rom}/2764.ic2
+      --set IC3.image=${tk85_rom}/2716.ic3)
+  foreach(corner min typ max)
+    add_test(NAME tk85-${corner} COMMAND theseus run ${tk85_circuit} --corner ${corner} --run 7s --look M1)
+    set_tests_properties(tk85-${corner} PROPERTIES PASS_REGULAR_EXPRESSION "█ █  ▄▀  █[^\n]*\n[^\n]*█ █▀▀▄   █")
+  endforeach()
+  # PRINT 1+1 and NEWLINE, with SHIFT held for the plus.
+  set(tk85_print --press K26=100ms --run 100ms --press K16=100ms --run 100ms --set-live K1.closed=1
+      --press K33=100ms --run 100ms --set-live K1.closed=0 --press K16=100ms --run 100ms --press K31=100ms)
+  add_test(NAME tk85-keys COMMAND theseus run ${tk85_circuit} --run 6500ms ${tk85_print} --run 1500ms --look M1)
+  set_tests_properties(tk85-keys PROPERTIES PASS_REGULAR_EXPRESSION
+    "█▀▄▄▄▄▀█[^\n]*\n[^\n]*██▀▀▀▀▄█.*▀▄▄▄ ▀███████▀██▀▄▄▄ ▀")
+  # LOAD "" on the keys, the tape of the ZX81 test, then RUN, which takes some seconds with 48K.
+  set(tk85_load --press K34=100ms --run 100ms --set-live K1.closed=1 --press K26=100ms --run 100ms --press K26=100ms
+      --run 100ms --set-live K1.closed=0 --press K31=100ms --run 100ms)
+  string(REPLACE ";" " " tk85_load "${tk85_load}")
+  set(tk85_tape ${CMAKE_CURRENT_BINARY_DIR}/tk85-hello.p)
+  add_test(NAME tk85-tape COMMAND sh -c "printf '10 PRINT \"HELLO\"\\n20 PRINT 6*7\\n' > ${tk85_tape}.txt && python3 ${CMAKE_CURRENT_SOURCE_DIR}/tools/zx81_p.py ${tk85_tape}.txt ${tk85_tape} && ${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:theseus> run ${circuits}/tk85/tk85.theseus --set IC2.image=${tk85_rom}/2764.ic2 --set IC3.image=${tk85_rom}/2716.ic3 --run 6500ms ${tk85_load} --insert CAS1=${tk85_tape} --run 7s --press K14=100ms --run 300ms --press K31=200ms --run 6s --look M1")
+  set_tests_properties(tk85-tape PROPERTIES TIMEOUT 1800 PASS_REGULAR_EXPRESSION
+    "████ ██ ▄▄▄▄▄██ ███████ ███████▀▄▄▄▄▀[^\n]*\n.*▀ ████▀▄▄▄▄▀.*▀▄▄▄ ▀███████▀██▀▄▄▄▄▀██▀▄▄▄ ▀")
+else()
+  message(STATUS "TK85 ROM not found in extras/local/tk85: its tests skipped")
+endif()
+
 # Zeta SBC V2 with RomWBW: CP/M from the ROM disk lists its files with minimum, typical and maximum delays; CP/M
 # from a floppy saves a file and finds it in the directory. The image is not written back.
 set(romwbw ${local}/romwbw/Binary)

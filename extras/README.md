@@ -13,6 +13,7 @@ Demonstration computers, with the tools for their disks. Nothing else in Theseus
 - `circuits/radio-86rk`: Sergey Kiselev's Radio-86RK, an 8080 computer with a screen and a keyboard.
 - `circuits/zeta-sbc-v2`: Sergey Kiselev's Zeta SBC V2, a Z80 computer with a floppy drive, which runs RomWBW.
 - `circuits/zx81`: the Sinclair ZX81, with its keyboard, a monitor and a cassette player.
+- `circuits/tk85`: the Microdigital TK85, a Brazilian ZX81 made of TTL chips, with 48K of RAM.
 - `tools/cpm_card.py` and `circuits/searle-cpm-sd/mkimage.py`: the files on a card image, and a new card image.
 - `tools/fat16_card.py`: a card image with a FAT16 partition and files, for the 68k nano.
 
@@ -35,6 +36,7 @@ to `extras/local/`, which git does not keep.
 | the Radio-86RK project | https://github.com/skiselev/radio-86rk | `extras/local/radio-86rk/` |
 | `RomWBW-v3.6.0-Package.zip`, unpacked | https://github.com/wwarthen/RomWBW/releases | `extras/local/romwbw/` |
 | `zx81b.rom`: the improved ROM of the ZX81, 8192 bytes with the CRC-32 522C37B8 | a dump of the ROM | `extras/local/zx81/` |
+| `tk85.rom`: the ROM of the TK85, 10240 bytes with the CRC-32 8972D756 | a dump of the ROM | `extras/local/tk85/` |
 
 The computer with an SD card and the CP/M computers with an 8080A or an 8085A also need `z80asm` and `python3`.
 The 68k nano needs `vasmm68k_mot`, the 68000 assembler of vasm, from its binary releases at
@@ -73,6 +75,8 @@ adds the tests of this folder to `ctest`. CMake tells which of them it leaves ou
   `zeta-sbc-v2-swap` puts a disk into the empty drive while CP/M runs, reads it, and takes it out. Need RomWBW.
 - `zx81-*`: the ZX81 shows its cursor with minimum, typical and maximum delays; `zx81-keys` types PRINT 1+1 on
   the keys and reads the answer; `zx81-tape` loads a program from a tape and runs it. Need the ROM of the ZX81.
+- `tk85-*`: the same on the TK85. Need the ROM of the TK85. They take several minutes each, as the TK85 first
+  tests its 48K of RAM.
 - `wire-*`, `board-*`, `pcb-searle-cpm-sio0*`: these computers on protoboards that Theseus has wired itself, and
   the SIO/0 computer on a board that Theseus has arranged and routed.
 
@@ -518,3 +522,64 @@ On the command line, `--insert CAS1=hello.p` puts in the tape.
 The simulation runs at about a fifth of real time. A program of 1K takes some 5 seconds of simulated time to load.
 
 This warning is real: the reset of the CPU rises slowly through its resistor and capacitor.
+
+## TK85
+
+`extras/circuits/tk85` is the Microdigital TK85, drawn from a circuit of the board. It does what the logic array of
+the ZX81 does with 74LS chips:
+
+- a Z80A at 3.25 MHz, from a crystal of 6.5 MHz on an exclusive-OR gate and a flip-flop;
+- 10K of ROM in a 2764 and a 2716, at 0000h to 27FFh;
+- 48K of RAM in eight 4164 at 4000h to FFFFh, with their address multiplexers. Fetches by M1 above 8000h see
+  4000h to 7FFFh, where the display file is;
+- the data bus of the memories behind 470 Ω and A3 to A8 behind 1 kΩ, as on the ZX81;
+- a 74LS373 that keeps the character from its fetch, a 74LS157 that puts the line counter on A0 to A2 in the
+  refresh, the 74LS165 that shifts the row out, and a latch that inverts it;
+- a counter of 207 clocks for each line, the NMI generator and the sync;
+- the keyboard of 40 keys, read through a 74LS365, and the tape input.
+
+Left out: the power supply, the sound chip and its amplifier, the tape output, the expansion connector and the
+jumpers. R22 to R25 and T2 make the composite video, and the monitor M1 shows it. CAS1 is a cassette player on
+the tape input.
+
+Some parts on the board make short pulses or hold a level with their capacitance, which the simulation does
+otherwise:
+
+- C2 passes the clock of 6.5 MHz to the shift register.
+- IC51 and IC52 make the load pulse of C3 and R5.
+- IC50 does what D10 and D28 do to the selects of the ROMs.
+- BK1 keeps the byte on the CPU's data bus after the ROM lets go of it, until the shift register has loaded it.
+- R20 is left out: it would pull D6 up before the shift register loads.
+
+These parts are drawn faint, or are only in the simulation.
+
+1. Put the ROM of the TK85 in `extras/local/tk85/tk85.rom`.
+2. Split it into its two chips:
+
+   ```
+   head -c 8192 extras/local/tk85/tk85.rom > extras/local/tk85/2764.ic2
+   tail -c 2048 extras/local/tk85/tk85.rom > extras/local/tk85/2716.ic3
+   ```
+
+3. Copy them into the folder of the circuit:
+
+   ```
+   mkdir -p extras/circuits/tk85/memory
+   cp extras/local/tk85/2764.ic2 extras/local/tk85/2716.ic3 extras/circuits/tk85/memory/
+   ```
+
+4. Open the circuit and press F5. The TK85 tests its RAM first: the cursor K shows after about 6 seconds of
+   simulated time.
+5. Type as on the ZX81. Programs on tape load as on the ZX81.
+
+The simulation runs at about a thirtieth of real time.
+
+As drawn, the line counter starts each row of characters one line late: the top line of a character shows at
+its bottom. Most characters have blank top and bottom lines, so it shows in inverse characters and graphics.
+
+These warnings are real:
+
+- the reset of the CPU rises slowly through its resistor and capacitor;
+- IC23 sinks more current than its datasheet allows through R6, IC16 sources too much through D22 and R9, and
+  IC20 gives too much into the resistors on its outputs;
+- with maximum delays, the data bus changes as IC5 closes at the end of a fetch.

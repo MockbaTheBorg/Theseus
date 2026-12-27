@@ -52,6 +52,7 @@ BOXES = {
                   [*(f"A{i}" for i in range(9)), "", "~{ROMCS}", "~{RAMCS}", "~{NMI}", "CLK", "VIDEO", "",
                    *(f"KBD{i}" for i in range(5))], ["VCC"], ["GND"], 12),
     "cassette_player": ("storage", [], ["OUT"], [], ["GND"], 6),
+    "bus_keeper": ("primitives", [f"D{i}" for i in range(8)], [], [], [], 6),
     "rom2364": ("memory", [f"A{i}" for i in range(13)], [*(f"D{i}" for i in range(8)), "", "", "", "", "~{CS}"],
                 ["VCC"], ["GND"], 8),
     "msp430f1612": ("cpu", ["RST|o", "", "XIN", "XOUT", "XT2IN", "XT2OUT", "", "TCK", "TMS", "TDI", "TDO", "", "VREF+",
