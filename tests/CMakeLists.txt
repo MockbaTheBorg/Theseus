@@ -221,7 +221,7 @@ if(TARGET theseus-symbols)
   set_tests_properties(symbols PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen PASS_REGULAR_EXPRESSION "^0 of [0-9]+ symbols have problems")
 endif()
 if(TARGET theseus-gui)
-  add_test(NAME build-sheet COMMAND sh -c "${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:theseus-gui> --sheet build-sheet.html ${CMAKE_BINARY_DIR}/boards/pic84-chaser.theseus && grep -c -e 'Cut and lay the flat wires' -e 'pin 1 at' -e 'K h15, A h16' -e 'Plug in the jumper wires' -e 'supply VCC' -e 'The board matches the schematic' -e 'R3, R4, R5, R6, R7, R8, R9, R10' build-sheet.html")
+  add_test(NAME build-sheet COMMAND sh -c "${CMAKE_CROSSCOMPILING_EMULATOR} $<TARGET_FILE:theseus-gui> --sheet build-sheet.html ${CMAKE_BINARY_DIR}/boards/pic84-chaser.theseus && grep -c -e 'Cut and lay the flat wires' -e 'pin 1 at' -e 'K e16, A e17' -e 'Plug in the jumper wires' -e 'supply VCC' -e 'The board matches the schematic' -e 'R3, R4, R5, R6, R7, R8, R9, R10' build-sheet.html")
   set_tests_properties(build-sheet PROPERTIES FIXTURES_REQUIRED pic84-chaser ENVIRONMENT QT_QPA_PLATFORM=offscreen
                        PASS_REGULAR_EXPRESSION "(^|\n)7\n")
 endif()
