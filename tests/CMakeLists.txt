@@ -91,7 +91,9 @@ endif()
 
 add_executable(test_w65c02s_steps w65c02s_steps.cpp)
 target_link_libraries(test_w65c02s_steps PRIVATE theseus_core)
-# Not part of ctest: it needs test files that are not in this project.
+add_executable(test_m6502_steps m6502_steps.cpp)
+target_link_libraries(test_m6502_steps PRIVATE theseus_core)
+# Not part of ctest: they need test files that are not in this project.
 
 # Every example runs without warnings, and one of its nets does what it should.
 # The programs of the projects are made from their sources, not kept in git. One test makes them all

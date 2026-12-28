@@ -14,6 +14,7 @@ Demonstration computers, with the tools for their disks. Nothing else in Theseus
 - `circuits/zeta-sbc-v2`: Sergey Kiselev's Zeta SBC V2, a Z80 computer with a floppy drive, which runs RomWBW.
 - `circuits/zx81`: the Sinclair ZX81, with its keyboard, a monitor and a cassette player.
 - `circuits/tk85`: the Microdigital TK85, a Brazilian ZX81 made of TTL chips, with 48K of RAM.
+- `circuits/atari-2600`: the Atari 2600 video game console, with a colour monitor and a joystick.
 - `tools/cpm_card.py` and `circuits/searle-cpm-sd/mkimage.py`: the files on a card image, and a new card image.
 - `tools/fat16_card.py`: a card image with a FAT16 partition and files, for the 68k nano.
 
@@ -37,6 +38,7 @@ to `extras/local/`, which git does not keep.
 | `RomWBW-v3.6.0-Package.zip`, unpacked | https://github.com/wwarthen/RomWBW/releases | `extras/local/romwbw/` |
 | `zx81b.rom`: the improved ROM of the ZX81, 8192 bytes with the CRC-32 522C37B8 | a dump of the ROM | `extras/local/zx81/` |
 | `tk85.rom`: the ROM of the TK85, 10240 bytes with the CRC-32 8972D756 | a dump of the ROM | `extras/local/tk85/` |
+| `demonatk.bin`: Demon Attack of Imagic, 4096 bytes with the CRC-32 818927C1 | a dump of the cartridge | `extras/local/atari2600/` |
 
 The computer with an SD card and the CP/M computers with an 8080A or an 8085A also need `z80asm` and `python3`.
 The 68k nano needs `vasmm68k_mot`, the 68000 assembler of vasm, from its binary releases at
@@ -77,6 +79,8 @@ adds the tests of this folder to `ctest`. CMake tells which of them it leaves ou
   the keys and reads the answer; `zx81-tape` loads a program from a tape and runs it. Need the ROM of the ZX81.
 - `tk85-*`: the same on the TK85. Need the ROM of the TK85. They take several minutes each, as the TK85 first
   tests its 48K of RAM.
+- `atari-2600-*`: Demon Attack shows its logo with minimum, typical and maximum delays; `atari-2600-reset` starts
+  a game with RESET and reads the score. Need Demon Attack.
 - `wire-*`, `board-*`, `pcb-searle-cpm-sio0*`: these computers on protoboards that Theseus has wired itself, and
   the SIO/0 computer on a board that Theseus has arranged and routed.
 
@@ -583,3 +587,40 @@ These warnings are real:
 - IC23 sinks more current than its datasheet allows through R6, IC16 sources too much through D22 and R9, and
   IC20 gives too much into the resistors on its outputs;
 - with maximum delays, the data bus changes as IC5 closes at the end of a fetch.
+
+## Atari 2600
+
+`extras/circuits/atari-2600` is the Atari 2600 video game console, drawn from Atari's schematic of the CX2600:
+
+- a 6507 at 1.19 MHz, the clock of the TIA divided by three;
+- the TIA, with its oscillator of 3.58 MHz, the picture and the sound;
+- the 6532, with 128 bytes of RAM, the joysticks on port A and the console switches on port B;
+- a cartridge of 4K at 1000h to 1FFFh, in a 2732 that A12 selects through a 74LS04;
+- the four outputs of the picture through CD4050 buffers into resistors that add them up, and the fire buttons
+  through the other two buffers;
+- the two controller jacks, with the resistors and capacitors of the paddles.
+
+Left out: the power supply and the RF modulator. The monitor M1 takes the luminance from the resistors and the
+colour carrier straight from COL; the delay network on DEL is the `hue_ns` parameter of the TIA. LS1 plays the
+sound. X1 stands for the oscillator of two transistors and a crystal. The 6507 runs above its 1 MHz grade, as in
+the console, so it has the 2 MHz grade here. These parts are drawn faint, or are only in the simulation:
+
+- the capacitors on the inputs, the picture and the switches;
+- BK1, which keeps the byte on the data bus when the TIA drives only D6 and D7;
+- the joystick, K1 to K5, plugged into J1.
+
+1. Put the cartridge in `extras/local/atari2600/demonatk.bin`.
+2. Copy it into the folder of the circuit:
+
+   ```
+   mkdir -p extras/circuits/atari-2600/memory
+   cp extras/local/atari2600/demonatk.bin extras/circuits/atari-2600/memory/cartridge.bin
+   ```
+
+3. Open the circuit and press F5. The game shows its logo and plays by itself.
+4. Press F2 for RESET to start a game, and F1 for SELECT to choose another. The arrow keys move the joystick, and
+   Space fires. The switches on the panel are the colour switch and the two difficulty switches.
+
+Other cartridges of 4K work the same way. A cartridge of 2K has to be put in twice, one copy after the other.
+
+The simulation runs at about real time.

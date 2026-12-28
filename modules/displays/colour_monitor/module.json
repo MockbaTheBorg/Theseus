@@ -1,0 +1,25 @@
+{
+  "api": 1,
+  "name": "colour-monitor",
+  "title": "Colour monitor with separate luminance and colour inputs",
+  "drawer": "Displays",
+  "prefix": "M",
+  "behavior": {
+    "native": "module.so",
+    "display": {"type": "pixels", "area": [-2900, -2500, 3700, 2600]},
+    "analog": [
+      {"type": "resistor", "pins": ["Y", "GND"], "ohms": "$ohms"}
+    ]
+  },
+  "params": {
+    "ohms": {"default": "75", "min": "50", "max": "1M", "unit": "Ω", "help": "The load of the luminance input: 75 Ω, or high for a bridged input"},
+    "black": {"default": "0.3", "min": "0", "max": "10", "unit": "V", "help": "Black, above the tip of the sync pulses"},
+    "white": {"default": "1", "min": "0.1", "max": "10", "unit": "V", "help": "White, above the tip of the sync pulses"},
+    "dots": {"default": "640", "min": "64", "max": "2048", "help": "Dots across a line, from the end of one sync pulse to the start of the next"}
+  },
+  "pins": [
+    {"name": "Y", "number": 1, "type": "sense"},
+    {"name": "C", "number": 2, "type": "in"},
+    {"name": "GND", "number": 3, "type": "sense"}
+  ]
+}

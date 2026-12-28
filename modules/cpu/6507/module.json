@@ -1,0 +1,24 @@
+{
+  "api": 1,
+  "name": "6507",
+  "title": "6507 8-bit CPU, the NMOS 6502 with 13 address lines (28-pin DIP)",
+  "drawer": "CPUs",
+  "prefix": "U",
+  "behavior": {"native": "module.so"},
+  "kicad": {"footprint": "Package_DIP:DIP-28_W15.24mm"},
+  "logic": "nmos",
+  "params": {
+    "grade": {"default": "1MHz", "values": ["1MHz", "2MHz"], "help": "Speed grade: 6507 (1 MHz) or 6507A (2 MHz)"}
+  },
+  "pins": [
+    {"name": "A[0..12]", "number": [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17], "type": "out"},
+    {"name": "D[0..7]", "number": [25, 24, 23, 22, 21, 20, 19, 18], "type": "bidir"},
+    {"name": "RW", "number": 26, "type": "out"},
+    {"name": "PHI0", "number": 27, "type": "in"},
+    {"name": "PHI2", "number": 28, "type": "out"},
+    {"name": "RES", "number": 1, "type": "in"},
+    {"name": "RDY", "number": 3, "type": "in"},
+    {"name": "VCC", "number": 4, "type": "power", "volts": [4.75, 5.25], "amperes": 0.07},
+    {"name": "VSS", "number": 2, "type": "ground"}
+  ]
+}

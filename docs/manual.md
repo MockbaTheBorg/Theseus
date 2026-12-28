@@ -1089,7 +1089,7 @@ The terminal parameters `pause` (after each character) and `line_pause` (after e
 ## Debugger
 
 Simulate > Debugger opens the window of a CPU while the circuit runs. It works with the Z80, the 8080A, the
-8085A, the W65C02S, the MC68000, the 8051 family, the PIC16F873, the PIC16F84A, the AVRs, the PIC18F4550 and the
+8085A, the W65C02S, the 6507, the MC68000, the 8051 family, the PIC16F873, the PIC16F84A, the AVRs, the PIC18F4550 and the
 MSP430s.
 
 It shows the program around the current instruction, the registers (changed ones in another colour) and any
@@ -1110,8 +1110,8 @@ another colour. Delete removes the entry chosen.
 
 Watchpoints, in the tab beside it, stop the chip when its program reads or writes an address:
 
-1. Choose the address space: "memory" and "I/O" on the Z80, the 8080A and the 8085A; "memory" on the W65C02S and
-   the MC68000; "data", "SFR" and "xdata" on the 8051 family;
+1. Choose the address space: "memory" and "I/O" on the Z80, the 8080A and the 8085A; "memory" on the W65C02S, the 6507
+   and the MC68000; "data", "SFR" and "xdata" on the 8051 family;
    "data" on the AVRs and the PIC18; "file registers" on the PIC16; "memory" on the MSP430s.
 2. Type the first address in hexadecimal, and the last one for a range.
 3. Choose write, read, or read or write, and press Add.
@@ -1123,7 +1123,7 @@ and no chip watches what DMA moves.
 Breakpoints, watched places and watchpoints are saved with the project, for each chip. They work in every run, also before
 the debugger window is opened.
 
-A Z80, 8080A, 8085A, W65C02S, MC68000 or 8051 with its program in outside memory knows only the bytes it has read
+A Z80, 8080A, 8085A, W65C02S, 6507, MC68000 or 8051 with its program in outside memory knows only the bytes it has read
 or written. Lines it has not seen show "?".
 
 ## Programs
@@ -1372,6 +1372,52 @@ Not simulated:
 
 - the one-instruction delay of an interrupt after a taken branch;
 - the current that WAI draws when RDY is tied straight to VDD. Use a pull-up resistor, as the datasheet asks.
+
+### 6507
+
+The 6507 is the NMOS 6502 in 28 pins, with 13 address lines and no interrupts. Each clock is one bus cycle:
+
+- PHI2 follows the clock on PHI0. The address and RW change after PHI0 falls; reads take the data at the next
+  falling edge, and writes drive it while PHI2 is high;
+- every cycle reads or writes, dummy cycles included: the read at the wrong page of an indexed address, and the
+  unchanged byte that a read-modify-write instruction writes back before the result;
+- RDY low stops the CPU at its next read; writes go on;
+- RES low for two clocks, then high, starts the reset sequence;
+- every opcode, the undocumented ones included: the stable ones as the NMOS chip does them, the unstable ANE and
+  LXA with the constant EE, and the twelve that stop the chip until a reset;
+- decimal mode with the flags of the NMOS chip, and the page bug of JMP (a).
+
+`grade` chooses the timing: 1 MHz or 2 MHz. The chip sees addresses up to 1FFFh; the debugger shows them so.
+
+### 6532
+
+The 6532 has 128 bytes of RAM, two 8-bit ports with their direction registers, and a timer. It answers while PHI2
+is high, when CS1 is high and CS2 low. RS low selects the RAM; RS high the ports and the timer.
+
+- Port A reads its pins, port B its own outputs where they are outputs. Inputs have pull-ups inside.
+- The timer counts down once every 1, 8, 64 or 1024 clocks, as the address of the write chooses. Past zero it sets
+  its flag and counts down once a clock, until it is read again.
+- An edge of PA7 sets the other flag. Each flag can pull IRQ low.
+- RES clears the ports, their direction registers and the interrupt enables. The RAM and the timer keep their
+  contents.
+
+### TIA
+
+The TIA makes the picture and the sound of the Atari 2600, and reads its controllers. It counts the clocks of OSC,
+228 for each line of the picture, and gives the CPU a third of them on PHI0.
+
+- The registers are those of the Stella programmer's guide. A write counts from the next pixel.
+- WSYNC pulls RDY low until the next line begins.
+- Two players, two missiles and the ball, with their copies, sizes, reflection, vertical delay and HMOVE; the
+  playfield, with its mirror, score mode and priority; and the 15 collision latches.
+- The picture comes out as three luminance bits, LUM0 to LUM2, and SYNC, open drain. COL carries the colour: the
+  clock itself, later for each hue by the `hue_ns` parameter, and the burst in each blank.
+- Two sound channels with their dividers, waveforms and volumes. Each volume closes weighted transistors from AUD0
+  or AUD1 to ground.
+- I0 to I3 for the paddles, grounded while VBLANK asks; I4 and I5 for the buttons, latched when VBLANK asks.
+
+Not simulated: an HMOVE in the middle of a line moves the objects as one early in the line does, without the
+details of the real chip.
 
 ### MC68000
 
@@ -1652,6 +1698,15 @@ parameter.
   there were lines.
 
 Right click it to choose the colour of the phosphor: white, green or amber.
+
+### Colour monitor
+
+`colour-monitor` has separate inputs for the luminance, Y, and the colour carrier, C, such as the TIA gives.
+
+- Y works as the black and white monitor's input. The parameters `black` and `white` set those levels above the
+  sync tip.
+- C is a square wave of about 3.58 MHz. Its edges in the first 8 µs after a sync pulse are the burst. Later ones
+  give the hue by how late they come after the burst, as in NTSC. Where C stays still, the picture is grey.
 
 ### LCDs
 
@@ -1944,3 +1999,5 @@ and 9, and fails when that has "ERROR" or "FAIL" in it.
 bus cycle. FOLDER holds a JSON file per opcode, `00.json` to `ff.json`: an array of tests, each with the registers
 and memory before (`initial`) and after (`final`), and the cycles between (`cycles`, as `[address, value, "read"
 or "write"]`).
+
+`build/tests/test_m6502_steps FOLDER` does the same for the NMOS 6502 of the 6507, with files of the same kind.

@@ -1,0 +1,51 @@
+{
+  "api": 1,
+  "name": "tia",
+  "title": "TIA television interface adaptor: video, sound and game inputs for the 6507 (40-pin DIP)",
+  "drawer": "Displays",
+  "prefix": "U",
+  "kicad": {"footprint": "Package_DIP:DIP-40_W15.24mm"},
+  "logic": "nmos",
+  // Each sound output sinks the current of four weighted transistors, one for each bit of the volume.
+  "behavior": {
+    "native": "module.so",
+    "internal": ["V0A", "V0B", "V0C", "V0D", "V1A", "V1B", "V1C", "V1D"],
+    "analog": [
+      {"type": "switch", "pins": ["AUD0", "VSS"], "ohms": 8000, "off_ohms": 100000000000.0, "control": "V0A"},
+      {"type": "switch", "pins": ["AUD0", "VSS"], "ohms": 4000, "off_ohms": 100000000000.0, "control": "V0B"},
+      {"type": "switch", "pins": ["AUD0", "VSS"], "ohms": 2000, "off_ohms": 100000000000.0, "control": "V0C"},
+      {"type": "switch", "pins": ["AUD0", "VSS"], "ohms": 1000, "off_ohms": 100000000000.0, "control": "V0D"},
+      {"type": "switch", "pins": ["AUD1", "VSS"], "ohms": 8000, "off_ohms": 100000000000.0, "control": "V1A"},
+      {"type": "switch", "pins": ["AUD1", "VSS"], "ohms": 4000, "off_ohms": 100000000000.0, "control": "V1B"},
+      {"type": "switch", "pins": ["AUD1", "VSS"], "ohms": 2000, "off_ohms": 100000000000.0, "control": "V1C"},
+      {"type": "switch", "pins": ["AUD1", "VSS"], "ohms": 1000, "off_ohms": 100000000000.0, "control": "V1D"}
+    ]
+  },
+  "params": {
+    "hue_ns": {"default": "20", "min": "10", "max": "30", "unit": "ns", "help": "The delay of the colour signal from one hue to the next, which the potentiometer on DEL sets"}
+  },
+  "pins": [
+    {"name": "OSC", "number": 11, "type": "in"},
+    {"name": "PHI0", "number": 4, "type": "out"},
+    {"name": "PHI2", "number": 26, "type": "in"},
+    {"name": "RW", "number": 25, "type": "in"},
+    {"name": "RDY", "number": 3, "type": "open_collector"},
+    {"name": "A[0..5]", "number": [32, 31, 30, 29, 28, 27], "type": "in"},
+    {"name": "D[0..7]", "number": [14, 15, 16, 17, 18, 19, 33, 34], "type": "bidir"},
+    {"name": "CS0", "number": 24, "type": "in"},
+    {"name": "CS1", "number": 23, "type": "in"},
+    {"name": "CS2", "number": 22, "type": "in"},
+    {"name": "CS3", "number": 21, "type": "in"},
+    {"name": "SYNC", "number": 2, "type": "open_collector"},
+    {"name": "LUM[0..2]", "number": [8, 5, 7], "type": "open_collector"},
+    {"name": "BLK", "number": 6, "type": "out"},
+    {"name": "COL", "number": 9, "type": "out"},
+    {"name": "DEL", "number": 10, "type": "passive"},
+    {"name": "AUD0", "number": 13, "type": "passive"},
+    {"name": "AUD1", "number": 12, "type": "passive"},
+    {"name": "I[0..3]", "number": [40, 39, 38, 37], "type": "bidir"},
+    {"name": "I[4..5]", "number": [36, 35], "type": "in"},
+    {"name": "VCC", "number": 20, "type": "power", "volts": [4.75, 5.25], "amperes": 0.1},
+    {"name": "VSS", "number": 1, "type": "ground"}
+  ]
+}

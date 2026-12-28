@@ -248,6 +248,23 @@ else()
   message(STATUS "TK85 ROM not found in extras/local/tk85: its tests skipped")
 endif()
 
+# The Atari 2600 with Demon Attack: the game shows its logo by itself, with minimum, typical and maximum delays;
+# RESET starts a game, with the score at the top.
+set(a2600_cartridge ${local}/atari2600/demonatk.bin)
+if(EXISTS ${a2600_cartridge})
+  set(a2600_circuit ${circuits}/atari-2600/atari-2600.theseus --set U4.image=${a2600_cartridge})
+  foreach(corner min typ max)
+    add_test(NAME atari-2600-${corner} COMMAND theseus run ${a2600_circuit} --corner ${corner} --run 2s --look M1)
+    set_tests_properties(atari-2600-${corner} PROPERTIES PASS_REGULAR_EXPRESSION
+      "██      ██    ██  ██  ██  ██▄▄▄▄██  ██  ▄▄▄▄  ██  ██          ██" FAIL_REGULAR_EXPRESSION "warning:")
+  endforeach()
+  add_test(NAME atari-2600-reset COMMAND theseus run ${a2600_circuit} --run 1s --press SW1=200ms --run 1s --look M1)
+  set_tests_properties(atari-2600-reset PROPERTIES PASS_REGULAR_EXPRESSION
+    "████    ██[^\n]*\n[^\n]*████    ██[^\n]*\n[^\n]*████    ██[^\n]*\n[^\n]*████▄▄▄▄██")
+else()
+  message(STATUS "Demon Attack not found in extras/local/atari2600: the Atari 2600 tests skipped")
+endif()
+
 # Zeta SBC V2 with RomWBW: CP/M from the ROM disk lists its files with minimum, typical and maximum delays; CP/M
 # from a floppy saves a file and finds it in the directory. The image is not written back.
 set(romwbw ${local}/romwbw/Binary)
